@@ -133,6 +133,19 @@ try {
               );
         }
       }
+      // Late parts inside a row mostly scrolled away above the reader (feed-late-fixture.ts).
+      const [late] = (await page.evaluate(
+        (touch) =>
+          (
+            window as unknown as { exercise(f: string, t: boolean, l: boolean): Promise<unknown[]> }
+          ).exercise('home', touch, true),
+        phone,
+      )) as { moving: boolean; moved: number; partial: number }[];
+      report.push({ browser: name, feed: 'home late parts', frames: [late as never] });
+      if (!late || Math.abs(late.moved) > 1)
+        failures.push(
+          `${name}: a late quote and link card above the reader moved it by ${late?.moved}px`,
+        );
     } finally {
       await browser.close();
     }

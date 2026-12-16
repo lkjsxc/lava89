@@ -485,7 +485,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Keyboard steps (j/k and Up/Down) put the selected row's top a quarter down the visible list, without smoothing or padding.
   At the scroll limits, the native position wins; a pointer selection does not scroll (owner, 2026-12-04).
 - The reading position is an anchor note plus offset: it survives reload,
-  another tile width, a moved or reopened tab, late media.
+  another tile width, a moved or reopened tab, late media. While rows change, the screen holds the edge nearest the
+  top of the tile (the first row's top, the bottom of one of its quote slots, or the next row's top), so a late card,
+  quote, picture or name inside a row mostly scrolled away never moves what is read below it; one owner keeps it.
   While the reader moves the list (a finger on it, or a scroll in the last 150ms), nothing writes the scroll, so a
   fling coasts on (owner, 2026-11-25). Anchor corrections move the filter and rows together. The new-notes pill and
   time rail stay pinned, and the shift goes into the scroll once the list rests (owner, 2026-11-26).

@@ -63,45 +63,6 @@ export function prepareReferenceSlots(before: HTMLElement, after: HTMLElement): 
   return () => updates.forEach((update) => update());
 }
 
-/** Preserve an intra-note reading anchor, rather than just the outer row's top. */
-export function holdReferenceAnchor(root: HTMLElement, viewport: HTMLElement): () => void {
-  const bounds = viewport.getBoundingClientRect();
-  const list = root.matches('[data-feed-rows]') ? root : undefined;
-  for (const el of elementsInBand(root, selector, bounds.top, bounds.bottom, list)) {
-    const rect = el.getBoundingClientRect();
-    if (
-      rect.height > 0 &&
-      rect.bottom > bounds.top &&
-      rect.top < bounds.bottom &&
-      !behindFold(el, rect)
-    )
-      return restoreReferenceAnchor(root, viewport, el, rect.top);
-  }
-  return () => {};
-}
-
-function restoreReferenceAnchor(
-  root: HTMLElement,
-  viewport: HTMLElement,
-  anchor: HTMLElement,
-  off: number,
-): () => void {
-  const key = anchor.dataset.refSlot;
-  const row = anchor.closest<HTMLElement>('[data-key]')?.dataset.key;
-  return () => {
-    const current = anchor.isConnected
-      ? anchor
-      : nodes(root).find(
-          (el) =>
-            el.dataset.refSlot === key &&
-            el.closest<HTMLElement>('[data-key]')?.dataset.key === row,
-        );
-    if (!current) return;
-    const delta = current.getBoundingClientRect().top - off;
-    if (Math.abs(delta) >= 1) viewport.scrollTop += delta;
-  };
-}
-
 function behindFold(el: HTMLElement, rect: DOMRect): boolean {
   const fold = el.closest('.content.folded');
   return Boolean(fold && rect.top >= fold.getBoundingClientRect().bottom);
@@ -123,7 +84,6 @@ export function syncReferenceSlots(
   const previews = new Set<string>();
   const work: HTMLElement[] = [];
   let more = false;
-  let restore: (() => void) | undefined;
   if (!bounds.height) return { ids: [], previews: [], more };
   const margin = Math.max(400, bounds.height);
   for (const el of elementsInBand(
@@ -152,8 +112,6 @@ export function syncReferenceSlots(
       rect.top > bounds.bottom + bounds.height
     )
       continue;
-    if (!restore && rect.bottom > bounds.top && rect.top < bounds.bottom)
-      restore = restoreReferenceAnchor(root, viewport, el, rect.top);
     if (ids.size < 32 && ref) ids.add(ref);
     if (!slots.get(el)?.draw) continue;
     if (work.length < BATCH) work.push(el);
@@ -169,7 +127,6 @@ export function syncReferenceSlots(
       append(el, [draw()]);
       el.style.removeProperty('min-height');
     }
-    restore?.();
     // Let folding and preview wants remeasure once, not once per card.
     for (const row of new Set(work.map((el) => el.closest('.note') ?? el)))
       row.dispatchEvent(new Event('note-content-changed', { bubbles: true }));
