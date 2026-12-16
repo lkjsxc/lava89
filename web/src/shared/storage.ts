@@ -89,6 +89,10 @@ export const kv = {
           .filter((k) => k.startsWith(PREFIX))
           .map((k) => k.slice(PREFIX.length))
       : [...memory.keys()];
+    if (s && memory.size) {
+      const seen = new Set(all);
+      for (const key of memory.keys()) if (!seen.has(key)) all.push(key);
+    }
     return all.filter((k) => k.startsWith(prefix));
   },
   /** Changes made by other browser tabs of this origin (`value` is undefined for a removal). */
