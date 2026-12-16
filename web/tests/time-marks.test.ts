@@ -85,6 +85,31 @@ it('recurses through a dense local day to hours, quarters and five-minute marks 
   expect(from([...busy, ...sparse], 70).labels.some((l) => l.level === 'five')).toBe(false);
 });
 
+it('dates a run of quiet days below a busy day, each shorter than a label line, with air between', () => {
+  inZone('UTC');
+  // The lived-in shape of Post 233956: today's 500 notes, then 1-15 December at eight notes a day.
+  const now = Date.UTC(2026, 11, 16, 8, 38);
+  const today = Array.from({ length: 500 }, (_, i) => now - i * M);
+  const quiet = Array.from({ length: 120 }, (_, i) => Date.UTC(2026, 11, 15, 21) - i * 3 * H);
+  for (const [height, least] of [
+    [800, 3],
+    [330, 1],
+  ] as const) {
+    const plan = from([...today, ...quiet], height);
+    const days = plan.labels.filter(
+      (l) => l.level === 'day' && l.place.month === Date.UTC(2026, 11),
+    );
+    expect(days.length).toBeGreaterThanOrEqual(least);
+    for (const l of days) {
+      expect(l.end - l.y).toBeLessThan(LABEL_LINE);
+      expect(l.centre).toBe(l.y + LABEL_LINE / 2);
+    }
+    const loose = plan.labels.filter((l) => !l.major);
+    for (let i = 1; i < loose.length; i++)
+      expect(loose[i]!.centre - loose[i - 1]!.centre).toBeGreaterThanOrEqual(22);
+  }
+});
+
 it('offers one more unit around the held grip without moving resting labels', () => {
   inZone('UTC');
   const start = Date.UTC(2026, 10, 20, 20, 59);

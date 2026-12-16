@@ -30,12 +30,15 @@ export function planMarks(years: readonly Span[], height: number, wide: boolean)
       dots.push({ level: s.level, key: s.key, y: s.y, size, rank: s.rank });
   };
   const place = (s: Span, major: boolean): boolean => {
-    let centre = Math.min(bottom, s.y + HALF);
+    const natural = Math.min(bottom, s.y + HALF);
+    let centre = natural;
     const gap = major ? GAP : LOOSE_GAP;
     if (!major) {
       // When a parent and its newest child begin together, the child can use the next free line.
       for (const l of labels) if (Math.abs(l.centre - centre) < gap) centre = l.centre + gap;
-      if (centre > s.end - HALF) return false;
+      // A moved label must stay inside its own period. At its boundary it may overhang a period shorter than its
+      // line: a run of quiet days still gets dates where the rail has room (owner, 2026-12-16, Post 233956).
+      if (centre !== natural && centre > s.end - HALF) return false;
     }
     if (centre < HALF || centre > bottom || labels.some((l) => Math.abs(l.centre - centre) < gap))
       return false;
