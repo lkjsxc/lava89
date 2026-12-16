@@ -6,7 +6,7 @@ import {
   split,
   type ViewId,
   type Zone,
-} from './layout.ts';
+} from './layout.js';
 
 /** Puts `view` in a new pane along an edge of the whole layout (e.g. the guide on the far left). */
 export function addEdge(
