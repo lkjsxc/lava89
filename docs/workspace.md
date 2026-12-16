@@ -4,9 +4,7 @@
 
 The tiled workspace: layout, opening and closing tabs, gestures, keys and saving.
 The [window manager](frontend.md) in `web/src/wm/` uses the private [lava89-tiles](../tiles/README.md)
-workspace package for the layout model, parsing, presentation and geometry. `crates/lava89-core` still has an older Rust layout model (`layout/`,
-`navigation.rs`, `sizes.rs`, `spaces.rs`) with its own tests; the web app does not use it, and its
-numbers (64 history entries, 32 snapshots, 160 px floors) do not describe the app.
+workspace package for the layout model, parsing, presentation and geometry.
 
 ## Layout
 
