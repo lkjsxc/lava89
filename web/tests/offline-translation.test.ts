@@ -1,3 +1,6 @@
+// @vitest-environment node
+import { getEventListeners } from 'node:events';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOfflineTranslator } from '../src/shared/offline-translator.ts';
 import { downloadPlan, modelBytes } from '../src/shared/translation-cache.ts';
@@ -91,6 +94,7 @@ describe('Bergamot Worker transport', () => {
   function workerFixture() {
     const worker = {
       onmessage: (_message: { data: OfflineMessage }) => {},
+      onerror: () => {},
       postMessage: vi.fn(),
       terminate: vi.fn(),
     };
@@ -99,6 +103,81 @@ describe('Bergamot Worker transport', () => {
     vi.stubGlobal('navigator', { locks: {} });
     return { worker, start, translator: createOfflineTranslator(start) };
   }
+
+  it.each(['done', 'failed'])(
+    'releases abort listeners on %s for shared and fresh signals',
+    async (status) => {
+      const { worker, translator } = workerFixture();
+      for (const shared of [true, false]) {
+        const controller = new AbortController();
+        for (let i = 0; i < 8; i++) {
+          const signal = (shared ? controller : new AbortController()).signal;
+          const result = translator.translate('x', 'ja', 'en', { signal });
+          await Promise.resolve();
+          if (status === 'failed') worker.onerror();
+          else worker.onmessage({ data: { k: 'result', value: { k: 'done', text: 'x' } } });
+          expect((await result).k).toBe(status);
+          expect(getEventListeners(signal, 'abort')).toHaveLength(0);
+        }
+      }
+    },
+  );
+
+  it('preserves cancellation when abort follows a result in the same turn', async () => {
+    const { worker, translator } = workerFixture();
+    const controller = new AbortController();
+    const result = translator.translate('x', 'ja', 'en', { signal: controller.signal });
+    await Promise.resolve();
+    worker.onmessage({ data: { k: 'result', value: { k: 'done', text: 'x' } } });
+    controller.abort();
+    expect(await result).toEqual({ k: 'cancelled' });
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+    expect(getEventListeners(controller.signal, 'abort')).toHaveLength(0);
+  });
+
+  it('cancels pre-aborted and newly aborted queued jobs before the owner finishes', async () => {
+    const { worker, start, translator } = workerFixture();
+    const owner = translator.translate('x', 'ja', 'en');
+    await Promise.resolve();
+    const pre = new AbortController();
+    pre.abort();
+    const queued = new AbortController();
+    const results: string[] = [];
+    const early = translator
+      .translate('x', 'ja', 'en', { signal: pre.signal })
+      .then((value) => results.push(value.k));
+    const first = translator.translate('x', 'en', 'ja');
+    const stopped = translator
+      .translate('x', 'ja', 'en', { signal: queued.signal })
+      .then((value) => results.push(value.k));
+    const second = translator.translate('x', 'ja', 'en');
+    queued.abort();
+    await nextTurn();
+    const beforeOwner = [...results];
+    const startedBeforeOwner = start.mock.calls.length;
+    const finish = () =>
+      worker.onmessage({ data: { k: 'result', value: { k: 'done', text: 'x' } } });
+    finish();
+    await owner;
+    await nextTurn();
+    expect(worker.postMessage).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ pair: 'en>ja' }),
+    );
+    finish();
+    await first;
+    await nextTurn();
+    expect(worker.postMessage).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ pair: 'ja>en' }),
+    );
+    finish();
+    await Promise.all([early, stopped, second]);
+    expect(beforeOwner).toEqual(['cancelled', 'cancelled']);
+    expect(startedBeforeOwner).toBe(1);
+    expect(start).toHaveBeenCalledTimes(3);
+    expect(worker.terminate).toHaveBeenCalledTimes(3);
+  });
 
   it('leaves the Worker dormant for disabled builds, unsupported directions and oversized input', async () => {
     const { start, translator } = workerFixture();

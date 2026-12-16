@@ -52,8 +52,9 @@ Initial directions are Japanese to English (59,729,687 bytes) and English to Jap
 
 `translateText` uses the browser's Translator when it offers the direction, else the installed models. It
 fetches nothing without `allowDownload`, which only the reader's Download or Try again in the note sets.
-The transport serves one request at a time; later requests wait their turn, and one cancelled while
-waiting answers at once without starting a Worker. `stored()` returns the bytes kept (the shared
+The transport serves one request at a time. A request cancelled before or during its wait answers
+at once without starting a Worker. The transport releases its waiting listener on settlement so an
+abort in the same turn as the Worker result still wins. `stored()` returns the bytes kept (the shared
 runtime counted once) and each direction's plan, reading no payload.
 
 ### T2 surfaces (built)
