@@ -109,7 +109,7 @@ fn generic_references_do_not_become_reply_edges_or_act_terminals() {
     assert_eq!(store.counts(&reaction.id), (0, 0, 1));
     let row = rows::row(&store, &focus, None, 0);
     assert!(row.reply.is_none());
-    assert_eq!(row.counts.replies, 2);
+    assert_eq!(row.counts.replies, 1, "the reply's own child is not direct");
     let q = Query {
         source: Source::Profile,
         target: Some(focus.pubkey.clone()),

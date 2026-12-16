@@ -67,7 +67,7 @@ struct Checkpoint {
 }
 impl Context {
     /// Only an actual reader/near-delivered ID may call this. Store is verified.
-    /// Capture the complete retained reply graph: grandchildren can affect counts.
+    /// Capture the complete retained reply graph: the thread and its replies' counts use it.
     pub fn capture(
         store: &Store,
         target: &str,

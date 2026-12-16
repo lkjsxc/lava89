@@ -427,6 +427,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   reaction, zap in four equal slots with their counts, then pick an emoji, bookmark and more on the same rhythm, at least 44px apart where the row has 400px. At 440px of tile or less the bookmark folds into the
   menu (a set one shows as a mark by the time). At 330px or less the zap folds too. Beside the 44px rail on touch, the row
   can use some of the avatar gutter to keep room for its buttons and counts.
+- The reply count is the note's direct replies; replies to those replies count on their own rows
+  (owner Post 293288, 2026-12-16).
 - The reaction slot sends the account's quick reaction (owner, 2026-12-03: 「リアクションのボタンがlike以外にも設定でき
   るようにしてほしい」): the heart by default, or any emoji or custom emoji the picker offers, chosen in Settings, Notes:
   Reaction button (per account, on this device; layout sync does not carry it) or by holding the button (a right click

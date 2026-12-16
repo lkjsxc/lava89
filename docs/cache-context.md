@@ -17,7 +17,8 @@ that the supplied IDs belong to the live visible view again after namespacing.
 
 A context holds the target note body, its retained reply/ancestor graph,
 direct reactions/reposts/zap receipts, and owner-signed deletion fences.
-Grandchildren without a root tag are included because they affect reply counts.
+Grandchildren without a root tag are included: the thread shows them and
+they are the direct replies its replies count.
 Bodies live in the kv checkpoint, independently of the newest-event slice and
 ordinary event-row pruning.
 
