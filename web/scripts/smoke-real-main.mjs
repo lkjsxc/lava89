@@ -9,6 +9,7 @@ import { smokePath } from './smoke-output.ts';
 import { personReferenceChecks } from './smoke-person-references.mjs';
 import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
 import { finishAccounts, reviewSettings, seedRailArchive } from './smoke-real-finish.mjs';
+import { replyCountChecks } from './smoke-reply-counts.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
 import { login, signerFace } from './smoke-signer-support.mjs';
 import { railSmoke } from './smoke-time-rail.ts';
@@ -71,6 +72,7 @@ export async function mainPage({
   };
   await deepLinkChecks({ ...personRefs, otherAuthor: actor.pubkey });
   await personReferenceChecks(personRefs);
+  await replyCountChecks({ ...personRefs, shot: shots ? shot : null });
   await page.locator(`${login} input`).fill('not a key');
   await page.locator(`${login} input`).press('Enter');
   await page.locator(`${login} .asaid.error`).waitFor();

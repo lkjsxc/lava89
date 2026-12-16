@@ -44,6 +44,7 @@ const main = [
   'Open as JSON shows the exact signed event',
   'New tab accepts a lava89 share, an njump address and a nostter profile',
   'New tab keeps the input after the Worker rejects a pasted link',
+  'a thread counts only direct replies on each row',
   'signed-out invalid checksum returns to root with one toast and keeps the workspace',
   'signed-out wrong entity returns to root with one toast and keeps the workspace',
   'signed-out ephemeral address kind returns to root with one toast and keeps the workspace',
