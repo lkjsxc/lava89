@@ -56,6 +56,9 @@ export function createStatsClient(
         transport.post({ t: 'stats', req });
       });
     },
+    dispose(): void {
+      for (const end of [...asked.values()]) end(undefined);
+    },
     receive(message: Extract<FromEngine, { t: 'stats' }>): void {
       asked.get(message.req)?.({ ...message.stats, extensionSigner: signer() });
     },

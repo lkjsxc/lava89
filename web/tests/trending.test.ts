@@ -146,3 +146,36 @@ describe('Trending transport', () => {
     expect(held.sent).toEqual([]);
   });
 });
+
+it('keeps the newest watch when a loss listener replaces the incoming watch', () => {
+  vi.useFakeTimers();
+  const { client, sent, listener, close } = fixture();
+  try {
+    const incoming = vi.fn();
+    const latest = vi.fn();
+    let release: (() => void) | undefined;
+    listener.mockImplementationOnce(() => {
+      release = client.watch(query, latest);
+    });
+    const stop = client.watch(query, incoming);
+    close();
+    stop();
+    const starts = sent.filter((m) => m.t === 'trending.start');
+    expect(starts).toHaveLength(2);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(incoming).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(vi.getTimerCount()).toBe(1);
+    const update = { ...message(1, start), req: starts[1]!.req };
+    client.receive(update);
+    expect(latest).toHaveBeenCalledExactlyOnceWith(update);
+    release?.();
+    client.dispose();
+    expect(sent.filter((m) => m.t === 'trending.cancel').map((m) => m.req)).toEqual(
+      starts.map((m) => m.req),
+    );
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    client.dispose();
+    vi.useRealTimers();
+  }
+});

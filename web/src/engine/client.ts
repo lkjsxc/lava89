@@ -288,7 +288,7 @@ export function createEngine(transport: Transport): Engine {
       offPeople();
       privateRows.clear();
       for (const client of [avatars, storage, check, noteOutbox, trending]) client.dispose();
-      for (const client of [articles, emojiHistory, activity, napplets]) client.dispose();
+      for (const client of [articles, finite, emojiHistory, activity, napplets]) client.dispose();
       sync.cancel();
       for (const client of [signerAuth, lists]) client.dispose();
       extension.reset();
