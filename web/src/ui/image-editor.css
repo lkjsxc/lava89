@@ -1,0 +1,59 @@
+/* The picture editor (docs/design.md#writing-and-acting): it floats, so it has the shadow; on a phone it is the screen. */
+.imged { box-sizing: border-box; width: min(880px, calc(100vw - 48px)); height: min(760px, calc(100dvh - 48px)); max-width: none; max-height: none; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--fg); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); overflow: hidden; }
+/* A tap right after a drag is a tap: the editor never waits to see whether it begins a double-tap zoom. */
+.imged { touch-action: manipulation; }
+.imged[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.imged::backdrop { background: rgba(0, 0, 0, 0.45); }
+.imged-head { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.imged-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.imged-head .btn { min-height: 32px; }
+/* The stage is dark in both themes, as a picture is judged against a neutral dark, not against the page. */
+.imged-stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; background: #14161a; touch-action: none; user-select: none; -webkit-user-select: none; }
+.imged-frame { position: relative; }
+.imged-pic { display: block; width: 100%; height: 100%; }
+.imged:not(.ready) .imged-frame { visibility: hidden; }
+.imged-shade { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.imged-hole { position: absolute; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55); }
+.imged-crop { position: absolute; box-sizing: border-box; outline: 1px solid rgba(255, 255, 255, 0.9); cursor: move; touch-action: none; }
+.imged-crop:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+/* Thirds while the crop is held: where a subject usually sits. */
+.imged-grid { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.12s; background:
+  linear-gradient(to right, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.5) 0 calc(33.333% + 0.5px), transparent 0 calc(66.667% - 0.5px), rgba(255, 255, 255, 0.5) 0 calc(66.667% + 0.5px), transparent 0),
+  linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.5) 0 calc(33.333% + 0.5px), transparent 0 calc(66.667% - 0.5px), rgba(255, 255, 255, 0.5) 0 calc(66.667% + 0.5px), transparent 0); }
+.imged-crop.held .imged-grid { opacity: 1; }
+/* Corners are brackets and edges short bars; each holds a wider area than it draws. */
+.imged-h { position: absolute; box-sizing: border-box; border: 0 solid #fff; }
+.imged-h::before { content: ""; position: absolute; inset: -12px; }
+@media (pointer: coarse) { .imged-h::before { inset: -16px; } }
+.imged-nw, .imged-ne, .imged-se, .imged-sw { width: 18px; height: 18px; }
+.imged-nw { top: -3px; left: -3px; border-width: 3px 0 0 3px; cursor: nwse-resize; }
+.imged-ne { top: -3px; right: -3px; border-width: 3px 3px 0 0; cursor: nesw-resize; }
+.imged-se { bottom: -3px; right: -3px; border-width: 0 3px 3px 0; cursor: nwse-resize; }
+.imged-sw { bottom: -3px; left: -3px; border-width: 0 0 3px 3px; cursor: nesw-resize; }
+.imged-n, .imged-s { left: calc(50% - 10px); width: 20px; height: 3px; background: #fff; cursor: ns-resize; }
+.imged-n { top: -3px; }
+.imged-s { bottom: -3px; }
+.imged-e, .imged-w { top: calc(50% - 10px); width: 3px; height: 20px; background: #fff; cursor: ew-resize; }
+.imged-e { right: -3px; }
+.imged-w { left: -3px; }
+.imged-tools { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.imged-shapes, .imged-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.imged-shapes .chip { min-height: 28px; }
+.imged-shapes .chip[aria-checked="true"] { border-color: var(--accent); background: var(--wash); color: var(--fg); }
+.imged-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.imged-tool .i { width: 16px; height: 16px; }
+.imged-size { margin-inline-start: auto; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.imged-line:empty { display: none; }
+.imged-line { margin: 0; font-size: 12.5px; }
+@media (max-width: 640px) {
+  .imged { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+}
+@media (pointer: coarse) {
+  .imged-shapes .chip { min-height: 36px; padding-inline: 12px; }
+  .imged-tool, .imged-head .btn { min-height: 40px; }
+}
+/* The Edit mark on a chosen picture in a draft, over its lower left corner. */
+.thumb .ed { position: absolute; top: 46px; left: 8px; padding: 1px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 11.5px; font-weight: 600; line-height: 18px; }
+.thumb .ed::before { content: ""; position: absolute; inset: -10px -6px; }
+.thumb .ed:hover { background: rgba(0, 0, 0, 0.75); }
+.thumb .place { color: var(--faint); }

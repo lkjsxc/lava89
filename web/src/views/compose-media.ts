@@ -1,14 +1,18 @@
 // A failed attachment keeps its File for retry; buffers are freshly read before transfer. A picture shows from the
 // moment it is chosen (from the file itself while it uploads); pressed, it opens full size in a media tab, like a
-// picture in a note, with the draft's other pictures beside it (owner, 2026-11-26).
+// picture in a note, with the draft's other pictures beside it (owner, 2026-11-26). Edit swaps in an edited copy;
+// the editor reopens on the chosen file. Uploads leave out where a photo was taken (docs/media-uploads.md#location).
 import type { ServerRow, Uploaded } from '../engine/protocol.ts';
 import { hostOf } from '../shared/address.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { SERVER_CHOICES } from '../shared/media-servers.ts';
-import { failureText } from './can.ts';
+import { editMark, placeNote, readUpload } from './compose-media-edit.ts';
+import { serverWords } from './compose-media-servers.ts';
 import { draftPicture } from './compose-picture.ts';
 import { uploadFailure } from './failure-words.ts';
+import type { Edit } from './image-edit-geometry.ts';
+import { openImageEditor } from './image-editor.ts';
 import { watchList } from './lists.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -22,36 +26,21 @@ type Item = {
   abort?: AbortController;
   /** The chosen picture's own address on this device; let go when the item goes. */
   local?: string;
+  /** For an edited copy: the file as chosen, and the edit that made the copy from it. */
+  original?: File;
+  edit?: Edit;
 };
-const READ_MS = 10_000;
 export function createAttachments(
   env: ViewEnv,
-  changed: (removed?: boolean) => void,
+  /** `edited`: the reader opened the editor or its copy replaced a picture, which edits the draft. */
+  changed: (removed?: boolean, edited?: boolean) => void,
   el: HTMLElement = h('div', { class: 'thumbs' }),
 ) {
   const limit = h('div', { class: 'error', role: 'status' });
   let items: Item[] = []; // at most eight files in this draft, each at most 20 MiB
   let servers = [...SERVER_CHOICES];
-  let verdicts: readonly ServerRow[] = [];
+  const words = serverWords();
   const pickers = new Set<HTMLSelectElement>(); // at most eight failed attachments
-  const serverLabel = (url: string): string => {
-    const r = verdicts.find((v) => v.url === url);
-    const status =
-      r?.checked && !r.ok
-        ? t('servers.down')
-        : r?.protocol === 'nip96'
-          ? 'NIP-96'
-          : r?.protocol === 'blossom'
-            ? 'Blossom'
-            : t('servers.unconfirmed');
-    return `${hostOf(url)} · ${status}`;
-  };
-  const drawOption = (option: HTMLOptionElement): void => {
-    const row = verdicts.find((r) => r.url === option.value);
-    option.textContent = serverLabel(option.value);
-    option.className = row?.checked ? (row.ok ? '' : 'bad') : 'muted';
-    option.title = row?.error ? failureText(row.error) : '';
-  };
   let disposed = false;
   let off: (() => void) | undefined;
   const source = (i: Item): string | undefined =>
@@ -67,10 +56,27 @@ export function createAttachments(
     });
   const watchServers = (): void => {
     off ??= watchList(env, 'media-servers', (rows, loaded) => {
-      verdicts = rows.filter((r): r is ServerRow => r.kind === 'server');
-      for (const pick of pickers) for (const option of pick.options) drawOption(option);
+      const verdicts = rows.filter((r): r is ServerRow => r.kind === 'server');
+      words.set(verdicts);
+      for (const pick of pickers) for (const option of pick.options) words.draw(option);
       if (loaded) servers = verdicts.map((r) => r.url);
     });
+  };
+  const reedit = async (item: Item): Promise<void> => {
+    const chosen = item.original ?? item.file;
+    changed(false, true);
+    const result = await openImageEditor(chosen, item.edit);
+    if (!result || item.removed || disposed || result.file === item.file) return;
+    const { file, edit } = result;
+    const local = URL.createObjectURL(file);
+    const next: Item = { file, edit, local, original: edit && chosen, el: h('div'), busy: false };
+    item.removed = true;
+    item.abort?.abort();
+    forget(item);
+    item.el.replaceWith(next.el);
+    items = items.map((i) => (i === item ? next : i));
+    changed(false, true);
+    void run(next);
   };
   const run = async (item: Item, server?: string): Promise<void> => {
     if (item.busy || item.removed || disposed) return;
@@ -111,29 +117,23 @@ export function createAttachments(
     replaceChildren(
       item.el,
       item.local ? picture(item, item.local) : null,
+      item.local ? editMark(item.original ?? item.file, () => void reedit(item)) : null,
       h('span', { class: 'clip' }, item.file.name),
       h('span', { class: 'prog' }, bar),
       status,
       remove,
     );
     changed();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const deadline = <T>(work: Promise<T>, ms: number): Promise<T> =>
-      Promise.race([
-        work,
-        new Promise<T>((_, reject) => {
-          timer = setTimeout(() => reject(new Error('upload-timeout')), ms);
-        }),
-      ]).finally(() => clearTimeout(timer));
     let reading = true;
     try {
       if (item.file.size > 20 * 1024 * 1024) {
         showFailure(t('upload.over'));
         return;
       }
-      const bytes = await deadline(item.file.arrayBuffer(), READ_MS);
+      const read = await readUpload(item.file);
       if (disposed || item.removed) return;
       reading = false;
+      if (read.removed) status.after(placeNote());
       const result = await env.engine.act(
         {
           a: 'upload',
@@ -141,7 +141,7 @@ export function createAttachments(
           server,
           name: item.file.name,
           mime: item.file.type || 'application/octet-stream',
-          bytes,
+          bytes: read.bytes,
         },
         {
           uploadSignal: abort.signal,
@@ -194,10 +194,10 @@ export function createAttachments(
       const pick = h(
         'select',
         { 'aria-label': t('upload.server') },
-        ...servers.map((url) => h('option', { value: url }, serverLabel(url))),
+        ...servers.map((url) => h('option', { value: url }, words.label(url))),
       );
       pickers.add(pick);
-      for (const option of pick.options) drawOption(option);
+      for (const option of pick.options) words.draw(option);
       if (target.startsWith('https://') && !servers.includes(target))
         pick.append(h('option', { value: target }, hostOf(target)));
       pick.value =

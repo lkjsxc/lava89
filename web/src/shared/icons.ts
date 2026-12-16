@@ -83,6 +83,9 @@ const PATHS = {
   unfold: ['M8 7l4-4 4 4', 'M8 17l4 4 4-4', 'M5 12h14'],
   /** A content warning. */
   warn: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17h.01'],
+  // The picture editor: a quarter turn to the left, and a mirror about the middle.
+  turn: ['M3 4v5h5', 'M3.8 9A8.5 8.5 0 1 1 3.5 13'],
+  flip: ['M12 3v18', 'M9 7L3 17h6z', 'M15 7l6 10h-6z'],
 } as const;
 export type IconName = keyof typeof PATHS;
 

@@ -7,6 +7,7 @@ import type { en } from './strings-en.ts';
 import { followCareJa } from './strings-followcare-ja.ts';
 import { followPacksJa } from './strings-followpacks-ja.ts';
 import { guideJa } from './strings-guide-ja.ts';
+import { imgeditJa } from './strings-imgedit-ja.ts';
 import { liveJa } from './strings-live-ja.ts';
 import { nostrJa } from './strings-nostr-ja.ts';
 import { rhythmJa } from './strings-rhythm-ja.ts';
@@ -1929,4 +1930,5 @@ export const ja: Record<keyof typeof en, string> = {
   ...liveJa,
   ...badgesJa,
   ...followPacksJa,
+  ...imgeditJa,
 };

@@ -42,6 +42,7 @@ const CSS = [
   'period.css',
   'post.css',
   'compose-media.css',
+  'image-editor.css',
   'people.css',
   'act-short.css',
   'profile-edit.css',

@@ -45,6 +45,23 @@ it was slow or hung in real test uploads (measured 2026-12-11: one of six past
 the 30-second deadline; blossom.primal.net six of six, under 3 seconds). An explicit empty owner list remains
 empty in the engine. Changing a retry destination does not publish a server list.
 
+## Location
+
+Every upload (Post and Reply, profile pictures, Write, custom emoji) leaves out
+where a photo was taken (owner Post 294140, 2026-12-16; X drops it as well).
+`web/src/shared/image-location.ts` reads the fresh
+buffer of each attempt: in JPEG and WebP it zeroes the EXIF GPS block in place,
+so no offset moves and Orientation and every other tag stay, and drops an XMP
+packet naming a latitude or longitude (WebP fixes its RIFF size and VP8X flag).
+Pixels are unchanged. The composer says "No location" when a latitude or
+longitude was there. PNG, HEIC and AVIF are sent as chosen: PNG would need its
+chunk checksums rewritten and browsers hand pages JPEG for iPhone photos.
+An edited copy from the picture editor is drawn on a canvas, which writes no
+metadata at all; browsers apply Orientation when decoding, so it is upright.
+The copy keeps PNG and WebP, otherwise JPEG at quality 0.92, at most 16,777,216
+pixels (the iOS canvas limit). Tests: `web/tests/image-location.test.ts`,
+`web/tests/compose-media-edit.test.ts`, `web/scripts/smoke-image-edit.mjs`.
+
 ## Protocol and bounds
 
 Blossom uses PUT /upload, raw bytes and a signed kind 24242 authorization with
