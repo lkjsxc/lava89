@@ -2,6 +2,7 @@
 // Nothing is returned when the upload was cancelled or the account changed meanwhile: that result belongs to no one.
 import { hostOf } from '../shared/address.ts';
 import { type Key, t } from '../shared/i18n.ts';
+import { withoutLocation } from '../shared/image-location.ts';
 import { uploadFailure } from './failure-words.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -22,7 +23,7 @@ export async function uploadImage(
     if (gone()) return;
     const mime = file.type || 'application/octet-stream';
     const result = await env.engine.act(
-      { a: 'upload', as: who, name: file.name, mime, bytes },
+      { a: 'upload', as: who, name: file.name, mime, bytes: withoutLocation(bytes).bytes },
       {
         uploadSignal: signal,
         progress(_sent, _total, detail) {

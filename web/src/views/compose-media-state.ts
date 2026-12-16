@@ -10,15 +10,18 @@ export function createComposeMedia(
   state: Pick<ComposeState, 'draftId' | 'media'>,
   save: () => void,
   changed: (removed?: boolean) => void,
+  /** The reader edits a picture: as typing does, this ends a wait to post. */
+  edited: () => void = () => {},
 ) {
   let restoring = true;
   const media = createAttachments(
     env,
-    (removed) => {
+    (removed, edit) => {
       if (restoring) return;
       state.media = media.media();
       if (removed) state.draftId = crypto.randomUUID();
       save();
+      if (edit) edited();
       changed(removed);
     },
     thumbs,

@@ -2,6 +2,7 @@
 // upload goes to the reader's first media server, as the composer's does; the address comes back into the text.
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { withoutLocation } from '../shared/image-location.ts';
 import { uploadFailure } from './failure-words.ts';
 import { coverBox } from './note-media.ts';
 import type { ViewEnv } from './registry.ts';
@@ -19,7 +20,7 @@ export async function uploadPicture(
     as: env.engine.me(),
     name: file.name,
     mime: file.type || 'application/octet-stream',
-    bytes: await file.arrayBuffer(),
+    bytes: withoutLocation(await file.arrayBuffer()).bytes,
   });
   if (result.ok && result.uploaded) return { url: result.uploaded.url };
   return { error: uploadFailure(result.error, 'servers.none') };

@@ -624,6 +624,20 @@ explains how built-in hints coexist with Vimium.
   act yet is neutral. Sending and failed drafts stay below the field; failed Edit swaps keep both drafts.
   Reopened tabs restore drafts; fresh tabs start empty. A picture shows from the moment it is chosen; pressed, it opens
   full size in a media tab, as in a note (owner, 2026-11-26). Hidden composers release mention lookups.
+- A still picture in a draft (JPEG, PNG or WebP; not a GIF or an animated one, which would lose their motion) has an
+  Edit pill over its lower left corner (owner Post 294140, 2026-12-16: edit before uploading, done well). It never
+  holds up the upload, which starts when the file is chosen. The editor is a floating sheet on a wide screen and
+  the whole screen on a phone: Cancel, the title and Done at the top; the picture on a neutral dark stage, which is
+  the same in both themes; under it the crop shapes (Free, Original, Square, 4:5, 16:9) and Rotate left, Flip and
+  Reset, with the copy's pixel size at the right. Outside the crop is dimmed; its corners are brackets and its edges
+  short bars, each holding a wider area than it draws (44px or more by touch); thirds show while it is held. A
+  finger or the mouse drags the inside to move it and a corner or edge to resize it; arrow keys move it and Shift
+  with arrows resizes it; Enter is Done and Escape is Cancel. These are the edits people make before posting in
+  the editors of X, Bluesky, Telegram and Signal (crop to a shape, a quarter turn, a mirrored selfie); drawing,
+  filters and blurring are left out. Done replaces the picture with the edited copy, which uploads in its place;
+  the chosen file stays unchanged on the device, and Edit reopens on it with the last edit, so a second edit never
+  degrades the first. Done with nothing changed keeps the upload. A picture whose upload removed its place says
+  "No location" under its server (docs/media-uploads.md#location).
 - A typed or pasted profile address (owner, 2026-12-04) keeps its exact text
   and sends no recipient tag by default. Under the editor a quiet row carries
   a 20px face, the name or short address, and "link only" with an inline

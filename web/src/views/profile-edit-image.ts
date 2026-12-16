@@ -4,6 +4,7 @@
 import { hostOf } from '../shared/address.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
+import { withoutLocation } from '../shared/image-location.ts';
 import { uploadFailure } from './failure-words.ts';
 import { watchList } from './lists.ts';
 import type { ViewEnv } from './registry.ts';
@@ -104,7 +105,13 @@ export function createImageField(
       const bytes = await f.arrayBuffer();
       if (run.signal.aborted) return;
       const r = await env.engine.act(
-        { a: 'upload', as: env.engine.me(), name: f.name, mime: f.type, bytes },
+        {
+          a: 'upload',
+          as: env.engine.me(),
+          name: f.name,
+          mime: f.type,
+          bytes: withoutLocation(bytes).bytes,
+        },
         {
           uploadSignal: run.signal,
           progress(sent, total, detail) {

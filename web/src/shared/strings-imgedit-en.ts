@@ -1,0 +1,25 @@
+// The picture editor before an upload, and the place left out of uploads (docs/design.md#writing-and-acting).
+export const imgeditEn = {
+  'imgedit.open': 'Edit',
+  'imgedit.openLabel': 'Edit {name}',
+  'imgedit.title': 'Edit picture',
+  'imgedit.done': 'Done',
+  'imgedit.cancel': 'Cancel',
+  'imgedit.saving': 'Saving…',
+  'imgedit.turn': 'Rotate left',
+  'imgedit.flip': 'Flip',
+  'imgedit.reset': 'Reset',
+  'imgedit.shape': 'Crop shape',
+  'imgedit.free': 'Free',
+  'imgedit.original': 'Original',
+  'imgedit.square': 'Square',
+  'imgedit.portrait': '4:5',
+  'imgedit.wide': '16:9',
+  'imgedit.crop': 'Crop. Arrow keys move it; Shift with arrow keys changes its size.',
+  'imgedit.size': '{w} × {h}',
+  'imgedit.openFailed': 'This picture could not be opened for editing. It uploads as chosen.',
+  'imgedit.saveFailed': 'The edited picture could not be made. The original is kept.',
+  'upload.placeLeft': 'No location',
+  'upload.placeLeftHint':
+    'The place this photo was taken is left out of the upload. The file on this device is unchanged.',
+};

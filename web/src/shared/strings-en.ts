@@ -6,6 +6,7 @@ import { checkEn } from './strings-check-en.ts';
 import { followCareEn } from './strings-followcare-en.ts';
 import { followPacksEn } from './strings-followpacks-en.ts';
 import { guideEn } from './strings-guide-en.ts';
+import { imgeditEn } from './strings-imgedit-en.ts';
 import { liveEn } from './strings-live-en.ts';
 import { nostrEn } from './strings-nostr-en.ts';
 import { rhythmEn } from './strings-rhythm-en.ts';
@@ -1901,4 +1902,5 @@ export const en = {
   ...liveEn,
   ...badgesEn,
   ...followPacksEn,
+  ...imgeditEn,
 };

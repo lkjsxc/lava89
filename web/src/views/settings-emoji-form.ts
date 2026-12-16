@@ -3,6 +3,7 @@ import type { EmojiChange } from '../engine/protocol.ts';
 import { hostOf } from '../shared/address.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
+import { withoutLocation } from '../shared/image-location.ts';
 import { ability, able, drawOff } from './can.ts';
 import { uploadFailure } from './failure-words.ts';
 import { watchList } from './lists.ts';
@@ -104,7 +105,13 @@ export function createEmojiForm(env: ViewEnv, add: (change: EmojiChange) => Prom
       clearTimeout(timer);
       if (run.signal.aborted || disposed || env.engine.me() !== who) return;
       const result = await env.engine.act(
-        { a: 'upload', as: who, name: image.name, mime: image.type, bytes },
+        {
+          a: 'upload',
+          as: who,
+          name: image.name,
+          mime: image.type,
+          bytes: withoutLocation(bytes).bytes,
+        },
         {
           uploadSignal: run.signal,
           progress(_sent, _total, detail) {

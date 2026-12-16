@@ -171,7 +171,7 @@ export function mountCompose(
     result.hidden = resultDraft !== undefined && outbox.shownInHome(resultDraft);
   };
   const outbox = createChannelOutbox(env, legacy ?? [], update, showDelivery, restore);
-  const media = createComposeMedia(thumbs, env, state, save, refresh);
+  const media = createComposeMedia(thumbs, env, state, save, refresh, edited);
   function refresh(removed = false): void {
     const postNow = queued.advance(
       removed ? 'failed' : media.status(),
