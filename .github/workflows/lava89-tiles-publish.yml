@@ -1,0 +1,124 @@
+name: Publish lava89-tiles to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version in tiles/package.json
+        required: true
+        type: string
+      sha256:
+        description: SHA-256 of the locally tested npm archive
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lava89-tiles-npm-publish
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  SHA256: ${{ inputs.sha256 }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: github.repository == 'lkjsxc/lava89' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Build, install and exercise the release archive
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$VERSION" == "$(node -p 'require("./tiles/package.json").version')" ]]
+          [[ "$SHA256" =~ ^[a-f0-9]{64}$ ]]
+          npm install --global --ignore-scripts pnpm@11.1.2
+          pnpm install --frozen-lockfile --filter lava89-tiles
+          pnpm --dir tiles test
+          printf '%s  %s\n' "$SHA256" "tiles/dist/lava89-tiles-$VERSION.tgz" | sha256sum --check --strict
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: tiles-${{ github.run_attempt }}
+          path: tiles/dist/lava89-tiles-${{ inputs.version }}.tgz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          digest-mismatch: error
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Publish the tested bytes once via OIDC
+        env:
+          NPM_CONFIG_USERCONFIG: /dev/null
+          NPM_CONFIG_GLOBALCONFIG: ${{ runner.temp }}/empty-global.npmrc
+        run: |
+          set -euo pipefail
+          [[ "$(npm --version)" == '11.21.3' ]]
+          tarball="lava89-tiles-$VERSION.tgz"
+          printf '%s  %s\n' "$SHA256" "$tarball" | sha256sum --check --strict
+          registry=https://registry.npmjs.org
+          status=$(curl -qsS --max-time 15 -o /dev/null -w '%{http_code}' "$registry/lava89-tiles/$VERSION")
+          case "$status" in
+            200) echo "Version already exists. Verifying it without writing."; exit 0 ;;
+            404) ;;
+            *) echo "Unexpected registry response $status"; exit 1 ;;
+          esac
+          latest=$(curl -qfsS --max-time 15 "$registry/-/package/lava89-tiles/dist-tags" | jq -er '.latest | strings')
+          [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$latest" == 0.0.0-stage ]]
+          [[ "$latest" != "$VERSION" && "$(printf '%s\n' "$VERSION" "$latest" | sort -V | tail -1)" == "$VERSION" ]]
+          timeout 120 npm publish "$tarball" --ignore-scripts --access public --provenance --registry="$registry/" \
+            --fetch-retries=0 --tag latest || echo "Checking for acceptance after a publish error."
+
+  verify:
+    needs: [build, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: tiles/dist
+          digest-mismatch: error
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Verify registry bytes, latest and signed provenance
+        run: |
+          set -euo pipefail
+          [[ "$(npm --version)" == '11.21.3' ]]
+          node tiles/verify-release.mjs "$VERSION" "$SHA256" "$GITHUB_SHA"
