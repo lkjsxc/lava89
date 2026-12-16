@@ -92,8 +92,8 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
 - Failed/silent relays do not veto healthy history forever. Paging waits for
   completion or the original deadline, advances answered pages (a resumed head below what it owes), keeps failed cursors; failure never proves empty history.
 - Real builds install a complete hash-verified offline shell with CacheStorage
-  and Web Locks. Open clients check on boot, return and periodically, and   adopt verified updates once visible and idle. Drafts defer reload with a notice.
-  Previous hashed assets remain during handoff,   and interrupted cleanup recovers on fetch. Events, keys and media are excluded.
+  and Web Locks. Only a newer release triggers automatic reload when visible and idle. Drafts defer it. About reports include reload requests.
+  Previous hashed assets remain during handoff, and interrupted cleanup recovers on fetch. Events, keys and media are excluded.
   Loopback cases cover corruption, rollback, offline links and two-tab races ([offline-shell.md](offline-shell.md)).
 
 `pnpm real:hour` uses fresh read-only public-account data and fail-closed guards ([engine-performance-evidence.md](engine-performance-evidence.md)).

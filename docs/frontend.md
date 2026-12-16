@@ -122,11 +122,11 @@ Seams worth knowing inside `src/views/`:
 Rules:
 
 - Add one file per slice under [engine-proposals](engine-proposals/README.md). `protocol.ts` changes only on the frontend side.
-- The interface keeps on this device, in `localStorage` under `lkjstr:`, only
-  what is its own: settings, layouts, each tab's state and reading position,
+- The interface keeps on this device, in `localStorage` under `lkjstr:`, its own
+  settings, layouts, each tab's state and reading position,
   closed tabs, the active account's pubkey and face (name, picture, kind of
   signer: public data, so a reload starts as the reader). Events, keys and
-  relay state are the engine's; a typed or shown key is never stored.
+  relay state belong to the engine. A typed or shown key is never stored. See also [reload records](offline-shell.md#reload-evidence).
   The second owner note permits bounded public row replay and media dimensions;
   engine permission fences it from private projections. See [public-view-cache.md](public-view-cache.md).
 - Home draws the composer's retained draft while the signature is pending.

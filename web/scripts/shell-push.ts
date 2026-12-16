@@ -50,7 +50,7 @@ self.addEventListener('notificationclick', (event) => {
       let target = app;
       try { target = await app.focus(); } catch {}
       if (await routePush(target, path)) return;
-      try { if (await target.navigate(path)) return; } catch {}
+      // A suspended page may still hold a draft. Never navigate it away on a missing reply.
     }
     await self.clients.openWindow(path);
   })());

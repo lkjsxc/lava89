@@ -243,7 +243,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   with its other drafts. A missing origin or leaving the composer cancels the return. Waiting and failed posts stay put.
 - Posts, rows and menus carry what a reader does, not what a developer checks (owner Post 196288, 2026-12-10:
   unneeded buttons such as the copy of the send log). Diagnostics live in one quiet place, Settings › About: Version,
-  whose Copy for a report adds the send log (`post-timing.ts`) of this session's last five posts to the version line.
+  whose Copy for a report adds reload evidence and the send log (`post-timing.ts`) of this session's last five posts to the version line.
   So the composer, its outbox and Home drafts have no send-log button; the room kept in a Home draft for the note's
   action row stays empty. A note's … menu has Open as JSON (the signed event and its ID, with Copy JSON) but no Copy
   event ID; a reaction, repost or zap row's … has neither. A Relay tab copies its address from the head only.

@@ -23,11 +23,31 @@ The app checks for updates on boot, then every five minutes while visible.
 Returning to the tab or going online checks again when at least one minute
 has passed since the last check. The app offers a verified waiting worker
 a handoff, which activates it with skipWaiting and claims existing clients.
-After a replacement takes control, a visible page reloads once it has been
+The frontend maintainer checks the release number separately from the
+cache digest. A repack can change the digest while the app stays identical.
+The build embeds one release number in the document bundle and the shell.
+A replacement controller must return its identity over a private port
+and name a strictly newer release before the page can reload automatically.
+A silent or invalid reply leaves the page running. Probes time out after
+five seconds and can retry on return or a later check. Another controller
+change cancels both the probe and any deferred update. A rollback can
+still take effect on the next ordinary navigation.
+
+For a confirmed update, a visible page reloads once it has been
 idle for five seconds and has no active draft, post or focused editing
 field. A draft receives a reload notice and keeps its running document.
-Pages still running the earlier reload-only client use that client's
-handoff behavior until they first load this update.
+Pages running older clients retain their earlier reload rules until replaced.
+
+## Reload evidence
+
+Settings > About > Copy for a report includes navigation type and
+`document.wasDiscarded` when available. Before an idle shell reload or a
+press of Reload after startup failure, the client saves one timestamped
+request in localStorage under `lava89:reload-request` and a tab-local copy
+in sessionStorage. The next document consumes the tab copy once. A separate
+latest origin request can be older or from another tab. Neither field
+contains URLs, account data or note content. Blocked storage can leave no
+record. A navigation type of `reload` alone does not identify the initiator.
 
 ## App installation
 
@@ -45,7 +65,9 @@ account, application store or purchase is needed.
 
 The active worker displays Web Push messages on an opted-in device. A click
 focuses an app window and routes to the given note, Notifications or Messages.
-Push payloads stay outside shell and avatar caches. See [push.md](push.md).
+After one second without acknowledgement the worker requests a separate
+window so a suspended page keeps its document. Push payloads stay outside
+shell and avatar caches. See [push.md](push.md).
 
 ## Immutable installation
 
@@ -146,7 +168,8 @@ finally. No owner account, public relay or publication is involved.
 - With two open tabs, a return to the page checks and activates an update.
   The hidden tab keeps its document until it comes back. A draft receives
   the notice and keeps its document until cleared. An idle visible tab
-  detects and adopts a later update on its periodic check.
+  detects and adopts a later update on its periodic check. Reordering the
+  same assets in the manifest changes the controller without reloading the page.
 - A public CORS avatar survives a reload and origin loss. Opaque, private,
   oversized and unselected images stay out of the avatar cache. Expiry and
   capacity restore the ordinary image path. A visible avatar recovers after

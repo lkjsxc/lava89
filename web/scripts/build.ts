@@ -165,7 +165,8 @@ async function bundle(
 async function build(): Promise<void> {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  const define = { __VERSION__: JSON.stringify(release()), __COMMIT__: JSON.stringify(git()) };
+  const version = release();
+  const define = { __VERSION__: JSON.stringify(version), __COMMIT__: JSON.stringify(git()) };
 
   let engine: string;
   if (engineDir) {
@@ -250,7 +251,7 @@ async function build(): Promise<void> {
   copyFileSync(join(here, '..', 'LICENSE'), join(out, 'LICENSE.txt'));
   copyFileSync(join(here, '..', 'NOTICE'), join(out, 'NOTICE.txt'));
   buildPublicPages(out);
-  if (engineDir) buildShellCache(out);
+  if (engineDir) buildShellCache(out, version);
 }
 
 await build();
