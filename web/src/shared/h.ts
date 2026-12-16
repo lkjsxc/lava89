@@ -28,13 +28,18 @@ export function svg(
   return el;
 }
 
+/** Enumerated attributes whose `false` is a word, not an absence. */
+const WORDS = new Set(['draggable', 'spellcheck', 'contenteditable']);
+
 export function setAttrs(el: Element, attrs: Attrs): void {
   for (const [key, value] of Object.entries(attrs)) {
     if (typeof value === 'function') el.addEventListener(key.slice(2), value);
     else if (key === 'value' && el instanceof HTMLInputElement) el.value = String(value ?? '');
     else if (key === 'checked' && el instanceof HTMLInputElement) el.checked = value === true;
     // ARIA states are words: `aria-pressed="false"` says "a switch that is off", a missing one says "not a switch".
-    else if (typeof value === 'boolean' && key.startsWith('aria-'))
+    // So are a few HTML attributes: a missing `draggable` leaves an image draggable, and a long press on a face in a
+    // tab then lifts the picture (iOS, Android) and cancels the tab grab.
+    else if (typeof value === 'boolean' && (key.startsWith('aria-') || WORDS.has(key)))
       el.setAttribute(key, String(value));
     else if (value === false || value === null || value === undefined) el.removeAttribute(key);
     else el.setAttribute(key, value === true ? '' : String(value));

@@ -133,6 +133,31 @@ async function clicks(page, cdp) {
   await clean(page);
 }
 
+// A person's tab shows their face in a narrow rail. A missing draggable="false" leaves that picture natively
+// draggable: a long press on it lifts the image (iOS, Android), whose drag cancels the grab. CDP touch cannot start
+// that native drag, so the picture's own attribute is the check, and the hold on it must still move the tab.
+const faces = { type: 'pane', id: 'f', tabs: ['global', 'docs'], active: 'global', vtabs: true };
+const facesReady = (page) => at(page, 'f').locator('.body .av').first();
+async function faceGrab(page, cdp) {
+  await facesReady(page).click();
+  const face = at(page, 'f').locator('.tab[data-view="profile"] .tmark img');
+  await face.waitFor();
+  const drags = await page.locator('.strip img').evaluateAll((all) => all.map((i) => i.draggable));
+  assert.ok(
+    drags.length > 0 && drags.every((d) => d === false),
+    `strip pictures draggable: ${drags}`,
+  );
+  const from = await point(face);
+  const to = await point(at(page, 'f').locator('.tab[data-view="global"]'), 0.5, 0.25);
+  await touch(cdp, 'touchStart', [{ ...from, id: 1 }]);
+  await page.locator('.layer .ghost').waitFor();
+  await touch(cdp, 'touchMove', [{ ...to, id: 1 }]);
+  await page.locator('.layer .drop.caret:visible').waitFor();
+  await touch(cdp, 'touchEnd');
+  assert.deepEqual((await state(page))[0]?.tabs, ['profile', 'global', 'docs']);
+  await clean(page);
+}
+
 async function cancelNew(page, cdp, reason) {
   const from = await point(globalNew(page));
   const to = await point(at(page, 'b'));
@@ -249,7 +274,12 @@ try {
   const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   try {
     for (const width of [390, 1440]) {
-      async function run(check, vertical = false) {
+      async function run(
+        check,
+        vertical = false,
+        initial = layout(width, vertical),
+        ready = account,
+      ) {
         const context = await browser.newContext({
           viewport: { width, height: width === 390 ? 844 : 900 },
           isMobile: width === 390,
@@ -276,10 +306,10 @@ try {
               );
               localStorage.setItem('lkjstr:settings', JSON.stringify({ language: 'en', theme }));
             },
-            { key: stored, initial: layout(width, vertical), theme },
+            { key: stored, initial, theme },
           );
           await page.goto(base);
-          await account(page).waitFor();
+          await ready(page).waitFor();
           const cdp = await context.newCDPSession(page);
           await check(page, cdp);
           assert.deepEqual(errors, []);
@@ -291,6 +321,7 @@ try {
         for (const target of ['strip', 'tile', 'split', 'column'])
           await run((page, cdp) => dropNew(page, cdp, width, source, target), target === 'column');
       await run(clicks);
+      if (width === 390) await run(faceGrab, true, faces, facesReady);
       for (const reason of ['escape', 'touchCancel', 'outside'])
         await run((page, cdp) => cancelNew(page, cdp, reason));
       for (const mixed of [false, true])
@@ -299,7 +330,7 @@ try {
   } finally {
     await browser.close();
   }
-  console.log('ok tab grab at 390 and 1440: placement, cancellation and pointer ownership');
+  console.log('ok tab grab at 390 and 1440: placement, cancellation, pointer ownership and faces');
 } finally {
   server.kill();
   await exited;
