@@ -166,7 +166,7 @@ export function mediaGrid(
         };
       };
       if (m.type !== 'image') box.append(h('span', { class: 'mplay' }, icon('play')));
-      if (queueImage) queueImage(box, load);
+      if (queueImage) queueImage(box, load, m.thumb ?? m.url);
       else directImages.set(box, load());
     } else {
       const video = h('video', {

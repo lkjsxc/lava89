@@ -117,12 +117,24 @@ export async function checkLazyMedia(page, context) {
   assert.equal(shown, 'kept', 'A feed shown again still has its pictures');
   await waitForImage(page, '/lazy-fixture-0.svg');
   assert.equal(requests, requested, 'Kept pictures are not requested again');
+  // A new poster or rendition behind the same link is another picture: the redraw must not keep the old one.
+  const rethumbed = await page.evaluate(async () => {
+    const picture = () => document.querySelector('[data-key="layout-0"] .mbox img');
+    const before = picture();
+    globalThis.noteLayout.setThumb(0, '/lazy-fixture-thumb.svg');
+    await new Promise((frame) => requestAnimationFrame(frame));
+    const after = picture();
+    return after && after === before ? 'old picture kept' : 'replaced';
+  });
+  assert.equal(rethumbed, 'replaced', 'A changed thumbnail is not covered by the old picture');
+  await waitForImage(page, '/lazy-fixture-thumb.svg');
   return {
     rows,
     checkpoints,
     edited,
     hidden,
     shown,
+    rethumbed,
     canceled: await checkCanceledMedia(page, context, feed, rows),
   };
 }

@@ -209,6 +209,13 @@ const editRow = (index: number): void => {
   );
   draw();
 };
+/** A row whose picture got a new smaller rendition or poster while its link stayed the same. */
+const setThumb = (index: number, thumb: string): void => {
+  rows = rows.map((row, n) =>
+    n === index ? { ...row, media: row.media.map((m) => ({ ...m, thumb })) } : row,
+  );
+  draw();
+};
 const remountMedia = (): void => {
   drawn?.draw([]);
   draw();
@@ -237,6 +244,7 @@ Object.assign(globalThis, {
     prepareLazyMedia,
     showMediaFeed: (show: boolean) => visible.set(show),
     editRow,
+    setThumb,
     remountMedia,
     openMedia,
   },
