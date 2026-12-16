@@ -33,3 +33,23 @@ it('still asks for older history when the edge is open at release', () => {
   x.pointer(x.track, 'pointerup', 200);
   expect(older).toHaveBeenCalledTimes(1);
 });
+
+// Post 233956: while the older page loaded, a line stayed across the open end after the press. The pending row in
+// the flow says it loads; the rail keeps only the pointer's own line.
+it.each(['touch', 'mouse'])(
+  'leaves no line on the rail after a %s edge press while older posts load',
+  (type) => {
+    const older = vi.fn(() => true);
+    const x = setup(counted(true), { version: 31, older });
+    const line = x.el.querySelector<HTMLElement>('.time-hover')!;
+    x.pointer(x.track, 'pointerdown', 30, type);
+    x.pointer(x.track, 'pointermove', 200, type);
+    x.pointer(x.track, 'pointerup', 200, type);
+    x.track.dispatchEvent(new PointerEvent('pointerleave'));
+    expect(older).toHaveBeenCalledTimes(1);
+    for (const wait of [16, 2000]) {
+      vi.advanceTimersByTime(wait);
+      expect(line.hidden).toBe(true);
+    }
+  },
+);

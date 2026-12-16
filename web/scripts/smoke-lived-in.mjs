@@ -2,6 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { livedInArchive } from './smoke-lived-in-archive.mjs';
+import { olderPageCheckNames, olderPageChecks } from './smoke-older-pages.mjs';
 import { smokePath } from './smoke-output.ts';
 import { commitRailHistory } from './smoke-rail-history.mjs';
 import { createRealFixture } from './smoke-real-fixture.mjs';
@@ -10,7 +11,7 @@ import { installExtension } from './smoke-visitors.mjs';
 const widths = [390, 1440];
 const nameFor = (width) =>
   `all documented rails stay visible on lived-in reload and tab switch at ${width}px`;
-export const livedInCheckNames = widths.map(nameFor);
+export const livedInCheckNames = [...widths.map(nameFor), ...olderPageCheckNames];
 
 async function supportedTabs() {
   const docs = await readFile(new URL('../../docs/time-rail.md', import.meta.url), 'utf8');
@@ -218,10 +219,18 @@ export async function livedInChecks(options) {
     JSON.stringify({ tabs, ...archive.shape, captures }, null, 2),
   );
   await observe(captures.map(({ width, ok }) => [nameFor(width), ok]));
+  await olderPageChecks(options);
 }
 
 if (import.meta.main) {
-  const { relayUrl, fixture, fixtureSign: sign, server, close } = await createRealFixture();
+  const {
+    relayUrl,
+    fixture,
+    fixtureSign: sign,
+    server,
+    close,
+    olderPagesFake,
+  } = await createRealFixture();
   let browser;
   const errors = [];
   try {
@@ -250,6 +259,7 @@ if (import.meta.main) {
       peer,
       errors,
       observe,
+      olderPagesFake,
     });
     console.log('ok lived-in rail');
   } finally {

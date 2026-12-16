@@ -23,7 +23,8 @@ the supported scope in [time-rail.md](time-rail.md).
   past the oldest loaded row. If the edge closes while it is held, the release goes to the oldest row instead.
   A row under the last note, shaped like a note with a blank face, says the read is
   pending; it goes when the new rows arrive, and stays to say the available history ended or to offer a retry
-  (owner, 2026-12-12, Post 233956: in the flow like a post, with no "loaded" line). The reading place stays anchored until the new rows can be drawn.
+  (owner, 2026-12-12, Post 233956: in the flow like a post, with no "loaded" line). The rail draws no line at its
+  open end meanwhile. The reading place stays anchored until the new rows can be drawn.
 - Every time the rail prints is local time, as `dayOf` and `clockOf` compute it in the page: digits zero-padded,
   24-hour, tabular, the same in both languages, and never relative.
 - The reading place is the first note or notification row whose bottom is below the tile's top (the existing

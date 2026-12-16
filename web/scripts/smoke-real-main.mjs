@@ -24,6 +24,7 @@ export async function mainPage({
   fake,
   deepLinkFake,
   railFake,
+  olderPagesFake,
   socketSharing,
   actor,
   addWish,
@@ -83,7 +84,7 @@ export async function mainPage({
   check('home renders signed-in notes');
   await railSmoke(page, check, shots);
   await warmRailChecks({ ...scenario, railFake, observe });
-  await livedInChecks({ ...scenario, peer: actor.pubkey, observe });
+  await livedInChecks({ ...scenario, peer: actor.pubkey, observe, olderPagesFake });
   check(
     'signing in brings the ordinary layout',
     (await page.locator('.pane').count()) === 4 &&

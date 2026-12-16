@@ -63,7 +63,6 @@ export function createFeedHistory(o: {
     rail: (anchor: Anchor, before: number, at: number, key?: string) =>
       start({ origin: 'rail', anchor, before, at, key }),
     waiting: () => phase === 'loading',
-    extending: () => phase === 'loading' && demand?.origin === 'rail',
     stalled() {
       if (phase === 'loading') finish('failed');
     },
