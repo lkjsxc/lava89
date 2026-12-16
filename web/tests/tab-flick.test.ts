@@ -1,7 +1,8 @@
 // A quick tab flick toward a tile edge can carry its release past every tile (the bar, a divider, past the
 // window's edge) in the frame after the preview showed the drop. The drop the reader saw must land.
+
+import type { Zone } from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { Zone } from '../src/wm/layout.ts';
 import { createTabDrag } from '../src/wm/tab-drag.ts';
 
 let dispose = () => {};

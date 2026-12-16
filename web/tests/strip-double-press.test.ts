@@ -1,5 +1,5 @@
+import type { PaneNode } from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { PaneNode } from '../src/wm/layout.ts';
 import { forgetStrips, strip } from '../src/wm/strip.ts';
 import { createTouch } from '../src/wm/touch.ts';
 

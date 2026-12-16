@@ -1,7 +1,5 @@
+import { insertAtColumn, type LayoutNode, panes, parseLayout, setVerticalTabs } from 'lava89-tiles';
 import { expect, it } from 'vitest';
-import { type LayoutNode, panes, setVerticalTabs } from '../src/wm/layout.ts';
-import { parseLayout } from '../src/wm/layout-parse.ts';
-import { insertAtColumn } from '../src/wm/tab-drag.ts';
 
 const two: LayoutNode = {
   type: 'split',
@@ -25,7 +23,7 @@ it('keeps vertical tabs per tile through saving and loading, and turns them off 
 });
 
 it('finds the insertion index and caret in a column of tabs', () => {
-  const rect = (top: number) => ({ top, bottom: top + 28, height: 28 }) as DOMRect;
+  const rect = (top: number) => ({ top, bottom: top + 28, height: 28 });
   const tabs = [rect(40), rect(68), rect(96)];
   expect(insertAtColumn(tabs, 45)).toEqual([0, 40]);
   expect(insertAtColumn(tabs, 90)).toEqual([2, 96]);

@@ -1,10 +1,10 @@
+import { pane, split } from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createSyncClient } from '../src/engine/client-sync.ts';
 import type { ToEngine } from '../src/engine/protocol.ts';
 import { canonical, createRecordSync, QUIET_MS } from '../src/engine/record-sync.ts';
 import { kv } from '../src/shared/storage.ts';
 import { parseClosed } from '../src/wm/closed.ts';
-import { pane, split } from '../src/wm/layout.ts';
 import { otherTabs } from '../src/wm/other-tabs.ts';
 import { presetOf } from '../src/wm/presets.ts';
 import { createWmStore } from '../src/wm/store.ts';

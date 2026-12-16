@@ -1,8 +1,7 @@
 // One-time repair of saved UI state from the pre-feedback builds. Never reset an arrangement that differs
 // from an old default. IDs were random even in defaults: reconstruct the old template with those same IDs,
 // then require byte equality (including active tabs, sizes and property order) before replacing it.
-import { type LayoutNode, pane, split } from '../wm/layout.ts';
-import { parseLayout } from '../wm/layout-parse.ts';
+import { type LayoutNode, pane, parseLayout, split } from 'lava89-tiles';
 import { homePreset } from '../wm/presets.ts';
 import { kv } from './storage.ts';
 

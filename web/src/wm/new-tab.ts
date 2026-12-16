@@ -1,7 +1,7 @@
+import { addView, front, type LayoutNode, moveView, type PaneNode, panes } from 'lava89-tiles';
 import { t } from '../shared/i18n.ts';
 import { kindOf } from '../views/registry.ts';
 import { NEW_TAB } from './launcher.ts';
-import { addView, front, type LayoutNode, moveView, type PaneNode, panes } from './layout.ts';
 import type { createTabDrag } from './tab-drag.ts';
 
 export function createNewTab(

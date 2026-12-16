@@ -21,6 +21,7 @@ See [the origin move](docs/origin-move.md) for the previous workspace and accoun
 - `web/src/engine/protocol.ts`: the additive engine/interface contract.
 - `engine/`: Worker loading and transport glue.
 - `lib/`: [lava89lib](lib/README.md), a standalone browser Nostr library.
+- `tiles/`: [lava89-tiles](tiles/README.md), the pure TypeScript layout model.
 - `static/`: shared icons and manifest copied into the frontend build.
 - `desktop/` packages the real website build for desktop and Android with Tauri 2.
 
@@ -38,7 +39,6 @@ or set LKJSTR_WASM_BINDGEN to its absolute path. No Trunk is needed.
 
 ```sh
 pnpm install
-pnpm --dir web install
 pnpm dev                    # frontend development with the mock engine
 pnpm build                  # web/ plus real Worker engine into dist/
 pnpm --dir web serve        # static preview with production headers
@@ -62,6 +62,7 @@ pnpm test:quiet
 pnpm rust-wasm:quiet
 pnpm verify:quiet
 sh scripts/engine-check.sh
+pnpm --dir tiles test
 pnpm --dir web check
 pnpm --dir web build
 pnpm --dir web smoke

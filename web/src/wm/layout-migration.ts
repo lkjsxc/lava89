@@ -1,9 +1,9 @@
+import { type LayoutNode, panes, retainViews, views } from 'lava89-tiles';
 import { layoutKey } from '../shared/layout-store.ts';
 import { loadViewState } from '../shared/view-state.ts';
 import { kindOf } from '../views/registry.ts';
 import { createClosed } from './closed.ts';
 import { NEW_TAB } from './launcher.ts';
-import { type LayoutNode, panes, retainViews, views } from './layout.ts';
 import { FAMILY, RESTORED_RELAYS } from './presets.ts';
 
 export const SECOND_WORKSPACE = layoutKey(FAMILY, 2);

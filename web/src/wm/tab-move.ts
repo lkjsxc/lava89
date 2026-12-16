@@ -1,7 +1,7 @@
 // A workspace tab under a drag: where it comes from and what a drop does. Activating a tab is presentation, so a
 // drop that would only do that moves nothing.
-import { type LayoutNode, moveView, paneOfView, type Zone } from './layout.ts';
-import { sharedLayout } from './layout-presentation.ts';
+import { type LayoutNode, moveView, paneOfView, type Zone } from 'lava89-tiles';
+import { sharedLayout } from 'lava89-tiles/presentation';
 
 export function tabMove(
   root: () => LayoutNode,

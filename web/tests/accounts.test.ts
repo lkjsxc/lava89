@@ -1,10 +1,10 @@
+import { panes } from 'lava89-tiles';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockEngine, type MockEngine } from '../src/engine/mock/engine.ts';
 import { SELF } from '../src/engine/mock/people.ts';
 import type { Action, Author, FromEngine, ProfileRow } from '../src/engine/protocol.ts';
 import { rememberedFace, rememberFace } from '../src/shared/face.ts';
 import { nameText, plainName, shortNpub, unnamed } from '../src/views/parts.ts';
-import { panes } from '../src/wm/layout.ts';
 import { familyOf, presetOf } from '../src/wm/presets.ts';
 
 const HEX = 'ab'.repeat(32);

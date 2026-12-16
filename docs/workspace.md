@@ -3,15 +3,15 @@
 ## Purpose
 
 The tiled workspace: layout, opening and closing tabs, gestures, keys and saving.
-The running window manager is the TypeScript in `web/src/wm/` (adapted from ytenrich's, see
-[frontend](frontend.md)). `crates/lava89-core` still has an older Rust layout model (`layout/`,
+The [window manager](frontend.md) in `web/src/wm/` uses the private [lava89-tiles](../tiles/README.md)
+workspace package for the layout model, parsing, presentation and geometry. `crates/lava89-core` still has an older Rust layout model (`layout/`,
 `navigation.rs`, `sizes.rs`, `spaces.rs`) with its own tests; the web app does not use it, and its
 numbers (64 history entries, 32 snapshots, 160 px floors) do not describe the app.
 
 ## Layout
 
 A layout is a tree of splits (row or column, with weights) and tiles; each tile holds a strip of tabs
-(`wm/layout.ts`). Closing the last tab of a tile removes the tile; the last remaining tile becomes a
+(`tiles/src/layout.ts`). Closing the last tab of a tile removes the tile; the last remaining tile becomes a
 New tab page.
 
 ## Opening and closing tabs
@@ -30,7 +30,7 @@ resets; the list is stored on the device, so a reload keeps it.
 - Drag a tab onto a tile edge to split, onto its body to stack, along a strip to reorder; a preview
   shows the drop (`wm/tab-drag.ts`).
 - Drag the gap between tiles to resize live; the weights are saved on release. A tile keeps at
-  least 120 px (`wm/resize.ts`).
+  least 120 px when space permits (`wm/resize.ts` and `tiles/src/resize.ts`).
 - The tile menu has New tab, Fill or Restore, Fold or Unfold (narrow screens), Tabs in a column,
   Reopen and Close (`wm/pane-menu.ts`).
 

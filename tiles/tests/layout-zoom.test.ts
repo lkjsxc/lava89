@@ -1,8 +1,7 @@
 // Maximize and collapse in the layout model: what each operation does to a filled or folded tile.
+import * as L from 'lava89-tiles';
+import { parseLayout, resizePair } from 'lava89-tiles';
 import { describe, expect, it } from 'vitest';
-import * as L from '../src/wm/layout.ts';
-import { parseLayout } from '../src/wm/layout-parse.ts';
-import { resizePair } from '../src/wm/resize.ts';
 
 /** Three tiles in a row: a (two tabs), b, c. */
 const three = (): L.SplitNode =>

@@ -1,9 +1,9 @@
+import type { LayoutNode } from 'lava89-tiles';
+import { localPresentation, sharedLayout } from 'lava89-tiles/presentation';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { createRecordSync } from '../src/engine/record-sync.ts';
 import { canonical, load } from '../src/engine/record-sync-meta.ts';
 import { kv } from '../src/shared/storage.ts';
-import type { LayoutNode } from '../src/wm/layout.ts';
-import { localPresentation, sharedLayout } from '../src/wm/layout-presentation.ts';
 import { createWmStore } from '../src/wm/store.ts';
 import { registerWmSync } from '../src/wm/sync.ts';
 
@@ -37,25 +37,6 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   localStorage.clear();
-});
-
-it('carries starter ratios and preserves existing device ratios', () => {
-  expect(sharedLayout(local)).toEqual({
-    ...local,
-    sizes: local.sizes,
-    children: [{ type: 'pane', id: 'read', tabs: ['global', 'home'], active: 'global' }, b],
-  });
-  const adopted = localPresentation(remote, local);
-  expect(adopted).toEqual({
-    ...remote,
-    sizes: local.sizes,
-    children: [
-      { ...a, tabs: ['home', 'global'] },
-      { ...b, vtabs: true },
-    ],
-  });
-  expect(localPresentation(remote, null)).toEqual(sharedLayout(remote));
-  expect(sharedLayout(adopted)).toEqual({ ...sharedLayout(remote), sizes: local.sizes });
 });
 
 it('leaves local storage and watchers alone for legacy presentation-only records', () => {

@@ -1,10 +1,11 @@
 // What a tile's "…" menu offers: the tab in front's own items, then reopening and closing the tile.
 // New tab is first, then Maximize and Collapse (Restore tile and Expand when on) at every width: the head keeps only
 // "…" and, while zoomed, one undo button (render.ts). Resetting the layout is in Settings.
+
+import type { PaneNode, Zoom } from 'lava89-tiles';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { keyCaps } from '../shared/keys.ts';
-import type { PaneNode, Zoom } from './layout.ts';
 import type { MenuItem } from './menus.ts';
 
 export type PaneMenuOps = {

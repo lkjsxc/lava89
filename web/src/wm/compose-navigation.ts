@@ -1,7 +1,7 @@
+import { type LayoutNode, type PaneNode, paneOfView, views } from 'lava89-tiles';
 import { POSTED, postAttempt } from '../views/posted.ts';
 import { kindOf } from '../views/registry.ts';
 import type { Host } from './host.ts';
-import { type LayoutNode, type PaneNode, paneOfView, views } from './layout.ts';
 import { narrowNow } from './narrow.ts';
 import { createPostLayer } from './post-layer.ts';
 import { goCompose, type TabFinder } from './tab-search.ts';

@@ -1,5 +1,5 @@
+import type { LayoutNode } from 'lava89-tiles';
 import { describe, expect, it } from 'vitest';
-import type { LayoutNode } from '../src/wm/layout.ts';
 import type { OwnViews } from '../src/wm/own-views.ts';
 import type { Rendered } from '../src/wm/render.ts';
 import { placeViews } from '../src/wm/render-views.ts';

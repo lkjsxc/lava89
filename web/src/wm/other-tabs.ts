@@ -1,9 +1,8 @@
+import { parseLayout, views } from 'lava89-tiles';
 import { t } from '../shared/i18n.ts';
 import { layoutKey } from '../shared/layout-store.ts';
 import { loadViewState } from '../shared/view-state.ts';
 import { viewOf } from '../views/registry.ts';
-import { views } from './layout.ts';
-import { parseLayout } from './layout-parse.ts';
 import { presetOf } from './presets.ts';
 import { SPACES } from './spaces.ts';
 import type { WmStore } from './store.ts';

@@ -1,7 +1,8 @@
 // Distinct view ids may be deliberate, even if their kinds and titles match.
 // Only the reader may select those to close; archive them through the reset path.
+
+import * as L from 'lava89-tiles';
 import { kindOf, viewOf } from '../views/registry.ts';
-import * as L from './layout.ts';
 import { type ResetParts, resetLayout } from './reset.ts';
 
 export type DuplicateGroup = {

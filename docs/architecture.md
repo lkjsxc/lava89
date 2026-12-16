@@ -9,6 +9,7 @@ How the single browser product is divided between rendering and engine work.
 | Part | Role | Browser APIs |
 | --- | --- | --- |
 | web/ | TypeScript rendering and window manager | DOM, engine transport |
+| tiles/ | TypeScript layout tree, presentation and geometry | crypto.randomUUID |
 | lava89-engine-worker | Worker host and browser effects | sockets, IndexedDB, timers, HTTP, bitmap/canvas |
 | lava89-core | store, planning, windows, policy and row projection | none |
 | lava89-protocol | events, signing, NIP-19, filters and messages | none |

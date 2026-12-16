@@ -1,0 +1,22 @@
+{
+  "name": "lava89-tiles",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Layout trees and drop geometry for tiled workspaces",
+  "license": "Apache-2.0",
+  "author": "lkjsxc",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./presentation": "./src/layout-presentation.ts"
+  },
+  "files": ["src", "LICENSE", "NOTICE"],
+  "scripts": {
+    "test": "tsc --noEmit && vitest run --maxWorkers=4 && node check-pack.mjs"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
+  }
+}

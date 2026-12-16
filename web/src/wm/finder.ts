@@ -1,8 +1,8 @@
+import * as L from 'lava89-tiles';
 import type { Engine } from '../engine/client.ts';
 import { linkedView } from '../shared/incoming-link.ts';
 import { kindOf } from '../views/registry.ts';
 import { NEW_TAB } from './launcher.ts';
-import * as L from './layout.ts';
 import type { TabFinder } from './tab-search.ts';
 
 /** What tab search sees of one workspace: its tabs (new-tab placeholders left out), the current tile and the opener. */

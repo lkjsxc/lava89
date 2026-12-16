@@ -1,5 +1,7 @@
 // Reset layout and its Undo lose nothing: put-away tabs wait as a batch, Undo lapses once it could lose state, a full
 // device changes nothing, and the stored layouts are never written back over another browser tab's change.
+
+import * as L from 'lava89-tiles';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../src/shared/i18n.ts';
 import { kv } from '../src/shared/storage.ts';
@@ -11,7 +13,6 @@ import {
   snapshotViewState,
 } from '../src/shared/view-state.ts';
 import { createClosed, holdsTyped, parseClosed } from '../src/wm/closed.ts';
-import * as L from '../src/wm/layout.ts';
 import { homePreset } from '../src/wm/presets.ts';
 import { resetLayout, retireSaved } from '../src/wm/reset.ts';
 import { createWmStore } from '../src/wm/store.ts';

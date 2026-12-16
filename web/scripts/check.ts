@@ -56,6 +56,7 @@ if (!staticOnly) {
   run('tsc', 'node_modules/.bin/tsc -p .');
   const biomeFailure = runBiome();
   if (biomeFailure) problems.push(biomeFailure);
+  run('tiles', 'pnpm --dir ../tiles test');
   run('vitest', 'node_modules/.bin/vitest run --maxWorkers=4');
   run('package-engine', 'node --test scripts/package-engine.test.mjs');
   run('biome output', 'node --test scripts/check-biome.test.mjs');

@@ -1,8 +1,8 @@
+import * as L from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ViewEnv } from '../src/views/registry.ts';
 import { createWmController } from '../src/wm/controller.ts';
 import type { Host } from '../src/wm/host.ts';
-import * as L from '../src/wm/layout.ts';
 import type { Space } from '../src/wm/spaces.ts';
 import { vaultEnv } from './vault-ui-fixture.ts';
 

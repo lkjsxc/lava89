@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 
 import {
+  adopted,
+  committedTree,
+  meta,
   pane,
   phone,
   pointer,
@@ -9,6 +12,7 @@ import {
   synced,
   trace,
   width,
+  wireTree,
   wmFixture,
 } from './wm-sync-fixture.mjs';
 
@@ -20,7 +24,7 @@ const initial = {
   children: [
     pane('settings', 'settings'),
     pane('source', 'docs', 'global'),
-    pane('dest', 'stats', 'relays'),
+    pane('dest', 'stats', 'stats~relays'),
   ],
 };
 const tab = (page, view) => page.locator(`.tab[data-view="${view}"]`);
@@ -52,10 +56,7 @@ export async function checkWmGestures(fixture) {
   const { start, beginRead } = wmFixture(fixture, initial);
   async function committed(page, action) {
     const snapshot = await page.evaluate(
-      (scope) => {
-        const k = Object.keys(localStorage).find((key) => key.endsWith(`:lava89:wm:${scope}`));
-        const meta = JSON.parse(localStorage.getItem(k) ?? '{}');
-        const tree = JSON.parse(meta.pending).layouts[0];
+      (tree) => {
         const panes = (n) => (n.type === 'pane' ? [[n.id, ...n.tabs]] : n.children.flatMap(panes));
         const dom = [...document.querySelectorAll('.wm [data-pane]')].map((pane) => [
           pane.dataset.pane,
@@ -64,8 +65,9 @@ export async function checkWmGestures(fixture) {
         const stored = JSON.parse(localStorage.getItem('lkjstr:layout:main'));
         return { pending: panes(tree), dom, saved: panes(stored), weights: tree.sizes };
       },
-      phone ? 'phone' : 'wide',
+      await committedTree(page),
     );
+    assert.deepEqual(snapshot.pending, snapshot.saved, `${action} tree and saved layout disagree`);
     assert.deepEqual(snapshot.pending, snapshot.dom, `${action} tree and render disagree`);
     trace(action, snapshot);
   }
@@ -79,7 +81,7 @@ export async function checkWmGestures(fixture) {
     await p.end();
     await committed(page, 'resize');
     await dragTab(page, p, 'docs', body(page, 'dest'), 0.5, 0.5);
-    assert.deepEqual(await tabs(page, 'dest'), ['stats', 'relays', 'docs']);
+    assert.deepEqual(await tabs(page, 'dest'), ['stats', 'stats~relays', 'docs']);
     await committed(page, 'move');
     await dragTab(page, p, 'docs', body(page, 'dest'), 0.92, 0.5);
     assert.equal(await page.locator('.wm .pane').count(), 4, 'edge drop did not split the tile');
@@ -96,7 +98,7 @@ export async function checkWmGestures(fixture) {
     const tree = await saved(page);
     assert.deepEqual(
       tree.children.map((p) => p.tabs),
-      [['settings'], ['global'], ['stats', 'relays']],
+      [['settings'], ['global'], ['stats', 'stats~relays']],
     );
     assert.notDeepEqual(tree.sizes, initial.sizes);
     trace('resize, reorder, move, split and close committed', {
@@ -179,14 +181,15 @@ export async function checkWmGestures(fixture) {
   const origin = await point(handle(stationary));
   await sp.start(origin);
   if (phone) await sp.move({ ...origin, y: origin.y + 14 });
-  await finishRead([rival]);
+  await finishRead([rival], true);
   if (phone) await sp.cancel();
   else await sp.end();
   await sp.detach();
+  await synced(stationary);
   await stationary.waitForFunction(() =>
     document.querySelector('[data-pane="dest"] .tab[data-view="global"]'),
   );
-  assert.deepEqual(await saved(stationary), decode(rival));
+  assert.deepEqual(await saved(stationary), adopted(decode(rival), initial));
   trace('clean workspace adopted waiting revision after cancel or stationary release', {
     id: rival.id,
   });
@@ -199,12 +202,13 @@ export async function checkWmGestures(fixture) {
     await cp.start(startPoint);
     await cp.move({ ...startPoint, y: startPoint.y + 25 });
     const preview = (await handle(c).boundingBox()).y;
-    await deliver([rival]);
+    await deliver([rival], true);
     const during = (await handle(c).boundingBox()).y;
     trace('relay read finished during divider hold', { preview, during });
     assert.equal(during, preview, 'relay read interrupted resize before release');
     await cp.end();
     await cp.detach();
+    await synced(c);
     assert.equal((await handle(c).boundingBox()).y, preview);
     await c.clock.runFor(450);
     assert.deepEqual(await tabs(c, 'source'), ['docs', 'global']);
@@ -223,7 +227,7 @@ export async function checkWmGestures(fixture) {
     await Promise.all([synced(a), synced(c)]);
     const concurrent = writes.slice(1);
     for (const expected of [tree, cTree])
-      assert.ok(concurrent.some((event) => isDeepStrictEqual(decode(event), expected)));
+      assert.ok(concurrent.some((event) => isDeepStrictEqual(decode(event), wireTree(expected))));
     assert.ok(concurrent.every((event) => event.created_at > rival.created_at));
     const [winner, loser] = concurrent.sort(
       (x, y) => y.created_at - x.created_at || x.id.localeCompare(y.id),
@@ -234,16 +238,19 @@ export async function checkWmGestures(fixture) {
       [c, [loser, winner]],
       [a, [rival, winner]],
     ]) {
+      const local = await saved(page);
       await (await beginRead(page))(frames);
+      assert.equal((await meta(page)).id, winner.id);
       assert.deepEqual(
         await saved(page),
-        final,
+        adopted(final, local),
         'device failed to converge on winning signed layout',
       );
     }
+    const beforeReload = await saved(a);
     await a.reload();
     await synced(a);
-    assert.deepEqual(await saved(a), final);
+    assert.deepEqual(await saved(a), beforeReload);
     await a.clock.fastForward(60_100);
     assert.equal(writes.length, 3, 'adoption or reload echoed a write');
     trace('winning layout adopted and reloaded', { id: winner.id, at: winner.created_at });

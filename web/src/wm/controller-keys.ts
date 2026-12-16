@@ -1,4 +1,3 @@
-import { kindOf } from '../views/registry.ts';
 import {
   beside,
   filled,
@@ -7,7 +6,8 @@ import {
   type PaneNode,
   step,
   type Zoom,
-} from './layout.ts';
+} from 'lava89-tiles';
+import { kindOf } from '../views/registry.ts';
 import { mountWmKeys } from './wm-keys.ts';
 
 export function mountControllerKeys(o: {

@@ -1,3 +1,6 @@
 packages:
   - lib
-allowBuilds: {}
+  - tiles
+  - web
+allowBuilds:
+  esbuild: true

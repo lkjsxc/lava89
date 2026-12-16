@@ -1,6 +1,7 @@
 // A view that sends the reader to one Settings entry goes to the Settings tab already open (wm/open-tab.ts).
+
+import * as L from 'lava89-tiles';
 import { expect, it } from 'vitest';
-import * as L from '../src/wm/layout.ts';
 import { createOpener } from '../src/wm/open-tab.ts';
 
 function opener(layout: L.LayoutNode, held: Record<string, object> = {}) {
