@@ -1,6 +1,6 @@
 // Relay trees carry structure and starter ratios. A split already sized on
 // this device keeps its matching children at their local weights.
-import { type LayoutNode, normalize, panes } from './layout.ts';
+import { type LayoutNode, normalize, panes } from './layout.js';
 
 export function sharedLayout(node: LayoutNode): LayoutNode {
   if (node.type === 'pane') {
