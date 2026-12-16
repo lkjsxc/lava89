@@ -15,7 +15,8 @@ const HELD = 1;
 
 type Load = (done: () => void) => ImageRelease;
 type Mounted = { release: ImageRelease; pending: boolean; away: number; farSince?: number };
-export type NoteImageQueue = (box: HTMLElement, load: Load) => void;
+/** `file` is what the box will show (a video's poster, an image's smaller rendition), which may differ from its link. */
+export type NoteImageQueue = (box: HTMLElement, load: Load, file: string) => void;
 
 /** Reserve boxes in the feed. Only nearby demand and held native images need active tracking. */
 export function createNoteImageQueue(
@@ -26,6 +27,7 @@ export function createNoteImageQueue(
     return { add: undefined, dispose: () => undefined };
 
   const loaders = new WeakMap<Element, Load>();
+  const files = new WeakMap<Element, string>();
   const nearby = new Set<Element>();
   const mounted = new Map<Element, Mounted>();
   let leave: (() => void) | undefined;
@@ -150,9 +152,9 @@ export function createNoteImageQueue(
     node instanceof Element
       ? [...(node.matches(BOX) ? [node] : []), ...node.querySelectorAll(BOX)]
       : [];
-  // A box and the file it shows. The grid's class is part of it, so an adopted box keeps a shape that fits.
-  const picture = (box: Element): string =>
-    `${box.getAttribute('href')} ${box.parentElement?.className}`;
+  // A box and the file it shows (not its link: a new poster for the same video is another picture). The grid's
+  // class is part of it, so an adopted box keeps a shape that fits.
+  const picture = (box: Element): string => `${files.get(box)} ${box.parentElement?.className}`;
   /** A redraw that replaces a row (its text changed, a link card or quote arrived) keeps the pictures it had drawn:
    * the new box of the same file takes the loaded image, its lease and its drawn shape. A fresh image would wait for
    * the lane and decode again, leaving the box empty for a few frames (a visible blink). */
@@ -224,9 +226,10 @@ export function createNoteImageQueue(
   document.addEventListener('visibilitychange', sync);
   sync();
   return {
-    add(box: HTMLElement, load: Load): void {
+    add(box: HTMLElement, load: Load, file: string): void {
       box.dataset.feedImage = '';
       loaders.set(box, load);
+      files.set(box, file);
       if (root.contains(box)) intersection?.observe(box);
     },
     dispose() {
