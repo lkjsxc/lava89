@@ -122,10 +122,14 @@ pauses admission until movement slows or the viewport has rested for 140 ms.
 
 The native loader shares attempts across tiles. Leaving 2.5 viewport heights
 cancels pending demand, and the last consumer releases the browser request.
-A row redraw gives the replacement boxes a short window to take over a request.
-Loaded images beyond 4.5 viewport heights are released after 240 ms. Hiding or
-closing a feed drops its demand and mounted images. The original link and
-reserved box stay in place. A request deadline keeps a stalled host from
+A row redraw gives the replacement boxes a short window to take over a request,
+and a replacement box of the same file adopts the loaded image, its lease and
+its drawn shape, so a redrawn row never shows an empty box (a fresh image waits
+for the lane and decodes again: a blink of a few frames).
+Loaded images beyond 4.5 viewport heights are released after 240 ms. Hiding a
+feed (a tab or app switch) drops its demand and every image beyond one viewport
+height of its screen; the ones it keeps are there when it returns. Closing a
+feed drops all of them. The original link and reserved box stay in place. A request deadline keeps a stalled host from
 holding a slot indefinitely.
 
 Project lesson (frontend media maintainer): compare settled renderer private

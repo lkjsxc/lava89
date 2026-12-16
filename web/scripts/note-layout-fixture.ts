@@ -202,6 +202,13 @@ const prepareLazyMedia = (count: number, duplicates = true): void => {
   }));
   draw();
 };
+/** A row whose body changed (an edit, a late link card) is drawn again as a new node. */
+const editRow = (index: number): void => {
+  rows = rows.map((row, n) =>
+    n === index ? { ...row, segments: [{ k: 'text', text: `${row.id} edited` }] } : row,
+  );
+  draw();
+};
 const remountMedia = (): void => {
   drawn?.draw([]);
   draw();
@@ -229,6 +236,7 @@ Object.assign(globalThis, {
     prepareMedia,
     prepareLazyMedia,
     showMediaFeed: (show: boolean) => visible.set(show),
+    editRow,
     remountMedia,
     openMedia,
   },
