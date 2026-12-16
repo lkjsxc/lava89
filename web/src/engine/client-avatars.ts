@@ -16,7 +16,6 @@ import type { Transport } from './client-transport.ts';
 import type { FromEngine } from './protocol.ts';
 
 export type { AvatarLease, AvatarValue };
-
 export type AvatarClient = ReturnType<typeof createAvatarClient>;
 export function createAvatarClient(transport: Transport) {
   const entries = new Map<string, Entry>(); // <=1024 exact URLs.
@@ -229,6 +228,7 @@ export function createAvatarClient(transport: Transport) {
             publish(entry, { kind: 'ready', url: objectUrl });
             trim();
           } catch {
+            if (entry.value.kind === 'pending') revoke(entry);
             publish(entry, { kind: 'fallback', uniform: false });
           }
         }

@@ -69,7 +69,8 @@ The page keeps a session picture cache: every settled exact URL, owned or not, a
 ready Blobs (each at most 128 KiB). Each ready entry holds one decoded image, which keeps the picture in the
 document's available images: a new or returning row for that URL gets a complete image synchronously, in the
 microtask after it mounts, without a Worker round trip. Only unowned entries are evicted, least recently released
-first. Unowned fallback and refusal answers are asked again after two minutes. At most 256 URLs wait unsettled,
+first. If image setup fails while pending, the page revokes the object URL and releases its byte charge
+before delivering fallback. Unowned fallback and refusal answers are asked again after two minutes. At most 256 URLs wait unsettled,
 the Worker's bound for one client; further faces wait for room and never start an original as a bypass.
 
 Hiding the tab, hiding the document and entering the back/forward cache keep every face, image and cached URL.

@@ -38,6 +38,46 @@ function setup() {
   };
   return { client, sent, wants, reply };
 }
+it.each(['constructor', 'decoding', 'src'])('revokes failed avatar setup at %s', (failure) => {
+  vi.useFakeTimers();
+  const x = setup(),
+    draw = vi.fn();
+  const url = 'https://avatar.invalid/image';
+  const originalImage = globalThis.Image;
+  function BrokenImage() {
+    if (failure === 'constructor') throw Error('synthetic constructor failure');
+    return {
+      set decoding(_value: string) {
+        if (failure === 'decoding') throw Error('synthetic decoding failure');
+      },
+      set src(_value: string) {
+        throw Error('synthetic src failure');
+      },
+    };
+  }
+  vi.stubGlobal('Image', BrokenImage);
+  try {
+    const release = x.client.acquire(url, draw)!;
+    const ready = { status: 'ready', retained: true } as const;
+    x.reply(x.wants()[0]!.req, ready);
+    const failedUrl = vi.mocked(URL.createObjectURL).mock.results[0]!.value;
+    expect(draw).toHaveBeenLastCalledWith({ kind: 'fallback', uniform: false });
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls).toEqual([[failedUrl]]);
+    release();
+    vi.advanceTimersByTime(120_000);
+    vi.stubGlobal('Image', originalImage);
+    x.client.acquire(url, draw);
+    expect(x.wants()).toHaveLength(2);
+    x.reply(x.wants()[1]!.req, ready);
+    const readyUrl = vi.mocked(URL.createObjectURL).mock.results[1]!.value;
+    expect(draw).toHaveBeenLastCalledWith({ kind: 'ready', url: readyUrl });
+    x.client.dispose();
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls).toEqual([[failedUrl], [readyUrl]]);
+  } finally {
+    x.client.dispose();
+    vi.unstubAllGlobals();
+  }
+});
 it('shares one exact-URL request and retains its last ready release until cleanup', () => {
   const x = setup(),
     a: AvatarValue[] = [],
