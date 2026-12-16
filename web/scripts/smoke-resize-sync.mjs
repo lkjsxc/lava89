@@ -3,6 +3,9 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import {
+  committedTree,
+  lastEdit,
+  meta,
   pane,
   pointer,
   revision,
@@ -42,11 +45,6 @@ const dividers = (page) =>
       return handle.parentElement.classList.contains('row') ? x : y;
     }),
   );
-const meta = (page) =>
-  page.evaluate((tag) => {
-    const key = Object.keys(localStorage).find((key) => key.endsWith(`:${tag}`));
-    return JSON.parse(key ? localStorage.getItem(key) : '{}');
-  }, tag);
 const flushLayout = (page) => page.clock.runFor(450);
 const shots = process.env.LAVA89_RESIZE_SHOTS;
 
@@ -81,9 +79,9 @@ async function rapid(page) {
       ['row', 'x', -8],
       ['col', 'y', 12],
     ]) {
-      const prior = (await meta(page)).pending;
+      const prior = await committedTree(page);
       previews.push(await drag(page, p, id, axis, delta));
-      assert.notEqual((await meta(page)).pending, prior, `${id} release did not commit locally`);
+      assert.notDeepEqual(await committedTree(page), prior, `${id} release did not commit locally`);
     }
     assert.equal(
       await page.locator('.docs .dtoc .ditem.on').count(),
@@ -133,7 +131,8 @@ export async function checkResizeSync(fixture) {
   await p.detach();
   await flushLayout(a);
   const firstA = await saved(a);
-  const b = await start('b', true, firstA);
+  // Reproduce a delayed edit. Timestamps follow edit time even when A publishes last.
+  const b = await start('b', true, firstA, new Date(Date.now() - 10000));
   const bPreview = await rapid(b);
   await flushLayout(b);
   const firstB = await saved(b);
@@ -142,7 +141,6 @@ export async function checkResizeSync(fixture) {
   await wait(() => writes.length === 1, 'device B did not publish');
   const stale = writes[0];
   assert.deepEqual(decode(stale), firstB);
-  await delay(1100); // Wire timestamps have one-second resolution.
   await a.clock.fastForward(60_100);
   await wait(() => writes.length === 2, 'device A did not publish');
   const echo = writes[1];
@@ -171,7 +169,9 @@ export async function checkResizeSync(fixture) {
   assert.deepEqual(await saved(a), latest, 'stale read immediately replaced the newer resize');
   const afterStale = await meta(a);
   assert.equal(afterStale.id, echo.id);
-  assert.ok(afterStale.pending, 'stale read settled a fresh edit');
+  const pending = await lastEdit(a);
+  assert.notEqual(pending.edit, afterStale.edit, 'stale read settled a fresh edit');
+  assert.deepEqual(JSON.parse(pending.pending).layouts[0], latest);
   await a.clock.fastForward(60_100);
   await a.waitForFunction(
     ({ tag, before }) => {
@@ -195,6 +195,7 @@ export async function checkResizeSync(fixture) {
     return key && !JSON.parse(localStorage.getItem(key)).pending;
   }, tag);
   const afterWrite = await meta(a);
+  assert.equal(afterWrite.edit, pending.edit);
   trace('A finished second write', {
     writes: writes.length,
     at: afterWrite.at,
@@ -236,16 +237,21 @@ export async function checkResizeSync(fixture) {
   assert.ok(remoteEvent.created_at > committed.created_at);
   assert.deepEqual(decode(remoteEvent), remote);
   await pass(a, [remoteEvent, committed, stale]);
-  assert.deepEqual(await saved(a), remote, 'genuinely newer remote resize did not apply');
-  assert.deepEqual(await dividers(a), remoteDividers, 'A did not draw the later remote sizes');
-  await reload(a, remote);
+  const received = await meta(a);
+  assert.equal(received.id, remoteEvent.id);
+  assert.deepEqual(JSON.parse(received.base).layouts[0], remote);
+  assert.deepEqual(await saved(a), latest, 'remote resize replaced matching local sizes');
+  assert.notDeepEqual(remoteDividers, latestDividers);
+  assert.deepEqual(await dividers(a), latestDividers, 'remote resize moved local dividers');
+  await reload(a, latest);
   await synced(a);
   await a.clock.fastForward(60_100);
   assert.equal(writes.length, 4, 'remote resize echoed back to the relay');
-  trace('later B resize adopted and reloaded on A', {
+  trace('later B revision adopted with local sizes on A', {
     revision: revision(remoteEvent),
     previews: remotePreview,
-    weights: weights(remote),
+    remote: weights(remote),
+    local: weights(latest),
   });
   console.log(
     `ok resize sync ${width}: rapid nested drags, reload, delayed revision and echo, later remote resize`,
