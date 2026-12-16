@@ -31,9 +31,27 @@ const retainedImages = (el) => {
   return counts;
 };
 
+// The picture of a row at the first frame after `change`: still the same loaded element, never an empty box.
+const keptPicture = (page, key, change) =>
+  page.evaluate(
+    async ({ key, change }) => {
+      const picture = () => document.querySelector(`[data-key="${key}"] .mbox img`);
+      const before = picture();
+      if (!before?.naturalWidth) return 'not loaded before';
+      if (change === 'edit') globalThis.noteLayout.editRow(Number(key.split('-')[1]));
+      else globalThis.noteLayout.showMediaFeed(true);
+      await new Promise((frame) => requestAnimationFrame(frame));
+      const after = picture();
+      return after === before && after.complete && after.naturalWidth > 0 ? 'kept' : 'empty';
+    },
+    { key, change },
+  );
+
 export async function checkLazyMedia(page, context) {
   const loaded = new Set();
+  let requests = 0;
   await context.route('**/lazy-fixture-*.svg', (route) => {
+    requests++;
     const match = route
       .request()
       .url()
@@ -74,11 +92,39 @@ export async function checkLazyMedia(page, context) {
       assert.ok(ahead <= 12, `Loaded ${ahead} images ahead of the reader at row ${index}`);
     checkpoints.push({ index, ahead, requested: loaded.size, ...retained });
   }
+  const requested = requests;
+  const edited = await keptPicture(page, 'layout-0', 'edit');
+  assert.equal(edited, 'kept', 'A redrawn row keeps its drawn picture');
+  // A hidden feed keeps only the pictures on and next to its screen, so they are there when it returns.
   await page.evaluate(() => globalThis.noteLayout.showMediaFeed(false));
-  assert.equal(await feed.locator('.mbox img[src]').count(), 0);
-  await page.evaluate(() => globalThis.noteLayout.showMediaFeed(true));
+  const hidden = await feed.evaluate((el) => {
+    const pictures = [...el.querySelectorAll('.mbox img[src]')];
+    return {
+      held: pictures.length,
+      unfinished: pictures.filter((img) => !img.complete || !img.naturalWidth).length,
+      farthest: Math.max(
+        ...pictures.map(
+          (img) =>
+            img.closest('.mbox').getBoundingClientRect().top - el.getBoundingClientRect().top,
+        ),
+      ),
+      height: el.clientHeight,
+    };
+  });
+  assert.ok(hidden.held > 0 && hidden.unfinished === 0, JSON.stringify(hidden));
+  assert.ok(hidden.farthest < 2 * hidden.height, JSON.stringify(hidden));
+  const shown = await keptPicture(page, 'layout-0', 'show');
+  assert.equal(shown, 'kept', 'A feed shown again still has its pictures');
   await waitForImage(page, '/lazy-fixture-0.svg');
-  return { rows, checkpoints, canceled: await checkCanceledMedia(page, context, feed, rows) };
+  assert.equal(requests, requested, 'Kept pictures are not requested again');
+  return {
+    rows,
+    checkpoints,
+    edited,
+    hidden,
+    shown,
+    canceled: await checkCanceledMedia(page, context, feed, rows),
+  };
 }
 
 async function checkCanceledMedia(page, context, feed, rows) {

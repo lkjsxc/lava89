@@ -6,6 +6,7 @@ import { createSettings } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { saveViewState } from '../src/shared/view-state.ts';
 import { mountFeed } from '../src/views/feed.ts';
+import { lateParts } from './feed-late-fixture.ts';
 
 const author = { pubkey: 'a'.repeat(64), npub: 'npub1fixture', name: 'Fixture' };
 const time = Date.UTC(2026, 10, 27, 12);
@@ -43,7 +44,7 @@ const row = (kind: string, index: number): Row => {
     : n;
 };
 
-async function exercise(kind: string, phone: boolean) {
+async function exercise(kind: string, phone: boolean, late = false) {
   localStorage.clear();
   setLang('en');
   const view = h('div', { class: 'view', 'data-kind': kind });
@@ -141,6 +142,7 @@ async function exercise(kind: string, phone: boolean) {
   const sample = (phase: string) => void cases.push(measure(phase));
   try {
     if (!sub) throw new Error(`The ${kind} feed did not open a subscription`);
+    if (late) return [await lateParts(view, receive, sub, original as NoteRow[], phone)];
     receive({ t: 'rows', sub, rows, atTop: true, atBottom: true });
     await nextFrame();
     sample('head');

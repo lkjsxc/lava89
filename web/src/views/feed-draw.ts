@@ -20,11 +20,7 @@ import { createNoteFits } from './note-fold.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
 import { disposeNoteImages } from './note-media.ts';
 import { renderProfileDetail } from './profile-detail.ts';
-import {
-  canMeasureReferenceViewport,
-  holdReferenceAnchor,
-  prepareReferenceSlots,
-} from './reference-slot.ts';
+import { canMeasureReferenceViewport, prepareReferenceSlots } from './reference-slot.ts';
 import type { ViewEnv } from './registry.ts';
 import { renderRelayHead } from './relay-head.ts';
 import { rowTime } from './row-time.ts';
@@ -105,9 +101,7 @@ export function createRowList(
     draw(rows, beforeFit) {
       source = rows;
       const capture = captureMenuScroll(list);
-      const viewport = list.closest<HTMLElement>('.view');
       const lazyReferences = canMeasureReferenceViewport();
-      let anchor: (() => void) | undefined;
       dated = typeof dates === 'function' ? dates() : dates;
       const as = env.engine.accounts.get().active ?? '';
       shown = rows.map((r) => projectCountActions(r, as));
@@ -126,7 +120,6 @@ export function createRowList(
           if (n) {
             const previous = n.el;
             const hasRefs = previous.querySelector('[data-ref-slot]');
-            if (hasRefs && viewport) anchor ??= holdReferenceAnchor(list, viewport);
             const reuseReferences = hasRefs ? prepareReferenceSlots(previous, made) : undefined;
             updates.push(() => {
               if (previous.classList.contains('profile')) beforeProfileRemoval?.();
@@ -237,7 +230,6 @@ export function createRowList(
       beforeFit?.();
       folds.fit(unfitted);
       capture();
-      if (anchor) queueMicrotask(anchor);
     },
     node: (key) => nodes.get(key)?.el,
     row: (key) => shown.find((r) => r.key === key),

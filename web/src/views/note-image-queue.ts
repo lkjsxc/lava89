@@ -9,9 +9,12 @@ const CANCEL = 2.5;
 const SETTLE_MS = 140;
 const EVICT_MS = 240;
 const FAST_PX_PER_MS = 2.5;
+/** A hidden feed keeps the pictures within this many viewport heights of its screen, so they are there when it
+ * returns (a tab or app switch) instead of blinking in again; farther ones are released as before. */
+const HELD = 1;
 
 type Load = (done: () => void) => ImageRelease;
-type Mounted = { release: ImageRelease; pending: boolean; farSince?: number };
+type Mounted = { release: ImageRelease; pending: boolean; away: number; farSince?: number };
 export type NoteImageQueue = (box: HTMLElement, load: Load) => void;
 
 /** Reserve boxes in the feed. Only nearby demand and held native images need active tracking. */
@@ -36,8 +39,8 @@ export function createNoteImageQueue(
     mounted.get(box)?.release(handoff);
     mounted.delete(box);
   };
-  const start = (box: Element, load: Load, done: () => void): void => {
-    const entry: Mounted = { pending: true, release: () => {} };
+  const start = (box: Element, load: Load, done: () => void, away: number): void => {
+    const entry: Mounted = { pending: true, away, release: () => {} };
     const finish = (): void => {
       if (entry.pending) {
         entry.pending = false;
@@ -64,6 +67,7 @@ export function createNoteImageQueue(
     let wakeAt = Infinity;
     for (const [box, entry] of mounted) {
       const away = distance(box);
+      entry.away = away;
       if (!root.contains(box)) {
         release(box, true);
       } else if (entry.pending && away >= CANCEL) {
@@ -92,7 +96,7 @@ export function createNoteImageQueue(
         const away = distance(box);
         if (away > LOOKAHEAD) continue;
         if (now < slowAt) wakeAt = Math.min(wakeAt, slowAt);
-        else ready.push({ distance: away, start: (done) => start(box, load, done) });
+        else ready.push({ distance: away, start: (done) => start(box, load, done, away) });
       }
     }
     if (wakeAt < Infinity) timer = setTimeout(wakeImageLane, Math.max(1, wakeAt - now));
@@ -142,14 +146,55 @@ export function createNoteImageQueue(
     if (loaders.has(node)) update(node);
     for (const box of node.querySelectorAll(BOX)) update(box);
   };
+  const boxes = (node: Node): Element[] =>
+    node instanceof Element
+      ? [...(node.matches(BOX) ? [node] : []), ...node.querySelectorAll(BOX)]
+      : [];
+  // A box and the file it shows. The grid's class is part of it, so an adopted box keeps a shape that fits.
+  const picture = (box: Element): string =>
+    `${box.getAttribute('href')} ${box.parentElement?.className}`;
+  /** A redraw that replaces a row (its text changed, a link card or quote arrived) keeps the pictures it had drawn:
+   * the new box of the same file takes the loaded image, its lease and its drawn shape. A fresh image would wait for
+   * the lane and decode again, leaving the box empty for a few frames (a visible blink). */
+  const adopt = (records: readonly MutationRecord[]): void => {
+    const drawn = new Map<string, Element[]>();
+    for (const record of records)
+      for (const node of record.removedNodes)
+        for (const box of boxes(node)) {
+          const img = box.querySelector<HTMLImageElement>(':scope > img');
+          const entry = mounted.get(box);
+          if (!entry || entry.pending || !img?.complete || !img.naturalWidth || root.contains(box))
+            continue;
+          const same = drawn.get(picture(box));
+          if (same) same.push(box);
+          else drawn.set(picture(box), [box]);
+        }
+    if (!drawn.size) return;
+    for (const record of records)
+      for (const node of record.addedNodes)
+        for (const box of boxes(node)) {
+          if (mounted.has(box) || !loaders.has(box) || !root.contains(box)) continue;
+          const old = drawn.get(picture(box))?.pop();
+          const entry = old && mounted.get(old);
+          const img = old?.querySelector(':scope > img');
+          if (!old || !entry || !img) continue;
+          mounted.delete(old);
+          mounted.set(box, entry);
+          box.prepend(img);
+          box.className = old.className;
+          box.setAttribute('style', old.getAttribute('style') ?? '');
+        }
+  };
   const mutations = new MutationObserver((records) => {
+    adopt(records);
     for (const record of records) {
       for (const node of record.removedNodes) change(node);
       for (const node of record.addedNodes) change(node);
     }
     wakeImageLane();
   });
-  const stop = (): void => {
+  /** Hiding keeps the pictures near the screen (`HELD`); disposing releases everything. */
+  const stop = (hiding = false): void => {
     leave?.();
     leave = undefined;
     root.removeEventListener('scroll', scroll);
@@ -159,12 +204,13 @@ export function createNoteImageQueue(
     intersection = undefined;
     nearby.clear();
     clearTimeout(timer);
-    for (const box of mounted.keys()) release(box);
+    for (const [box, entry] of mounted)
+      if (!hiding || entry.pending || entry.away >= HELD) release(box);
   };
   const sync = (): void => {
     const show = visible.get() && document.visibilityState !== 'hidden';
     if (show === Boolean(leave)) return;
-    if (!show) return stop();
+    if (!show) return stop(true);
     fast = false;
     lastTop = root.scrollTop;
     lastScroll = -Infinity;
