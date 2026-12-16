@@ -92,18 +92,19 @@ fn owner_signed_deletion_corrects_downward_and_a_late_writer_cannot_revive_it() 
 }
 
 #[test]
-fn reply_grandchildren_without_root_tags_are_part_of_the_count_basis() -> Result {
+fn reply_grandchildren_without_root_tags_restore_their_parents_count() -> Result {
     let key = generate_secret_key();
     let note = target(&key, 1);
     let reply = related(&key, &note, 1, 2);
     let child = related(&key, &reply, 1, 3);
     let mut store = Store::new(100);
-    for event in [note.clone(), reply, child] {
+    for event in [note.clone(), reply.clone(), child] {
         store.insert(event, None);
     }
     let raw = merge(None, &[capture(&store, &note.id, 100)], &[])?;
     let engine = restore(&raw);
-    assert_eq!(rows::row(&engine.store, &note, None, 0).counts.replies, 2);
+    assert_eq!(rows::row(&engine.store, &note, None, 0).counts.replies, 1);
+    assert_eq!(rows::row(&engine.store, &reply, None, 0).counts.replies, 1);
     Ok(())
 }
 

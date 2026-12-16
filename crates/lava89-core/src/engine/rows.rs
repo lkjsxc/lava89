@@ -160,9 +160,11 @@ pub(super) fn row_with_query(
         target: Some(event.id.clone()),
         ..Default::default()
     };
+    // Direct replies only (owner Post 293288, 2026-12-16): depth 1 in the thread
+    // graph is a NIP-10 reply/root parent or NIP-22 `e` parent equal to this note.
     let replies = super::thread::positions(store, &event.id)
         .into_iter()
-        .filter(|(_, (role, _))| *role == "reply")
+        .filter(|(_, (role, depth))| *role == "reply" && *depth == 1)
         .filter_map(|(id, _)| store.get(&id))
         .filter(|reply| {
             super::query::hidden_with_lists(store, &count_query, reply, private).is_none()

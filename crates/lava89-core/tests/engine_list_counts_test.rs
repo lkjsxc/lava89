@@ -26,36 +26,25 @@ fn reaction_count_matches_the_reaction_rows_target_set() {
     assert_eq!(store.counts(&b.id).2, store.reactions(&b.id).len());
 }
 #[test]
-fn reply_count_uses_the_visible_descendants_of_the_thread() {
+fn reply_count_uses_the_visible_direct_replies() {
     let root = event(1, 1, "root", vec![]);
-    let child = event(
-        2,
-        1,
-        "child",
-        vec![vec!["e".into(), root.id.clone(), "".into(), "reply".into()]],
-    );
-    let grandchild = event(
-        3,
-        1,
-        "grandchild",
-        vec![vec![
-            "e".into(),
-            child.id.clone(),
-            "".into(),
-            "reply".into(),
-        ]],
-    );
+    let reply = |at, text: &str, parent: &str| {
+        event(
+            at,
+            1,
+            text,
+            vec![vec!["e".into(), parent.into(), "".into(), "reply".into()]],
+        )
+    };
+    let child = reply(2, "child", &root.id);
+    let sibling = reply(3, "sibling", &root.id);
+    let grandchild = reply(4, "grandchild", &child.id);
     let mut e = Engine::new();
-    for row in [&root, &child, &grandchild] {
+    for row in [&root, &child, &sibling, &grandchild] {
         e.store.insert(row.clone(), None);
     }
     assert_eq!(rows::row(&e.store, &root, None, 0).counts.replies, 2);
-    let mute = event(
-        4,
-        10000,
-        "",
-        vec![vec!["p".into(), grandchild.pubkey.clone()]],
-    );
+    let mute = event(5, 10000, "", vec![vec!["p".into(), sibling.pubkey.clone()]]);
     let account = mute.pubkey.clone();
     e.store.insert(mute, None);
     assert_eq!(
