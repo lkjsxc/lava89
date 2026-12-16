@@ -1,11 +1,7 @@
 // Builds pane/split DOM for a layout. Rebuilt only on structural change; resize mutates flex-grow in place.
 // A tile that fills the workspace is drawn alone; a folded tile is its strip alone (upright in a row) and holds no body,
 // so its tab is off the page like a tab behind another.
-import type { Author } from '../engine/protocol.ts';
-import { h } from '../shared/h.ts';
-import { t } from '../shared/i18n.ts';
-import { type IconName, icon } from '../shared/icons.ts';
-import { keyCaps } from '../shared/keys.ts';
+
 import {
   filled,
   type LayoutNode,
@@ -13,7 +9,12 @@ import {
   type SplitNode,
   type ViewId,
   type Zoom,
-} from './layout.ts';
+} from 'lava89-tiles';
+import type { Author } from '../engine/protocol.ts';
+import { h } from '../shared/h.ts';
+import { t } from '../shared/i18n.ts';
+import { type IconName, icon } from '../shared/icons.ts';
+import { keyCaps } from '../shared/keys.ts';
 import { closeButton, forgetStrips, strip, watchVertical } from './strip.ts';
 import { fitTabs, forgetFits } from './tab-fit.ts';
 import { tabMark } from './tab-mark.ts';

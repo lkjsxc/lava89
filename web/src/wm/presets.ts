@@ -1,10 +1,11 @@
 // Default layouts. Two layout families of nine workspaces each: `main` is the reader's own once signed in, `guest`
 // is what a visitor reads in while signed out. Signing in shows `main` and signing out shows `guest` again; each
 // keeps what was arranged in it. A visitor starts on Welcome alone, a reader on the full workspace (homePreset).
+
+import { type LayoutNode, pane, split } from 'lava89-tiles';
 import { t } from '../shared/i18n.ts';
 import { ALL_RELAYS } from '../shared/tab-link.ts';
 import { NEW_TAB } from './launcher.ts';
-import { type LayoutNode, pane, split } from './layout.ts';
 
 export const FAMILY = 'main';
 export const PHONE_LAYOUT_WIDTH = 760;

@@ -39,6 +39,7 @@
   "packageManager": "pnpm@11.1.2",
   "license": "Apache-2.0",
   "dependencies": {
+    "lava89-tiles": "workspace:*",
     "parse5": "8.0.0",
     "qrcode": "1.5.4"
   }

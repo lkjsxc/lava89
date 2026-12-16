@@ -1,6 +1,6 @@
+import type { LayoutNode } from 'lava89-tiles';
+import { panes } from 'lava89-tiles';
 import { kindOf } from '../views/registry.ts';
-import type { LayoutNode } from './layout.ts';
-import { panes } from './layout.ts';
 import type { OwnViews } from './own-views.ts';
 import type { Rendered } from './render.ts';
 import { keepStrips } from './strip.ts';

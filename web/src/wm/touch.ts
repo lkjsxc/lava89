@@ -1,4 +1,4 @@
-import * as L from './layout.ts';
+import * as L from 'lava89-tiles';
 import { isBlankStripPress } from './strip.ts';
 
 /** The pane last pressed, focused or opened into, marked `cur` in the rendered tiles. */

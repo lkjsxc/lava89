@@ -258,9 +258,11 @@ async function build(): Promise<void> {
 await build();
 if (watch) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  fsWatch(join(here, 'src'), { recursive: true }, () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => void build().then(() => console.log('rebuilt'), console.error), 150);
-  });
+  for (const source of ['src', '../tiles/src']) {
+    fsWatch(join(here, source), { recursive: true }, () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void build().then(() => console.log('rebuilt'), console.error), 150);
+    });
+  }
   console.log('watching');
 } else console.log('ok build');

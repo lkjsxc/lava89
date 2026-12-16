@@ -11,6 +11,9 @@
 // still waits in the closed tabs. A tab opened or closed since, here or in another browser tab, ends the offer, and
 // its toast goes away. A tab the reset brought in and the old arrangement lacks is closed the ordinary way by Undo
 // when something was typed or changed in it since (where it was scrolled to does not count); otherwise it just goes.
+
+import * as L from 'lava89-tiles';
+import { parseLayout } from 'lava89-tiles';
 import { t } from '../shared/i18n.ts';
 import { UNDO_MS } from '../shared/undo.ts';
 import { dropViewState, snapshotViewState } from '../shared/view-state.ts';
@@ -18,8 +21,6 @@ import { toast } from '../views/parts.ts';
 import { kindOf, viewOf } from '../views/registry.ts';
 import { type Closed, type ClosedTab, type Closing, closedId, createClosed } from './closed.ts';
 import { NEW_TAB } from './launcher.ts';
-import * as L from './layout.ts';
-import { parseLayout } from './layout-parse.ts';
 import type { OwnViews } from './own-views.ts';
 import { presetOf } from './presets.ts';
 

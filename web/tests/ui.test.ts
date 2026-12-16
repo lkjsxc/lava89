@@ -1,3 +1,5 @@
+import * as L from 'lava89-tiles';
+import { parseLayout } from 'lava89-tiles';
 import { describe, expect, it } from 'vitest';
 import { relayAddress, serverAddress } from '../src/shared/address.ts';
 import { clockOf, countText, dayOf, noteTime } from '../src/shared/format.ts';
@@ -19,10 +21,7 @@ import { typesQuery } from '../src/views/feed-bar.ts';
 import { reconcile } from '../src/views/lists.ts';
 import { freshTab, kindOf, setServed, VIEWS } from '../src/views/registry.ts';
 import { matchesWords } from '../src/wm/launcher.ts';
-import * as L from '../src/wm/layout.ts';
-import { parseLayout } from '../src/wm/layout-parse.ts';
 import { homePreset, presetOf } from '../src/wm/presets.ts';
-import { insertAt, zoneAt } from '../src/wm/tab-drag.ts';
 import { tabHits } from '../src/wm/tab-search.ts';
 
 const shape = (n: L.LayoutNode): unknown =>
@@ -69,14 +68,6 @@ describe('layout', () => {
     );
     expect(parseLayout({ type: 'pane' })).toBeNull();
     expect(L.removeView(L.pane(['home']), 'home')).toBeNull();
-  });
-  it('drop zones and strip insertion', () => {
-    const r = new DOMRect(0, 0, 400, 400);
-    expect(zoneAt(r, 390, 200)).toBe('right');
-    expect(zoneAt(r, 200, 200)).toBe('center');
-    expect(insertAt([new DOMRect(0, 0, 100, 30), new DOMRect(100, 0, 100, 30)], 120)).toEqual([
-      1, 100,
-    ]);
   });
   it('tab ids', () => {
     expect(freshTab('thread', new Set(['thread', 'thread~2']))).toBe('thread~3');

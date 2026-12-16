@@ -27,7 +27,7 @@ test double. The Rust/WASM engine replaces it at build time with
 | `src/engine/protocol.ts` | The contract with the engine. Owned by the frontend; the engine mirrors it |
 | `src/engine/client.ts`, `client-avatars.ts` | Subscriptions, actions, hints, signing bridge and live avatar leases |
 | `src/engine/mock/` | Mock engine and fixtures (Japanese and English notes, media, threads, slow and failing relays) |
-| `src/wm/` | Window manager adapted from ytenrich: layout tree, controller, strips, tab drag, resize, menus, launcher, workspaces, store |
+| `src/wm/` | Window manager using [lava89-tiles](../tiles/README.md): controller, strips, tab drag, resize, menus, launcher, workspaces, store |
 | `src/views/` | One file per kind of tab or piece of one; `registry.ts` lists the kinds |
 | `src/shared/` | `h`, signals, settings, storage, i18n and the two string tables, key table, formats, icons |
 | `src/ui/*.css` | All styles: `ui.css` (frame, WM), `notes.css`, `views.css`, `people.css`, `pages.css` |
@@ -186,7 +186,7 @@ Ownership attribution needs a causal witness. `pnpm check` covers these rules wi
 
 web/ is the only interface. The Rust Worker lives in crates/lava89-engine-worker, and Cargo.toml is a virtual workspace.
 Root pnpm build and quiet release gates build this frontend with that Worker.
-workspace.md describes historical layout behavior; design.md describes web/.
+[Workspace](workspace.md) describes the tree and gestures. Run `pnpm --dir tiles test` from the root for the pure model.
 
 ## Public pages
 

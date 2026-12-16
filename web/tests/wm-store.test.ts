@@ -1,5 +1,5 @@
+import { pane, split } from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
-import { pane, split } from '../src/wm/layout.ts';
 import { createWmStore } from '../src/wm/store.ts';
 
 afterEach(() => {

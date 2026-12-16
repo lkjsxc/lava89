@@ -1,11 +1,12 @@
 // Quote writes in the Post tab (wm/open-tab.ts) with the quoted note as a card under the field, and the composer's
 // content warning goes out with the note (compose-cw.ts).
+
+import * as L from 'lava89-tiles';
 import { afterEach, expect, it } from 'vitest';
 import type { Action } from '../src/engine/protocol.ts';
 import { saveViewState } from '../src/shared/view-state.ts';
 import { mountCompose } from '../src/views/compose.ts';
 import type { Quoted } from '../src/views/compose-context.ts';
-import * as L from '../src/wm/layout.ts';
 import { createOpener } from '../src/wm/open-tab.ts';
 import { person, setup } from './wishes-support.ts';
 

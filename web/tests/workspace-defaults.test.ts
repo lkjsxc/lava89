@@ -1,6 +1,9 @@
 // The owner's workspace: one Documentation entry on the New tab page, the reader's three-column default with
 // Documentation in front of Notifications (2026-11-22), a visitor's Welcome alone (2026-12-13), and a saved
 // arrangement kept until the reader resets it (the reset itself: workspace-reset.test.ts).
+
+import * as L from 'lava89-tiles';
+import { parseLayout } from 'lava89-tiles';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLang } from '../src/shared/i18n.ts';
 import { adoptDefault, migrateStorage } from '../src/shared/migrate.ts';
@@ -10,8 +13,6 @@ import { filterQuery } from '../src/views/filter-bar.ts';
 import { setServed, viewOf } from '../src/views/registry.ts';
 import { CHOICES } from '../src/wm/choices.ts';
 import { parseClosed } from '../src/wm/closed.ts';
-import * as L from '../src/wm/layout.ts';
-import { parseLayout } from '../src/wm/layout-parse.ts';
 import { homePreset, LKJSXC, LKJSXC_HOME, PHONE_HOME, startState } from '../src/wm/presets.ts';
 import { tabHits } from '../src/wm/tab-search.ts';
 

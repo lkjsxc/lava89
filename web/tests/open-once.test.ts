@@ -1,7 +1,8 @@
 // Opening an item that already has a tab opens it again in a new tab, as before v0.4.148: bringing the open tab
 // forward was withdrawn (owner Post 198021, 2026-12-10). A zap's target keeps its one Zap tab (wm/open-tab.ts).
+
+import * as L from 'lava89-tiles';
 import { expect, it } from 'vitest';
-import * as L from '../src/wm/layout.ts';
 import { createOpener } from '../src/wm/open-tab.ts';
 
 function opener(layout: L.LayoutNode, held: Record<string, object> = {}) {

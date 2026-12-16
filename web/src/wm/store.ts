@@ -1,11 +1,12 @@
 // Everything the WM keeps in storage (`layout:*`: the layouts, and each family's workspace), mirrored in memory.
 // A controller therefore starts on its saved layout at once, and switching workspaces never draws a default first.
+
+import { parseLayout } from 'lava89-tiles';
+import { localPresentation, sharedLayout } from 'lava89-tiles/presentation';
 import { LAYOUT_PREFIX, layoutKey } from '../shared/layout-store.ts';
 import { kv } from '../shared/storage.ts';
 import { createLayoutGesture, type LayoutGesture } from './layout-gesture.ts';
 import { migrateLayout, SECOND_WORKSPACE } from './layout-migration.ts';
-import { parseLayout } from './layout-parse.ts';
-import { localPresentation, sharedLayout } from './layout-presentation.ts';
 import { type LayoutScope, scopedLayoutKeys } from './layout-scope.ts';
 import type { Space } from './spaces.ts';
 

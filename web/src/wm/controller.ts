@@ -1,3 +1,5 @@
+import * as L from 'lava89-tiles';
+import { parseLayout } from 'lava89-tiles';
 import { resolveNappletOpen } from '../napplets/napplet-open-target.ts';
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
@@ -10,9 +12,7 @@ import { createFinder } from './finder.ts';
 import type { Host } from './host.ts';
 import { NEW_TAB } from './launcher.ts';
 import { launcherFor } from './launcher-pick.ts';
-import * as L from './layout.ts';
 import { createLayoutGesture } from './layout-gesture.ts';
-import { parseLayout } from './layout-parse.ts';
 import { openMenu } from './menus.ts';
 import { createNewTab } from './new-tab.ts';
 import { createOpener } from './open-tab.ts';

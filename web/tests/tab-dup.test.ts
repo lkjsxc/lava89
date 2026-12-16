@@ -1,3 +1,5 @@
+import * as L from 'lava89-tiles';
+import { sharedLayout } from 'lava89-tiles/presentation';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createSyncClient } from '../src/engine/client-sync.ts';
 import type { SyncRecord, ToEngine } from '../src/engine/protocol.ts';
@@ -7,9 +9,6 @@ import { kv } from '../src/shared/storage.ts';
 import { freshTab } from '../src/views/registry.ts';
 import { createClosed } from '../src/wm/closed.ts';
 import { createDuplicateCleanup } from '../src/wm/duplicate-cleanup.ts';
-import * as L from '../src/wm/layout.ts';
-import { inspectLayout, parseLayout } from '../src/wm/layout-parse.ts';
-import { sharedLayout } from '../src/wm/layout-presentation.ts';
 import type { LayoutScope } from '../src/wm/layout-scope.ts';
 import { createOpener } from '../src/wm/open-tab.ts';
 import { createWmStore } from '../src/wm/store.ts';
@@ -81,20 +80,6 @@ afterEach(() => {
 });
 const turn = () => vi.advanceTimersByTimeAsync(0);
 const quiet = () => vi.advanceTimersByTimeAsync(60_100);
-it('normalizes the same instance id once, keeps distinct ids and stable sizes', () => {
-  const result = inspectLayout(broken);
-  expect(result?.duplicateIds).toBe(true);
-  expect(result?.layout).toEqual(clean);
-  expect(inspectLayout(result?.layout)).toEqual({ layout: clean, duplicateIds: false });
-  const fractional = {
-    ...clean,
-    children: [...clean.children, other],
-    sizes: [0.2925779635963053, 0.5506906164787196, 0.15673141992497497],
-  };
-  const root = { ...fractional, children: [...clean.children, pane('third', ['docs'])] };
-  expect(parseLayout(root)).toEqual(root);
-  expect(parseLayout(parseLayout(root))).toEqual(root);
-});
 it('adopts a matching pending snapshot without a layout write or publication', async () => {
   const f = fixture();
   f.store.apply(main, pane('before', ['home']));

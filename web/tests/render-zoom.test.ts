@@ -1,8 +1,9 @@
 // A tile head holds "…" and, only while the tile is maximized or collapsed, one indigo button that undoes it
 // (owner, Post 244263: Maximize and Collapse live in "…"; the head was too cramped for both).
+
+import type { LayoutNode, PaneNode, SplitNode, Zoom } from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
 import { setLang } from '../src/shared/i18n.ts';
-import type { LayoutNode, PaneNode, SplitNode, Zoom } from '../src/wm/layout.ts';
 import { type RenderCtx, renderLayout } from '../src/wm/render.ts';
 import { forgetStrips } from '../src/wm/strip.ts';
 

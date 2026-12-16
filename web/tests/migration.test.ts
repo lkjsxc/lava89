@@ -1,7 +1,7 @@
+import { pane, panes, split } from 'lava89-tiles';
 import { afterEach, expect, it } from 'vitest';
 import { migrateStorage, oldDefault } from '../src/shared/migrate.ts';
 import { kv } from '../src/shared/storage.ts';
-import { pane, panes, split } from '../src/wm/layout.ts';
 
 afterEach(() => localStorage.clear());
 it('replaces only byte-identical old defaults and is idempotent', () => {

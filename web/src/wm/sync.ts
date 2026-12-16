@@ -1,4 +1,7 @@
 // One record for the nine layout trees of this viewport family. Drafts, private views and reading positions stay local.
+
+import { inspectLayout, type LayoutNode, views } from 'lava89-tiles';
+import { localPresentation, sharedLayout } from 'lava89-tiles/presentation';
 import type { createRecordSync } from '../engine/record-sync.ts';
 import { committedEdit } from '../engine/record-sync-meta.ts';
 import {
@@ -14,10 +17,7 @@ import { bindNappletFamily, type Family, type Identity } from '../shared/napplet
 import { kv } from '../shared/storage.ts';
 import { loadViewState } from '../shared/view-state.ts';
 import { kindOf } from '../views/registry.ts';
-import { type LayoutNode, views } from './layout.ts';
 import { migrateLayout } from './layout-migration.ts';
-import { inspectLayout } from './layout-parse.ts';
-import { localPresentation, sharedLayout } from './layout-presentation.ts';
 import type { LayoutScope } from './layout-scope.ts';
 import { FAMILY } from './presets.ts';
 import { SPACES } from './spaces.ts';

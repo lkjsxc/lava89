@@ -1,3 +1,4 @@
+import { parseLayout } from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { createRecordSync } from '../src/engine/record-sync.ts';
 import {
@@ -8,7 +9,6 @@ import {
 } from '../src/napplets/napplet-tab-target.ts';
 import { layoutKey } from '../src/shared/layout-store.ts';
 import { kv } from '../src/shared/storage.ts';
-import { parseLayout } from '../src/wm/layout-parse.ts';
 import { createWmStore } from '../src/wm/store.ts';
 import { registerWmSync } from '../src/wm/sync.ts';
 

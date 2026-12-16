@@ -2,11 +2,12 @@
 // ever opens in another tile by itself (owner, 2026-11-22), and closing a tab still in front brings back the one it
 // was opened from. A quote is written in the Post tab (docs/design.md, Writing): an open Post tab that holds nothing
 // takes it; otherwise a new Post tab opens right after the tab that was being read.
+
+import * as L from 'lava89-tiles';
 import { sameNapplet } from '../napplets/napplet-open-target.ts';
 import type { NappletTab } from '../napplets/napplet-tab-target.ts';
 import { mountedFamily } from '../shared/napplet-identity.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
-import * as L from './layout.ts';
 import type { OwnViews } from './own-views.ts';
 
 export type OpenParts = {

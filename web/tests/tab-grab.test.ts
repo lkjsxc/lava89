@@ -27,7 +27,7 @@ function setup() {
   const set = vi.fn();
   const focus = vi.fn();
   const show = vi.fn();
-  let root: import('../src/wm/layout.ts').LayoutNode = initial;
+  let root: import('lava89-tiles').LayoutNode = initial;
   const tab = createNewTab(drag, {
     root: () => root,
     current: () => initial,

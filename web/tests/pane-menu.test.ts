@@ -1,6 +1,6 @@
+import type { PaneNode } from 'lava89-tiles';
 import { expect, it, vi } from 'vitest';
 import { setLang } from '../src/shared/i18n.ts';
-import type { PaneNode } from '../src/wm/layout.ts';
 import { type PaneMenuOps, paneMenu } from '../src/wm/pane-menu.ts';
 
 const pane = (zoom?: 'max' | 'min'): PaneNode => ({
