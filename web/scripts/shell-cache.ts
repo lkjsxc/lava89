@@ -11,6 +11,7 @@ type Asset = readonly [path: string, sha256: string];
 const worker = `
 const assets = __ASSETS__;
 const build = __BUILD__;
+const release = __RELEASE__;
 const prefix = 'lkjstr-shell-';
 const ownPrefix = prefix + build + '-';
 const marker = '/.lkjstr-shell-complete';
@@ -27,7 +28,7 @@ function slots() {
 }
 self.addEventListener('message', (event) => {
   if (event.data?.k === 'lkjstr-shell-identity')
-    event.ports[0]?.postMessage({ build, stage, handoff: true });
+    event.ports[0]?.postMessage({ build, release, stage, handoff: true });
   if (event.data?.k === 'lkjstr-shell-takeover' && event.source?.type === 'window')
     event.waitUntil(takeover());
 });
@@ -228,15 +229,20 @@ self.addEventListener('fetch', (event) => {
 });
 `;
 
-export function shellWorker(assets: readonly Asset[]): string {
+export function shellWorker(assets: readonly Asset[], release: string | null = null): string {
   if (assets.length === 0 || assets.length > 64) throw new Error('shell asset count');
   const source =
-    worker.replace('__ASSETS__', JSON.stringify(assets)) + shellFetch + avatarWorker + shellPush;
+    worker
+      .replace('__ASSETS__', JSON.stringify(assets))
+      .replace('__RELEASE__', JSON.stringify(release)) +
+    shellFetch +
+    avatarWorker +
+    shellPush;
   const version = createHash('sha256').update(source).digest('hex').slice(0, 24);
   return source.replace('__BUILD__', JSON.stringify(version));
 }
 
-export function buildShellCache(out: string): void {
+export function buildShellCache(out: string, release: string): void {
   const assets = readdirSync(out)
     .filter(
       (name) =>
@@ -261,5 +267,5 @@ export function buildShellCache(out: string): void {
           .digest('hex'),
       ],
     );
-  writeFileSync(join(out, 'sw.js'), shellWorker(assets));
+  writeFileSync(join(out, 'sw.js'), shellWorker(assets, release));
 }

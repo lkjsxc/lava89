@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { transform } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { shellBrowser } from './offline-browser.mjs';
 import { waitFor } from './offline-fixture.mjs';
 import { shellWorker } from './shell-cache.ts';
@@ -10,12 +10,19 @@ import { shellWorker } from './shell-cache.ts';
 const hash = (body) => createHash('sha256').update(body).digest('hex');
 
 export async function shellHandoff() {
-  const client = await readFile(new URL('../src/engine/offline-shell.ts', import.meta.url), 'utf8');
+  const resolveDir = fileURLToPath(new URL('../src/', import.meta.url));
   const versions = new Map();
   for (const id of ['a', 'b', 'c']) {
-    const { code: app } = await transform(
-      `
-      ${client}
+    const release = `0.4.${207 + versions.size}`;
+    const result = await build({
+      stdin: {
+        resolveDir,
+        loader: 'ts',
+        contents: `
+      import {installShell} from './engine/offline-shell.ts';
+      import {reloadReport} from './shared/reload.ts';
+      window.fixtureReport = reloadReport;
+      navigator.serviceWorker.addEventListener('controllerchange', () => window.fixtureChanged = true);
       const field = document.querySelector('textarea');
       const register = ServiceWorkerContainer.prototype.register;
       const update = ServiceWorkerRegistration.prototype.update;
@@ -48,8 +55,13 @@ export async function shellHandoff() {
         document.querySelector('[role="status"]').textContent = 'A new version is ready. Reload to update.';
       }, { get: () => true, subscribe: () => () => {} });
     `,
-      { loader: 'ts', format: 'esm' },
-    );
+      },
+      define: { __VERSION__: JSON.stringify(release) },
+      format: 'esm',
+      bundle: true,
+      write: false,
+    });
+    const app = result.outputFiles[0].text;
     const appPath = `/app-${hash(app).slice(0, 16)}.js`;
     const index = `<!doctype html><title>shell ${id}</title><textarea></textarea>
       <div role="status"></div><script type="module" src="${appPath}"></script>`;
@@ -57,9 +69,22 @@ export async function shellHandoff() {
       [appPath, app],
       ['/index.html', index],
     ]);
-    const worker = shellWorker([...files].map(([path, content]) => [path, hash(content)]));
+    const manifest = [...files].map(([path, content]) => [path, hash(content)]);
+    const worker = shellWorker(manifest, release);
     versions.set(id, { appPath, app, index, worker });
   }
+  const c = versions.get('c');
+  // Identical app and index, different shell build. Exercise an actual claim in a visible idle tab.
+  versions.set('repack', {
+    ...c,
+    worker: shellWorker(
+      [
+        ['/index.html', hash(c.index)],
+        [c.appPath, hash(c.app)],
+      ],
+      '0.4.209',
+    ),
+  });
   let serving = 'a';
   const server = createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://local');
@@ -148,6 +173,21 @@ export async function shellHandoff() {
     await reading.clock.fastForward(5 * 60_000);
     await reading.locator('html[data-ready="c"]').waitFor({ state: 'attached' });
     assert.equal(await reading.evaluate(() => sessionStorage.getItem('fixture-loads')), '3');
+    assert.match(
+      await reading.evaluate(() => window.fixtureReport()),
+      /tab reload request=.*shell-update 0\.4\.208 -> 0\.4\.209/,
+    );
+    await waitFor(reading, () => window.fixtureRegistered);
+    serving = 'repack';
+    await reading.clock.fastForward(5 * 60_000);
+    await waitFor(reading, () => window.fixtureChanged);
+    await waitFor(reading, () => navigator.serviceWorker.controller.state === 'activated');
+    await reading.clock.fastForward(10_000);
+    assert.equal(await reading.evaluate(() => sessionStorage.getItem('fixture-loads')), '3');
+    assert.equal(
+      await reading.evaluate(() => document.querySelector('[role=status]').textContent),
+      '',
+    );
     await context.close();
     console.log('ok offline handoff (boot, throttled visibility, periodic update, retained draft)');
   } finally {

@@ -1,3 +1,5 @@
+import { isRelease, newerRelease, reloadPage } from '../shared/reload.ts';
+
 type Readiness = { get(): unknown; subscribe(fn: (value: unknown) => void): () => void };
 
 // Optional shell caching has no account access and cannot interrupt startup.
@@ -10,10 +12,13 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
   if (!('serviceWorker' in navigator) || !globalThis.isSecureContext) return;
   const workers = navigator.serviceWorker;
   let controller = bootController;
+  let installed = Boolean(controller);
   let registration: ServiceWorkerRegistration | undefined;
   let lastCheck = -Infinity;
   let lastActivity = performance.now();
-  let pending = false;
+  let pending: string | undefined;
+  let cancelProbe: (() => void) | undefined;
+  let needsProbe = false;
   let notified = false;
   let reloading = false;
   let disposed = false;
@@ -28,7 +33,7 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
   const active = () => !disposed && !paused && document.visibilityState === 'visible';
   const apply = (): void => {
     clearTimeout(wake);
-    if (!pending || !active() || reloading) return;
+    if (!pending || !active() || reloading || workers.controller !== controller) return;
     const draft = hasDraft();
     if (draft && !notified) {
       notified = true;
@@ -43,16 +48,56 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
       return;
     }
     reloading = true;
-    location.reload();
+    reloadPage('shell-update', pending);
+  };
+  // A controller change can be a repack of this release, or supersede an update while idle.
+  // Only the current controller's private reply may arm a reload. Retry silence on the next check.
+  const probe = (): void => {
+    if (!needsProbe || !controller || cancelProbe || disposed || paused) return;
+    const target = controller;
+    const channel = new MessageChannel();
+    const close = (): void => {
+      clearTimeout(timer);
+      channel.port1.close();
+      channel.port2.close();
+      cancelProbe = undefined;
+    };
+    const timer = setTimeout(close, 5000);
+    cancelProbe = close;
+    channel.port1.onmessage = ({ data }) => {
+      if (cancelProbe !== close) return;
+      close();
+      if (
+        target !== workers.controller ||
+        !isRelease(data?.release) ||
+        typeof data.build !== 'string' ||
+        !/^[a-f0-9]{24}$/.test(data.build)
+      )
+        return;
+      needsProbe = false;
+      if (!newerRelease(__VERSION__, data.release)) return;
+      pending = data.release;
+      apply();
+    };
+    try {
+      target.postMessage({ k: 'lkjstr-shell-identity' }, [channel.port2]);
+    } catch {
+      close();
+    }
   };
   const activated = (): void => {
     if (disposed) return;
     const next = workers.controller;
-    if (!next || next === controller) return;
-    pending ||= Boolean(controller); // A first installation leaves the current document in place.
+    if (next === controller) return;
+    cancelProbe?.();
+    clearTimeout(wake);
+    pending = undefined;
+    notified = false;
+    needsProbe = Boolean(next && installed); // First installation leaves the document in place.
+    installed ||= Boolean(next);
     controller = next;
     failures = 0;
-    apply();
+    probe();
   };
   const retryLater = (): void => {
     if (disposed) return;
@@ -79,7 +124,7 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
       if (disposed || registration !== registered) return;
       offer();
       if (installing?.state === 'installed' || installing?.state === 'activated') failures = 0;
-      if (installing?.state === 'activated') controller ??= registered.active;
+      if (installing?.state === 'activated') installed ||= Boolean(registered.active);
       if (
         installing?.state === 'redundant' &&
         (!registered.installing || registered.installing === installing)
@@ -113,7 +158,7 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
         registration = registered;
         // register() already checks the script: do not immediately download it again.
         lastCheck = performance.now();
-        controller ??= registered.active;
+        installed ||= Boolean(registered.active);
         watch(registered);
       })
       .catch(retryLater)
@@ -138,6 +183,8 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
       retry = undefined;
       return;
     }
+    activated();
+    probe();
     if (registration) check();
     else register();
     apply();
@@ -155,6 +202,7 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
   };
   const hide = (event: PageTransitionEvent): void => {
     paused = true;
+    cancelProbe?.();
     clearInterval(periodic);
     clearTimeout(wake);
     clearTimeout(retry);
@@ -182,7 +230,7 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
   workers.addEventListener('controllerchange', activated);
   // One unresolved ready observer per page, even across repeated registration failures.
   void workers.ready.then((ready) => {
-    if (!disposed) controller ??= ready.active;
+    if (!disposed) installed ||= Boolean(ready.active);
   });
   // Controlled clients can discover repair updates even if their old engine never becomes ready.
   if (!bootController && !ready.get())

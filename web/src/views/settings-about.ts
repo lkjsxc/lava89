@@ -1,6 +1,7 @@
 // Settings' last entry: which lava89 this is (owner, 2026-12-05). The brand menu opens Settings here.
 import { h } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
+import { reloadReport } from '../shared/reload.ts';
 import { buildFacts, reportLine } from './about-facts.ts';
 import { sendLogs } from './post-timing.ts';
 import type { ViewEnv } from './registry.ts';
@@ -19,7 +20,7 @@ export function aboutEntry(env: ViewEnv): { entry: Entry; dispose(): void } {
   // log" button on every post (owner Post 196288, 2026-12-10).
   const copy = h('button', {
     onclick: () => {
-      const line = reportLine(env.engine.info.get());
+      const line = [reportLine(env.engine.info.get()), reloadReport()].join('\n');
       const text = env.engine.stats().then(
         (stats) => report(line, sendLogs(stats)),
         () => report(line, sendLogs()),
