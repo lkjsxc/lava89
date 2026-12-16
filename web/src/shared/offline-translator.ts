@@ -23,17 +23,24 @@ export function createOfflineTranslator(start: (() => Worker) | undefined) {
 
   function request(data: OfflineRequest, options: OfflineOptions = {}): Promise<OfflineResult> {
     if (!start || !enabled()) return Promise.resolve({ k: 'unsupported' });
+    const signal = options.signal;
+    if (signal?.aborted) return Promise.resolve({ k: 'cancelled' });
     const turn = queue.then(() =>
-      options.signal?.aborted ? ({ k: 'cancelled' } as const) : exchange(start, data, options),
+      signal?.aborted
+        ? ({ k: 'cancelled' } as const)
+        : exchange(start, data, { ...options, signal }),
     );
     queue = turn.catch(() => {});
-    const signal = options.signal;
     if (!signal) return turn;
-    // Cancelled while waiting: the reader hears at once, and the turn ends without starting a Worker.
-    const waiting = new Promise<OfflineResult>((resolve) =>
-      signal.addEventListener('abort', () => resolve({ k: 'cancelled' }), { once: true }),
-    );
-    return Promise.race([turn, waiting]);
+    // Keep the waiting listener until settlement so an abort in the result turn still wins.
+    let cancelWaiting: (() => void) | undefined;
+    const waiting = new Promise<OfflineResult>((resolve) => {
+      cancelWaiting = () => resolve({ k: 'cancelled' });
+      signal.addEventListener('abort', cancelWaiting, { once: true });
+    });
+    return Promise.race([turn, waiting]).finally(() => {
+      if (cancelWaiting) signal.removeEventListener('abort', cancelWaiting);
+    });
   }
 
   return {
