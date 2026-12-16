@@ -54,6 +54,7 @@ export function createKeeper(o: {
   const active = (): boolean => o.active() && !el.hasAttribute('data-ios-keyboard-scrollport');
   let place = o.saved;
   let pin: Pin | undefined; // what the screen holds (feed-pin.ts); the place stays the first row on screen
+  let pinWidth = 0; // at another width every row wraps anew: the pin says nothing then, and the place rules
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
   let fraction = 0;
@@ -94,6 +95,7 @@ export function createKeeper(o: {
   };
   const set = (next: Place | undefined, held?: Pin): void => {
     pin = held;
+    pinWidth = el.clientWidth;
     if (next?.key === place?.key && next?.off === place?.off) return;
     place = next;
     dirty = true;
@@ -135,14 +137,18 @@ export function createKeeper(o: {
   const sized = (): string => `${el.clientWidth}:${list.offsetHeight}`;
   /** At the very top as the reader sees it: a shift still waiting for rest is not the top. */
   const top = (): boolean => el.scrollTop < TOP_PX && Math.abs(fraction) < 1;
+  const edge = (rows: readonly { key: string; top: number }[]): Pin | undefined =>
+    nearestEdge(rows[0], rows[1], o.node, el.getBoundingClientRect().top, el.clientHeight);
   const take = (): void => {
     if (top()) shift(0);
-    const [first, next] = top() ? [] : onScreen(2);
-    const near = nearestEdge(first, next, o.node, el.getBoundingClientRect().top, el.clientHeight);
-    set(first && { key: first.key, off: first.top }, near);
+    const rows = top() ? [] : onScreen(2);
+    const first = rows[0];
+    set(first && { key: first.key, off: first.top }, edge(rows));
     size = sized();
     readAt = el.scrollTop;
   };
+  /** The edge to hold from now on, read from the screen; the place stays as it is. */
+  const repin = (): true => ((pin = edge(onScreen(2))), (pinWidth = el.clientWidth), true);
   const read = (): void => {
     if (!active()) return;
     if (o.fixed?.()) {
@@ -189,7 +195,8 @@ export function createKeeper(o: {
       set(fixed);
       return moveTo(fixed.key, fixed.off);
     }
-    const at: Pin | undefined = pin && pinned(pin, o.node) ? pin : place;
+    const resized = pin !== undefined && pinWidth !== el.clientWidth;
+    const at: Pin | undefined = !resized && pin && pinned(pin, o.node) ? pin : place;
     if (at && !immediate && moving()) {
       coasting = true;
       const kept = moveTo(at.key, at.off - (el.scrollTop - readAt), false, at.slot);
@@ -197,7 +204,7 @@ export function createKeeper(o: {
       if (kept) take(); // the place is where the reader has got to
       return kept;
     }
-    if (at) return moveTo(at.key, at.off, false, at.slot);
+    if (at) return moveTo(at.key, at.off, false, at.slot) && (!resized || repin());
     if (top()) shift(0);
     if (top() && el.scrollTop > 0 && !moving()) correctMenuScroll(el, 0);
     return true;
@@ -236,15 +243,9 @@ export function createKeeper(o: {
       // Several rows, because the first may be the one that goes away.
       const held: (ReturnType<typeof onScreen>[number] & { slot?: string })[] =
         place || !top() ? onScreen(6, true) : [];
-      const near = nearestEdge(
-        held[0],
-        held[1],
-        o.node,
-        el.getBoundingClientRect().top,
-        el.clientHeight,
-      );
+      const near = edge(held);
       const hid = held.find((r) => r.key === near?.key)?.covered ?? false;
-      if (near) held.unshift({ key: near.key, top: near.off, slot: near.slot, covered: hid });
+      if (near) held.unshift({ ...near, top: near.off, covered: hid });
       const node = preferred && o.node(preferred);
       if (node) {
         const row = node.getBoundingClientRect();
