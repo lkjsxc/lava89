@@ -52,11 +52,13 @@ with the oldest year first when labels compete for space. Each labelled span can
 month, day, hour, quarter hour, then five minutes, as long as the rank map leaves 22px between their centres (14px
 between years, so a sparse archive still names them; owner, 2026-12-12: the 14px day labels read as cramped).
 A boundary marks the period's newest note. A child starting at the same boundary can use the next available line
-inside its span. Empty spans use no room. Each label and tick takes its tone from how round its boundary is, one
-rank ladder across units: :05, :10, :15/:45, :30, then plain hours (where :00 sits), 06/18, 12, midnight (a plain
-day), the 11th/21st, the 1st (a plain month), April/July/October, January and the year, 50% to 92% `--fg` over
-`--paper`. Label text grows along the same ladder, 0.25px a rank (owner, 2026-11-28): 9px at :05, 10px at plain
-hours, 10.75px at plain days, 11.25px at plain months, 11.75px at January and 12px at the year, which is also 600
+inside its span. A label at its own boundary may overhang a period shorter than its line, so a run of quiet
+days below a busy one still gets dates wherever 22px allow (owner, 2026-12-16, Post 233956). Empty spans use no
+room. Each label and tick takes its tone from how round its boundary is, one rank ladder across units: :05, :10,
+:15/:45, :30, then plain hours (where :00 sits), 06/18, 12, midnight (a plain day), the 11th/21st, the 1st (a plain
+month), April/July/October, January and the year, 50% to 92% `--fg` over `--paper`. Label text grows along the same
+ladder, 0.25px a rank (owner, 2026-11-28): 9px at :05, 10px at plain hours, 10.75px at plain days, 11.25px at plain
+months, 11.75px at January and 12px at the year, which is also 600
 and uses `--fg` when current. Every size shares one 12px line, so those distances hold for all of
 them, and the widest label (a January `mm/dd`) stays inside the 36px column left of the ticks.
 A smaller tick can show the next unit when the label cannot fit.
