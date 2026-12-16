@@ -5,6 +5,15 @@
 Keep repeated tab changes, hidden-page returns and Worker resumes from retaining
 finished storage work or detached media. Lifecycle owner: engine/cache maintainer.
 
+## Page requests
+
+The client maintainer checks replacement with synchronous loss callbacks.
+If a Trending listener starts another watch during replacement, the newest
+watch owns the request and five-second timer. The skipped listener receives
+the usual local loss. Follow Care checks for shutdown again after notifying
+the previous owner. Engine disposal resolves unanswered Stats requests with
+`undefined` and clears their four-second timers before closing the transport.
+
 ## Storage requests
 
 Each pending IndexedDB read owns its success and error closures together. The

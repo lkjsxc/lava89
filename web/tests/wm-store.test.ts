@@ -1,5 +1,6 @@
 import { pane, split } from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
+import { kv } from '../src/shared/storage.ts';
 import { createWmStore } from '../src/wm/store.ts';
 
 afterEach(() => {
@@ -187,3 +188,49 @@ it('shares a same-account sibling page selection without its structure', () => {
     b.dispose();
   }
 });
+
+it.each(['quota', 'blocked'])(
+  'restores session layout keys after %s storage failures',
+  (failure) => {
+    const store = createWmStore();
+    const layout = pane(['search']);
+    const own = 'wm:cache:a:layout:main';
+    const other = 'wm:cache:b:layout:main';
+    const backend = localStorage;
+    kv.set(other, pane(['docs']));
+    kv.set('existing', 'saved');
+    try {
+      vi.stubGlobal(
+        'localStorage',
+        failure === 'blocked'
+          ? undefined
+          : {
+              getItem: backend.getItem.bind(backend),
+              key: backend.key.bind(backend),
+              length: backend.length,
+              setItem() {
+                throw new DOMException('full', 'QuotaExceededError');
+              },
+            },
+      );
+      kv.set(own, layout);
+      kv.set('existing', 'session');
+      if (failure === 'blocked') vi.unstubAllGlobals();
+      expect(kv.get(own)).toEqual(layout);
+      expect(kv.get('existing')).toBe('session');
+      store.bindOwner('a');
+      expect(store.get('layout:main')).toEqual(layout);
+      expect(kv.keys('wm:cache:a:')).toEqual([own]);
+      expect(kv.keys().sort()).toEqual(['existing', own, other]);
+      expect(backend.getItem('lkjstr:existing')).toBe('"saved"');
+      vi.unstubAllGlobals();
+      kv.remove(own);
+      expect(kv.keys('wm:cache:a:')).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+      store.dispose();
+      kv.remove(own);
+      kv.remove('existing');
+    }
+  },
+);

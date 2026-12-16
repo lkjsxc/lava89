@@ -40,8 +40,14 @@ export function createTrending(transport: Transport) {
   }
   return {
     watch(query: TrendingQuery, listen: Listener): () => void {
+      const ticket = ++serial;
       close(current, true);
-      const req = `trending-${++serial}`;
+      // A loss listener can synchronously start a newer watch. End this one before it starts.
+      if (ticket !== serial) {
+        listen(undefined);
+        return () => {};
+      }
+      const req = `trending-${ticket}`;
       const entry: Watch = {
         req,
         account: active,

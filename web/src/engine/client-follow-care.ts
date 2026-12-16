@@ -48,6 +48,10 @@ export function createFollowCare(transport: Transport, signal: AbortSignal) {
         return () => {};
       }
       close('replaced');
+      if (signal.aborted) {
+        lost('unavailable');
+        return () => {};
+      }
       const req = `fc${++serial}`;
       current = { req, next: 0, receive, lost };
       transport.post({ t: 'follow-care.start', req, query });

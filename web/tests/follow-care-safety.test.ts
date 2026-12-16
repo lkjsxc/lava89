@@ -145,3 +145,18 @@ it('loads profiles 32 at a time through one subscription and shows each batch ex
   x.unmount();
   expect(live()).toBe(0);
 });
+
+it('does not start a replacement if the prior owner shuts down the client', () => {
+  const life = new AbortController();
+  const post = vi.fn();
+  const care = createFollowCare({ post, listen() {}, close() {} }, life.signal);
+  care.receive({ t: 'ready', version: 33, engine: 'test' });
+  const query = { kind: 'recovery', mode: 'cacheOnly' } as const;
+  const lost = vi.fn();
+  const closeFirst = care.start(query, vi.fn(), () => life.abort());
+  const closeSecond = care.start(query, vi.fn(), lost);
+  closeFirst();
+  closeSecond();
+  expect(post.mock.calls.map(([m]) => m.t)).toEqual(['follow-care.start', 'follow-care.cancel']);
+  expect(lost).toHaveBeenCalledExactlyOnceWith('unavailable');
+});

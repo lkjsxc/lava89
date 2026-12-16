@@ -68,7 +68,9 @@ Layouts are saved on the device (`shared/storage.ts`, localStorage under the `lk
 key per workspace layout (`layout:<family>`, then `layout:<family>:N` from workspace 2) and
 `layout:<family>:spaces` for the selected one (`shared/layout-store.ts`). Visitors have their own
 family, and wide and phone screens keep separate layouts (`wm/layout-scope.ts`). Each
-change is written at once; a divider drag is written on release. Saved layouts are repaired and
+change is written at once, with divider changes saved on release. If storage is blocked or full,
+session-only keys remain readable and appear once in layout and account cache lookups, even
+after storage becomes available again. A reload loses session-only changes. Saved layouts are repaired and
 migrated on load (`wm/layout-migration.ts`). Other browser tabs of the same origin follow each key's
 change (`wm/store.ts`); identical writes are ignored.
 
