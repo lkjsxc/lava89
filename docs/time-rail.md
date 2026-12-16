@@ -150,6 +150,7 @@ window renderer and history scheduler, not a second feed implementation.
 
 The lived-in browser smoke reads this table. Add newly supported views here and exercise their presence.
 It records rail visibility, width and the selected Profile mode together in `lived-in-rail.json`, including on timeout.
+At 6x CPU throttle it then presses Home's open lower edge until the earliest note, in `older-pages.json`.
 
 In a note-only Home, the original or resolved repost that
 earns a row its place owns the ordinal and timestamp; unresolved wrappers are

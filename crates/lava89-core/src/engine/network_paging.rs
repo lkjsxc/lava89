@@ -136,9 +136,15 @@ impl Network {
         }
         // A recovered route can make the union cursor newer while it catches up.
         // Already successful routes keep their own tail; they never rewind.
-        let exhausted =
-            previous.cached_until.is_none() && previous.received.len() < previous.page_limit;
-        filter.until = previous.oldest.or(previous.filter.until).or(logical.until);
+        let full = previous.received.len() >= previous.page_limit;
+        let exhausted = previous.cached_until.is_none() && !full;
+        // A cache-resumed head read only from `since`; its oldest arrival is not where it ends.
+        // Continue from what it still owes below, as `page_cursor` does (Post 159824).
+        let owed = (!full).then(|| self.owed_below(previous)).flatten();
+        filter.until = owed
+            .or(previous.oldest)
+            .or(previous.filter.until)
+            .or(logical.until);
         (filter, exhausted, None)
     }
 }

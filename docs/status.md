@@ -90,7 +90,7 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
 - NIP-53: Live lists kind 30311 streams (hour freshness, hosts claims until proven) with per-room 1311 chat ([live.md](live.md)).
 - NIP-58 badges are read-only: the Badges tab counts an award only when the badge's issuer signed it for that person ([badges.md](badges.md)).
 - Failed/silent relays do not veto healthy history forever. Paging waits for
-  completion or the original deadline, advances successful pages and preserves   failed-route cursors. Failure never establishes empty history.
+  completion or the original deadline, advances answered pages (a resumed head below what it owes), keeps failed cursors; failure never proves empty history.
 - Real builds install a complete hash-verified offline shell with CacheStorage
   and Web Locks. Open clients check on boot, return and periodically, and   adopt verified updates once visible and idle. Drafts defer reload with a notice.
   Previous hashed assets remain during handoff,   and interrupted cleanup recovers on fetch. Events, keys and media are excluded.

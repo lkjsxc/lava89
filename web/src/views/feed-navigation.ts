@@ -48,7 +48,6 @@ export function createFeedNavigation(o: {
     head: o.head,
     active: () => env.visible.get() && Boolean(el.closest('.pane.cur')),
     older: history ? (anchor, at, key) => history.rail(anchor, PAGE, at, key) : undefined,
-    extending: history?.extending,
     cancelOlder: history ? () => history.reset(true) : undefined,
     seek(anchor) {
       paging.reset();

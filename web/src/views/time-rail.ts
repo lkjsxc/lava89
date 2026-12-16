@@ -33,7 +33,6 @@ export function mountTimeRail(o: {
   ensure?(key: string): void;
   seek(anchor: Anchor): void;
   older?(anchor: Anchor, at: number, key?: string): boolean;
-  extending?(): boolean;
   cancelOlder?(): void;
   seekExpired?(): void;
   active(): boolean;
@@ -167,8 +166,9 @@ export function mountTimeRail(o: {
     const centre = Math.min(view - inset, Math.max(inset, y + inset));
     grip.style.top = `${centre}px`;
     say(row);
-    // The line marks a fine pointer (hovering or holding), and the open end while older posts load.
-    const pointed = held ? pointerY : o.extending?.() ? height : hoverY;
+    // The line marks a fine pointer (hovering or holding). Older posts loading say so in the flow, not on the rail: a
+    // line at the open end stayed after the press (owner, 2026-12-12, Post 233956).
+    const pointed = held ? pointerY : hoverY;
     hoverLine.hidden = pointed === undefined || rail.classList.contains('touch'); // absent-by-view: a line needs a place
     hoverLine.style.top = `${inset + (pointed ?? 0)}px`;
   };

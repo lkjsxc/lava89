@@ -1,3 +1,4 @@
+#![allow(clippy::expect_used)]
 use super::*;
 use crate::store::Store;
 
@@ -57,4 +58,21 @@ fn without_adjoining_held_pages_the_head_owes_its_cached_boundary() {
         assert!(!network.page_exhausted(&thread()));
         assert_eq!(network.page_cursor(&thread()), Some(910));
     }
+}
+
+#[test]
+fn the_page_after_a_resumed_head_reads_below_what_the_head_owes() {
+    // The head's wire read only from `since`: its one arrival is the newest note. Continuing
+    // from that arrival re-read the newest page, whose oldest row met the page's own cursor,
+    // and Home reported its history stalled (Post 159824).
+    let mut network = resumed(&[(700, 911), (500, 700)]);
+    let members = std::collections::BTreeSet::from(["s1".to_string()]);
+    let head = network.requests.get_mut("e1").expect("resumed head");
+    head.members = members.clone();
+    head.oldest = head.received.record("a", 912, 200);
+    let mut next = thread();
+    next.until = network.page_cursor(&thread());
+    assert_eq!(next.until, Some(499));
+    let (wire, exhausted, pending) = network.page_request(RELAY, &next, &members, None);
+    assert_eq!((wire.until, exhausted, pending), (Some(499), false, None));
 }

@@ -48,6 +48,7 @@ export async function createRealFixture() {
   const railFake = fakeRelay({ maxEvents: 20 });
   const slowSignerFake = fakeRelay({ maxEvents: 130 });
   const livedInFake = fakeRelay();
+  const olderPagesFake = fakeRelay({ maxEvents: 2000 });
   const deepLinkFake = fakeRelay();
   const uploadFake = fakeRelay();
   const uploadPostFake = fakeRelay();
@@ -59,6 +60,7 @@ export async function createRealFixture() {
     fake.add(event);
     readerFake.add(event);
     livedInFake.add(event);
+    olderPagesFake.add(event);
     deepLinkFake.add(event);
     uploadFake.add(event);
   }
@@ -71,6 +73,7 @@ export async function createRealFixture() {
     railFake,
     slowSignerFake,
     livedInFake,
+    olderPagesFake,
     uploadFake,
     uploadPostFake,
     retryFake: retry.relay,
@@ -114,6 +117,7 @@ export async function createRealFixture() {
     bunker,
     media,
     uploadPostFake,
+    olderPagesFake,
     socketSharing,
     relayUrl,
     server,
@@ -130,6 +134,7 @@ export function attachSmokeRelay(
     railFake,
     slowSignerFake,
     livedInFake,
+    olderPagesFake,
     retryFake,
     uploadFake,
     uploadPostFake,
@@ -143,6 +148,7 @@ export function attachSmokeRelay(
     ['/slow-signer', slowSignerFake],
     ['/rail-visibility', railFake],
     ['/lived-in', livedInFake],
+    ['/older-pages', olderPagesFake],
     ['/post-retry', retryFake],
     ['/uploads', uploadFake],
     ['/upload-post', uploadPostFake],
