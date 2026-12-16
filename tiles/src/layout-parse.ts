@@ -1,5 +1,5 @@
 // Validates persisted (untrusted) layout JSON into a normalized tree; null when malformed.
-import { type LayoutNode, retainViews, views } from './layout.ts';
+import { type LayoutNode, retainViews, views } from './layout.js';
 
 function readLayout(value: unknown): LayoutNode | null {
   if (typeof value !== 'object' || value === null) return null;

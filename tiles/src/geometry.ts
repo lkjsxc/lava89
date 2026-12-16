@@ -1,4 +1,4 @@
-import type { Zone } from './layout.ts';
+import type { Zone } from './layout.js';
 
 type Rect = { left: number; top: number; width: number; height: number };
 type RowTab = { left: number; width: number; right: number };
