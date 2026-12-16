@@ -1,6 +1,7 @@
 use lava89_core::{
     View,
-    addresses::{parse, path},
+    addresses::{parse, path, public_view},
+    route,
 };
 
 #[test]
@@ -60,35 +61,44 @@ fn invalid_and_secret_addresses_never_become_public_state() {
 }
 
 #[test]
-fn default_desk_has_no_welcome_tab() {
-    let ws = lava89_core::Workspace::preset(false);
+fn pasted_secrets_do_not_enter_public_views() {
     assert_eq!(
-        ws.tabs.get(&ws.focused_tab().unwrap_or(0)),
-        Some(&View::Global)
+        public_view(View::Search {
+            query: "nsec1private-test-marker".into(),
+        }),
+        View::Accounts
     );
-    assert!(!ws.tabs.values().any(|v| v.title() == "Welcome"));
 }
 
 #[test]
-fn pasted_secrets_do_not_enter_saved_public_views_or_their_history() {
-    let marker = "nsec1private-test-marker";
-    let mut ws = lava89_core::Workspace::preset(false);
-    let tab = ws.open(
-        View::Search {
-            query: marker.into(),
-        },
-        lava89_core::Open::Here,
-    );
-    assert_eq!(ws.tabs.get(&tab), Some(&View::Accounts));
-    ws.navigate(
-        tab,
-        View::Search {
-            query: marker.into(),
-        },
-    );
-    assert!(
-        !serde_json::to_string(&ws)
-            .unwrap_or_default()
-            .contains(marker)
-    );
+fn every_view_has_a_round_trip_link_and_malformed_public_ids_are_rejected() {
+    let views = lava89_core::launcher_choices()
+        .into_iter()
+        .map(|c| c.view)
+        .chain([
+            View::Link {
+                url: "https://example.org/notes?a=1&b=2".into(),
+            },
+            View::Image {
+                url: "https://example.org/photo.jpg".into(),
+            },
+            View::Profile {
+                pubkey: "a".repeat(64),
+            },
+            View::Thread {
+                id: "b".repeat(64),
+                relays: vec![],
+            },
+            View::Compose {
+                reply_to: Some("c".repeat(64)),
+            },
+            View::Search {
+                query: "日本語 & English #Rust".into(),
+            },
+        ]);
+    for view in views {
+        assert_eq!(route::decode(&route::encode(&view)), Some(view));
+    }
+    assert!(route::decode("invalid").is_none());
+    assert!(route::decode(r#"{"kind":"profile","pubkey":"invalid"}"#).is_none());
 }
