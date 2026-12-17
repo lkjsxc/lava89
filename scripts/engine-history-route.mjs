@@ -6,7 +6,7 @@ import { loadavg } from 'node:os';
 import { resolve, join, basename } from 'node:path';
 import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
-import { historyFixture, historyRoutes } from './engine-history-route-fixture.mjs';
+import { answeredFollows, historyFixture, historyRoutes } from './engine-history-route-fixture.mjs';
 import { resumedHistory } from './engine-history-resume.mjs';
 const resumed = process.argv.includes('--resume');
 const pkg=resolve(process.env.LAVA89_ENGINE_PKG??'tmp/engine-pkg');
@@ -28,8 +28,8 @@ const nativeFetch=self.fetch;self.fetch=(input,options)=>{if(new URL(typeof inpu
 const {default:init,start}=await import(${JSON.stringify(loader.module)});await init();self.handle=start();const input=self.onmessage;for(const event of queued)input(event);`;
 let browser,server,ws,fixture,route,page;
 try{
-  fixture = resumed ? await historyFixture(1000, 1000) : await historyFixture();
-  route = resumed ? resumedHistory(fixture, report.requests) : historyRoutes(fixture.events, report.requests);
+  fixture = resumed ? await historyFixture(1000, 1000) : await historyFixture(201, undefined, true);
+  route = resumed ? resumedHistory(fixture, report.requests) : historyRoutes(fixture.events, report.requests, fixture.follows);
   report.helperSha256=createHash('sha256').update(await readFile(fixture.bin)).digest('hex');
   server=createServer(async(req,res)=>{
     const path=new URL(req.url,'http://fixture').pathname;
@@ -97,6 +97,7 @@ finally{
 
 function checkContinuation() {
   const head=route.head,tail=route.tail;
+  check('owner follow list was served before EOSE', answeredFollows(report.requests, fixture.follows));
   report.fixture={headIds:head?.map(e=>e.id),cursor:head?.at(-1)?.created_at,tailId:tail?.id};
   const continuation=report.requests.filter(r=>r.route==='/b'&&r.filters.some(f=>f.until===head?.at(-1)?.created_at));
   const first = report.requests.find(r=>r.route==='/b'&&r.filters.some(f=>f.kinds?.includes(1)&&!f.until&&!f.since));

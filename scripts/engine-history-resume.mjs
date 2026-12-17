@@ -6,7 +6,9 @@ export function resumedHistory({ events, pubkey }, reads) {
   const relay = fakeRelay();
   for (const event of events.toReversed()) relay.add(event);
   const olderPage = Promise.withResolvers();
+  let connections = 0;
   function route(socket) {
+    const connection = ++connections;
     const pending = new Map();
     relay.route({
       onClose: fn => socket.on('close', fn),
@@ -15,7 +17,7 @@ export function resumedHistory({ events, pubkey }, reads) {
         if (type === 'REQ') {
           const filter = filters.find(f => f.kinds?.includes(1) && f.authors?.includes(pubkey));
           if (filter && reads.length < 16) {
-            const read = { sub, filter, ids: [], times: [], eose: false };
+            const read = { connection, sub, filter, ids: [], times: [], eose: false };
             pending.set(sub, read);
             reads.push(read);
           }
@@ -63,7 +65,10 @@ export function resumedHistory({ events, pubkey }, reads) {
     const head = reads[0];
     const expected = events.filter(e => e.created_at <= 499 && e.created_at >= 300).map(e => e.id);
     const exact = expected.length === 200 && isDeepStrictEqual(older.ids, expected);
-    check('resumed head reads from second 912', head?.filter.since === 912 && head.times.at(-1) === 912 && head.eose);
+    const expectedHead = events.filter(e => e.created_at >= 912).map(e => e.id);
+    check('same connection resumes with all 89 signed head IDs', head?.filter.since === 912 &&
+      head.filter.limit === 200 && head.eose && head.connection === older.connection &&
+      expectedHead.length === 89 && isDeepStrictEqual(head.ids, expectedHead));
     check('first older Home request continues at 499', older.filter.until === 499 && older.filter.limit === 200, older.filter);
     check('relay delivers exactly the signed IDs at seconds 499 through 300', older.eose && exact,
       { count: older.ids.length, first: older.times[0], last: older.times.at(-1) });
