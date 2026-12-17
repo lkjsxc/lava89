@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { APP, HANDLER, LEGACY_HANDLER, NPUB, ORIGIN } from './event.mjs';
 import { acknowledgeFeedback, listen } from './listen.mjs';
+import { readRelay } from './relay.mjs';
 import { frame, loopback, signed, stateFixture } from './test-fixture.mjs';
 
 const now = 1795240000;
@@ -72,9 +73,29 @@ test('saturation shortens only its own lane, and a bounded later EOSE advances i
   assert.equal(saved.find(row => row.lane === 'app-tag').width, 6 * 3600);
 });
 
+test('feedback accepts a large signed article and advances at EOSE while ordinary reads stay bounded', async t => {
+  const { directory, db } = stateFixture(t);
+  const article = signed(`lava89 ${'x'.repeat(124000)}`, 'article', now - 60, { kind: 30023 });
+  const relay = await loopback(t, (socket, [type, sub, filter]) => {
+    assert.equal(type, 'REQ');
+    if (filter.search === 'lava89') frame(socket, 'EVENT', sub, article);
+    frame(socket, 'EOSE', sub);
+  });
+  const ordinary = await readRelay(relay, { search: 'lava89', limit: 60 }, () => assert.fail());
+  assert.equal(ordinary.status, 'frame-too-large');
+  await listen(db, directory, { relays: [relay], searchOnly: [relay], clock: () => now });
+  const digest = JSON.parse(readFileSync(join(directory, 'feedback.json'), 'utf8'));
+  const row = digest.reports[0].results.find(row => row.lane === 'search-lava-name');
+  assert.equal(row.status, 'complete');
+  assert.equal(row.count, 1);
+  assert.equal(row.nextFrontier, now - 30);
+  assert.deepEqual(digest.backlog.map(item => item.id), [article.id]);
+  assert.equal(digest.backlog[0].excerpt.length, 260);
+});
+
 test('oversized relay frames are cut off without advancing the lane', async t => {
   const { directory, db } = stateFixture(t);
-  const relay = await loopback(t, socket => socket.send('x'.repeat(70 * 1024)), []);
+  const relay = await loopback(t, socket => socket.send('x'.repeat(128 * 1024 + 1)), []);
   await listen(db, directory, { relays: [relay], clock: () => now });
   const digest = JSON.parse(readFileSync(join(directory, 'feedback.json'), 'utf8'));
   assert.ok(digest.reports[0].results.every(row => row.status === 'frame-too-large'));

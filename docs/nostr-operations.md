@@ -150,7 +150,10 @@ to the maintained checkout.
 It uses structured relay filters and searches for the name, npub, hex and canonical host only on relays that
 advertise NIP-50 in NIP-11. [NIP-11](https://github.com/nostr-protocol/nips/blob/master/11.md) and
 [NIP-50](https://github.com/nostr-protocol/nips/blob/master/50.md) define the exchange. The listener checks exact matches and event signatures
-locally.
+locally. Feedback reads accept WebSocket messages up to 128 KiB for long
+articles. A single event cannot be split across search pages. Larger messages
+produce `frame-too-large` and hold the cursor. Publication and account
+exchanges retain their 64 KiB limit.
 Each relay/filter starts with six hours of history and retains a 48-hour
 lookback bound with ten minutes of overlap. Timeouts, saturated pages and
 refusals are recorded. Only a clean unsaturated result advances its cursor.
