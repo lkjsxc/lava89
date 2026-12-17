@@ -16,3 +16,6 @@ cp tmp/engine-library-dist/* "$out/"
 mkdir -p "$out/example"
 cp lib/example/* "$out/example/"
 node scripts/library-notices.mjs "$out/THIRD_PARTY_NOTICES.txt"
+# npm preserves file permissions. Match the same archive across checkout umasks.
+chmod 644 "$out"/*.js "$out"/*.ts "$out"/*.md "$out"/*.wasm "$out"/package.json \
+  "$out"/LICENSE "$out"/NOTICE "$out"/THIRD_PARTY_NOTICES.txt "$out"/example/* "$out"/tiles/*
