@@ -9,6 +9,7 @@ const HOUR = 3600;
 const LIMIT = 60;
 const SEARCH_ONLY = ['wss://search.nos.today/', 'wss://relay.nostr.band/'];
 const KINDS = [1, 42, 1111, 30023];
+const APP_TAG = { '#p': [APP] };
 const hostname = new URL(ORIGIN).hostname;
 const terms = [
   ['name', 'lkjstr'], ['npub', NPUB], ['hex', APP], ['host', new URL(LEGACY_ORIGIN).hostname],
@@ -48,14 +49,20 @@ function evidenceFor(event, trackedIds) {
   return [...found].sort();
 }
 
-function lanes(search, ids, searchOnly) {
+function lanes(relay, search, ids, searchOnly) {
   const filters = searchOnly ? [] : [
-    ['app-tag', { '#p': [APP] }], ['handler', { '#a': [HANDLER, LEGACY_HANDLER] }],
+    ['app-tag', APP_TAG], ['handler', { '#a': [HANDLER, LEGACY_HANDLER] }],
     ['link-tag', { '#r': [ORIGIN, ORIGIN + '/', LEGACY_ORIGIN, LEGACY_ORIGIN + '/'] }],
   ];
   if (!searchOnly && ids.length) filters.push(['reply', { '#e': ids }]);
   if (search === 'advertised') {
-    for (const [lane, term] of terms) filters.push([`search-${lane}`, { search: term }]);
+    for (const [lane, term] of terms) {
+      // On Ditto both full keys returned the unfiltered feed. Short prefixes
+      // missed known literals. Only claim structured mention coverage there.
+      if (relay === 'wss://relay.ditto.pub/' && (term === NPUB || term === APP)) {
+        filters.push([`search-${lane}`, APP_TAG, 'p-tag-only']);
+      } else filters.push([`search-${lane}`, { search: term }]);
+    }
   }
   return filters;
 }
@@ -94,10 +101,26 @@ function remember(items, event, matched, relay) {
   items.set(event.id, item);
 }
 
+async function readPage(read, relay, filter, since, until, trackedIds, items) {
+  let invalid = 0;
+  const result = await read(relay, { ...filter, kinds: KINDS, since, until, limit: LIMIT }, event => {
+    if (!event || !KINDS.includes(event.kind) || event.pubkey === APP ||
+        event.created_at < since || event.created_at > until) return;
+    const matched = evidenceFor(event, trackedIds);
+    if (!matched.length) return;
+    if (validEvent(event)) remember(items, event, matched, relay);
+    else invalid++;
+  });
+  const status = invalid && result.status === 'complete' ? 'invalid-event' : result.status;
+  return { ...result, status, invalid };
+}
+
 async function readLanes(db, relay, trackedIds, now, items, { info, read, searchOnly }) {
   const search = await info(relay);
   const results = [];
-  for (const [lane, filter] of lanes(search, trackedIds, searchOnly.includes(relay))) {
+  // At most three tag windows per relay. A stalled lane may need older history.
+  const tagPages = new Map();
+  for (const [lane, filter, coverage] of lanes(relay, search, trackedIds, searchOnly.includes(relay))) {
     const prior = db.prepare('SELECT frontier, width FROM feedback_cursor WHERE relay = ? AND lane = ?')
       .get(relay, lane);
     const frontier = Math.max(prior?.frontier ?? now - 6 * HOUR, now - 48 * HOUR);
@@ -105,17 +128,11 @@ async function readLanes(db, relay, trackedIds, now, items, { info, read, search
     const since = Math.max(frontier - 600, now - 48 * HOUR);
     const until = Math.min(now - 30, frontier + width);
     if (until < since) continue;
-    let invalid = 0;
-    const result = await read(relay, { ...filter, kinds: KINDS, since, until, limit: LIMIT }, event => {
-      if (!event || !KINDS.includes(event.kind) || event.pubkey === APP ||
-          event.created_at < since || event.created_at > until) return;
-      const matched = evidenceFor(event, trackedIds);
-      if (!matched.length) return;
-      if (validEvent(event)) remember(items, event, matched, relay);
-      else invalid++;
-    });
-    const status = invalid && result.status === 'complete' ? 'invalid-event' : result.status;
-    results.push({ ...result, status, lane, since, until, invalid, frontier,
+    const window = filter === APP_TAG ? `${since}:${until}` : undefined;
+    const result = tagPages.get(window) ?? await readPage(read, relay, filter, since, until, trackedIds, items);
+    if (window) tagPages.set(window, result);
+    const { status } = result;
+    results.push({ ...result, lane, coverage, since, until, frontier,
       nextFrontier: status === 'complete' ? until : frontier,
       nextWidth: status === 'saturated' ? Math.max(900, Math.floor(width / 2)) :
         status === 'complete' ? Math.min(6 * HOUR, width * 2) : width });

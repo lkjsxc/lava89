@@ -154,6 +154,16 @@ locally. Feedback reads accept WebSocket messages up to 128 KiB for long
 articles. A single event cannot be split across search pages. Larger messages
 produce `frame-too-large` and hold the cursor. Publication and account
 exchanges retain their 64 KiB limit.
+
+On relay.ditto.pub, `search-npub` and `search-hex` report
+`coverage: "p-tag-only"`. Both full identifiers returned the same 60 events
+as a request without search, and shorter prefixes missed known literal
+matches (2026-12-18 JST). Check both controls before changing page sizes.
+These lanes request the app's `#p` tag and share a read with each other or
+`app-tag` only for identical time bounds. Completion covers tagged mentions
+only. Other search relays still receive both full identifiers. Untagged
+mentions unique to Ditto can be missed.
+
 Each relay/filter starts with six hours of history and retains a 48-hour
 lookback bound with ten minutes of overlap. Timeouts, saturated pages and
 refusals are recorded. Only a clean unsaturated result advances its cursor.

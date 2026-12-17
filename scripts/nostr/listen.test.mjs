@@ -117,3 +117,76 @@ test('a dedicated search relay receives only advertised search and no requests w
   await listen(db, directory, { ...options, info: async () => 'unavailable' });
   assert.equal(requests.length, 0);
 });
+
+test('Ditto uses one explicitly scoped tag read for identical identifier windows, other searches stay literal', async t => {
+  const { directory, db } = stateFixture(t);
+  const ditto = 'wss://relay.ditto.pub/';
+  const other = 'wss://search.nos.today/';
+  const tagged = signed(`nostr:${NPUB} ${APP}`, 'tagged', now - 60, { tags: [['p', APP]] });
+  const bare = signed(APP, 'literal', now - 60);
+  const requests = [];
+  const read = async (relay, filter, receive) => {
+    requests.push({ relay, filter });
+    if (relay === ditto && [NPUB, APP].includes(filter.search)) {
+      return { relay, status: 'saturated', count: filter.limit };
+    }
+    const event = filter['#p']?.includes(APP) ? tagged : filter.search === APP ? bare : null;
+    if (event) receive(event);
+    return { relay, status: 'complete', count: event ? 1 : 0 };
+  };
+  const result = await listen(db, directory, { relays: [ditto, other], info: async () => 'advertised',
+    clock: () => now, read });
+  assert.equal(result.incomplete, 0);
+  const digest = JSON.parse(readFileSync(result.path, 'utf8'));
+  const [local, remote] = digest.reports;
+  const searches = relay => requests.filter(row => row.relay === relay && row.filter.search)
+    .map(row => row.filter.search);
+  assert.deepEqual(searches(ditto), ['lkjstr', 'lkjstr.lkjsxc.com', 'lava89', 'lava89.lkjsxc.com']);
+  assert.deepEqual(searches(other), ['lkjstr', NPUB, APP, 'lkjstr.lkjsxc.com', 'lava89', 'lava89.lkjsxc.com']);
+  assert.equal(requests.filter(row => row.filter['#p']).length, 1);
+  assert.deepEqual(local.results.filter(row => row.coverage === 'p-tag-only').map(row => row.lane),
+    ['search-npub', 'search-hex']);
+  assert.ok(remote.results.every(row => !row.coverage));
+  for (const name of ['search-npub', 'search-hex']) {
+    const row = local.results.find(row => row.lane === name);
+    assert.equal(row.status, 'complete');
+    assert.equal(row.count, 1);
+    assert.equal(row.nextFrontier, now - 30);
+  }
+  assert.equal(digest.total, 2);
+  assert.deepEqual(digest.backlog.find(item => item.id === tagged.id).matches, ['app-tag', 'hex', 'npub']);
+  assert.deepEqual(digest.backlog.find(item => item.id === bare.id).relays, [other]);
+});
+
+test('Ditto identifier cursors require their own clean time range even when the current tag read succeeds', async t => {
+  const { directory, db } = stateFixture(t);
+  const relay = 'wss://relay.ditto.pub/';
+  const start = now - 48 * 3600;
+  const options = { relays: [relay], clock: () => now, info: async () => 'advertised' };
+  await listen(db, directory, { ...options, relays: [] });
+  const insert = db.prepare('INSERT INTO feedback_cursor VALUES (?, ?, ?, 900)');
+  for (const lane of ['search-npub', 'search-hex']) insert.run(relay, lane, start);
+  const old = signed('mention', 'old', start + 900, { tags: [['p', APP]] });
+  let invalid = true;
+  const windows = [];
+  const read = async (relay, filter, receive) => {
+    if (filter['#p']) windows.push([filter.since, filter.until]);
+    if (filter['#p'] && filter.since === start) {
+      receive(invalid ? { ...old, sig: '0'.repeat(128) } : old);
+      return { relay, status: 'complete', count: 1 };
+    }
+    return { relay, status: 'complete', count: 0 };
+  };
+  const cursors = () => db.prepare("SELECT frontier FROM feedback_cursor WHERE lane IN ('search-npub', 'search-hex')")
+    .all().map(row => row.frontier);
+  const failed = await listen(db, directory, { ...options, read });
+  assert.equal(failed.incomplete, 2);
+  assert.equal(failed.uniqueThisRun, 0);
+  assert.deepEqual(cursors(), [start, start]);
+  assert.deepEqual(windows, [[now - 21600 - 600, now - 30], [start, start + 900]]);
+  invalid = false;
+  const recovered = await listen(db, directory, { ...options, read });
+  assert.equal(recovered.incomplete, 0);
+  assert.equal(recovered.uniqueThisRun, 1);
+  assert.deepEqual(cursors(), [start + 900, start + 900]);
+});
