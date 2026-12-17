@@ -10,6 +10,7 @@ fi
 LAVA89_ENGINE_LIBRARY=1 sh scripts/engine-package.sh
 out=lib/dist
 mkdir -p "$out"
+sh scripts/package-library-tiles.sh
 cp lib/index.js lib/index.d.ts lib/package.json lib/README.md lib/CHANGELOG.md "$out/"
 cp tmp/engine-library-dist/* "$out/"
 mkdir -p "$out/example"

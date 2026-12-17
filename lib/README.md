@@ -13,6 +13,7 @@ It has no account, key vault, UI, backend or default relay list.
 ## Contents
 
 - Install
+- Tiles
 - Read
 - Send
 - API
@@ -30,8 +31,24 @@ Once a release is available, you can optionally install `lava89lib` from its
 GitHub tarball.
 
 ```sh
-npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.2.1/lava89lib-0.2.1.tgz
+npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.3.0/lava89lib-0.3.0.tgz
 ```
+
+## Tiles
+
+Import layout helpers separately to use them without loading the Nostr
+client, Worker or Wasm. TypeScript resolves the bundled declarations.
+
+```js
+import { pane, split } from 'lava89lib/tiles';
+
+const layout = split('row', [pane(['home']), pane(['inbox'])]);
+```
+
+The modules come from the [lava89-tiles 0.1.0 release](https://github.com/lkjsxc/lava89/releases/tag/lava89-tiles-v0.1.0).
+The package builder verifies the archive SHA-256 before copying its ESM,
+declarations, LICENSE and NOTICE. Set `LAVA89_TILES_TARBALL` to an existing
+copy of that archive to build offline.
 
 ## Read
 

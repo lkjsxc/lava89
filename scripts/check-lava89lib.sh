@@ -23,6 +23,9 @@ mkdir "$scratch/app"
 cd "$scratch/app"
 printf '{"name":"lava89lib-fixture","private":true,"type":"module"}\n' > package.json
 npm install --no-audit --no-fund --fetch-retries=1 "$tarball" vite@8.3.8 webpack@5.113.0 esbuild@0.28.2
+cp "$OLDPWD/scripts/library-tiles-consumer.mts" .
+"$OLDPWD/node_modules/.bin/tsc" --strict --module NodeNext --target ES2022 --noEmit library-tiles-consumer.mts
+node library-tiles-consumer.mts
 cat > vite.config.js <<'CONFIG'
 export default { optimizeDeps: { exclude: ['lava89lib'] }, worker: { format: 'es' } };
 CONFIG

@@ -6,8 +6,14 @@ Record changes to the standalone lava89lib package.
 
 ## Contents
 
+- 0.3.0
 - 0.2.1
 - 0.2.0
+
+## 0.3.0
+
+- Adds `lava89lib/tiles` with layout helpers and TypeScript declarations
+  from lava89-tiles 0.1.0. Existing Nostr imports are unchanged.
 
 ## 0.2.1
 
