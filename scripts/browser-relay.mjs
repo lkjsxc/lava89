@@ -95,7 +95,22 @@ export function fakeRelay(options = {}) {
           return;
         }
         const events = !reading ? [] : remote && filters.some((f) => f.search) ? [...stored, remote] : stored;
-        for (const e of events) if (filters.some((f) => matchesRelayFilter(e, f))) send(ws, sub, e);
+        const selected = new Set();
+        // A search result may already be stored. Count each id once per filter.
+        const unique = new Map();
+        for (const event of events) if (!unique.has(event.id)) unique.set(event.id, event);
+        const ordered = [...unique.values()].sort((a, b) =>
+          b.created_at - a.created_at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+        for (const filter of filters) {
+          let remaining = filter.limit ?? Infinity;
+          for (const event of ordered) {
+            if (remaining <= 0) break;
+            if (!matchesRelayFilter(event, filter)) continue;
+            selected.add(event.id);
+            remaining -= 1;
+          }
+        }
+        for (const event of ordered) if (selected.has(event.id)) send(ws, sub, event);
         if (options.eose !== false) ws.send(JSON.stringify(['EOSE', sub]));
       } else if (msg[0] === 'CLOSE') subs.delete(msg[1]);
     });

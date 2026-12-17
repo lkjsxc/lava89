@@ -29,9 +29,9 @@ Ship builds and packages once. It sets `LKJSTR_SMOKE_DIST` to the extracted arch
 The Worker harness checks protocol.ts and drives all mock message kinds, actions and query sources, including restart, signing, uploads,
 visibility, shared clients, leader loss and idle/hidden turns. Upload deadline probes use a separate monotonic harness clock, excluded from production.
 The cold-start benchmark is separate. Reports live under tmp/engine-harness/ and tmp/smoke-real/.
+`node scripts/engine-history-route.mjs --resume` checks the Home wire cursor and exact signed page after a cache restart.
 
 ## Manual public sample
-
 scripts/engine-public-sample.mjs is deliberately absent from automated gates. It only sends REQ/CLOSE, saves public events locally, and never loads an
 account or publishes. The one 200-note sample, signature verification, ten held excerpts and policy limitations are recorded in engine-polish.md. Offline
 reanalysis:

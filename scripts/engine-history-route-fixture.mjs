@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { resolve, join } from 'node:path';
-export async function historyFixture() {
+export async function historyFixture(count = 201, start = Math.floor(Date.now() / 1000) - 1000) {
   const bin = resolve(process.env.LAVA89_ENGINE_FIXTURE_BIN ?? join(process.env.CARGO_TARGET_DIR ?? 'target', 'debug/examples/engine-fixtures'));
   const child = spawn(bin, [], { stdio: ['pipe', 'pipe', 'pipe'] });
   child.stderr.resume();
@@ -23,8 +23,8 @@ export async function historyFixture() {
     finally { clearTimeout(timer); await exited; }
   }
   try {
-    const { note } = await read(), events = [], start = Math.floor(Date.now() / 1000) - 1000;
-    for (let index = 0; index < 201; index++) {
+    const { note } = await read(), events = [];
+    for (let index = 0; index < count; index++) {
       child.stdin.write(JSON.stringify({pubkey:note.pubkey,created_at:start-index,kind:1,tags:[],content:'owned history '+index})+'\n');
       events.push(await read());
     }

@@ -11,7 +11,7 @@ export TMPDIR="${LAVA89_ENGINE_TMPDIR:-$PWD/tmp/temp}"
 mkdir -p "$TMPDIR"
 node --test scripts/engine-transport-private.test.mjs scripts/engine-transport-history.test.mjs scripts/engine-transport-zaps.test.mjs scripts/engine-transport-reading.test.mjs scripts/engine-transport-lists.test.mjs scripts/engine-transport-auth.test.mjs scripts/engine-transport-storage.test.mjs scripts/engine-transport-avatars.test.mjs > tmp/engine-transport.log 2>&1 || { tail -20 tmp/engine-transport.log; exit 1; }
 node --test scripts/real-hour-test.mjs scripts/real-hour-network-test.mjs scripts/real-hour-owned-test.mjs scripts/real-hour-history-test.mjs > tmp/real-hour-observer.log 2>&1 || { tail -20 tmp/real-hour-observer.log; exit 1; }
-node --test scripts/engine-contract.test.mjs scripts/engine-production-check.test.mjs scripts/engine-harness-guards.test.mjs > tmp/engine-contract-tests.log 2>&1 || { tail -20 tmp/engine-contract-tests.log; exit 1; }
+node --test scripts/browser-relay.test.mjs scripts/engine-contract.test.mjs scripts/engine-production-check.test.mjs scripts/engine-harness-guards.test.mjs > tmp/engine-contract-tests.log 2>&1 || { tail -20 tmp/engine-contract-tests.log; exit 1; }
 sh scripts/engine-contract-prepare.sh > tmp/engine-contract.log 2>&1 || { tail -20 tmp/engine-contract.log; exit 1; }
 cargo test -q -p lava89-core --test engine_signer_ownership_test > tmp/signer-ownership-native.log 2>&1 || { tail -40 tmp/signer-ownership-native.log; exit 1; }
 pnpm --dir web exec vitest run tests/signer-ownership-client.test.ts tests/signer-ownership-crypt.test.ts tests/signer-ownership-mock.test.ts --maxWorkers=2 > tmp/signer-ownership-web.log 2>&1 || { tail -40 tmp/signer-ownership-web.log; exit 1; }
@@ -22,6 +22,7 @@ LAVA89_ENGINE_REPORT=tmp/storage-gate node scripts/engine-storage.mjs > tmp/stor
 cargo build -q -p lava89-core --example engine-fixtures --example engine-bunker > tmp/engine-helper-build.log 2>&1 || { tail -20 tmp/engine-helper-build.log; exit 1; }
 LAVA89_ENGINE_REPORT=tmp/engine-visibility node scripts/engine-visibility.mjs > tmp/engine-visibility.log 2>&1 || { tail -20 tmp/engine-visibility.log; exit 1; }
 LAVA89_ENGINE_REPORT=tmp/engine-mentions node scripts/engine-mentions.mjs > tmp/engine-mentions.log 2>&1 || { tail -20 tmp/engine-mentions.log; exit 1; }
+LAVA89_ENGINE_REPORT=tmp/history-resume-gate node scripts/engine-history-route.mjs --resume > tmp/history-resume-gate.log 2>&1 || { tail -20 tmp/history-resume-gate.log; exit 1; }
 LAVA89_ENGINE_REPORT=tmp/history-route-gate node scripts/engine-history-route.mjs > tmp/history-route-gate.log 2>&1 || { tail -20 tmp/history-route-gate.log; exit 1; }
 LAVA89_ENGINE_REPORT=tmp/live-route-gate node scripts/engine-live-route.mjs > tmp/live-route-gate.log 2>&1 || { tail -20 tmp/live-route-gate.log; exit 1; }
 if [ "${LAVA89_COLD_START:-0}" = "1" ]; then
