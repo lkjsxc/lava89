@@ -3,7 +3,7 @@ import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isHex, transaction, unixNow } from '../nostr-enqueue.mjs';
 import { APP, HANDLER, LEGACY_HANDLER, LEGACY_ORIGIN, NPUB, ORIGIN, RELAYS, validEvent } from './event.mjs';
-import { readRelay, searchSupport } from './relay.mjs';
+import { readFeedback, searchSupport } from './relay.mjs';
 
 const HOUR = 3600;
 const LIMIT = 60;
@@ -158,7 +158,7 @@ function persist(db, token, now, items, reports) {
 
 export async function listen(db, directory, {
   relays = [...RELAYS, ...SEARCH_ONLY], searchOnly = SEARCH_ONLY,
-  info = searchSupport, read = readRelay, clock = unixNow,
+  info = searchSupport, read = readFeedback, clock = unixNow,
 } = {}) {
   initListener(db);
   const now = clock();

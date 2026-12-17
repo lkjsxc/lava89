@@ -1,6 +1,9 @@
 import WebSocket from 'ws';
 
 export const MAX_BYTES = 64 * 1024;
+// Feedback includes kind-30023 articles. A single 124,796-byte EVENT blocked
+// three searches even with one result per page. Keep other exchanges at 64 KiB.
+const FEEDBACK_BYTES = 128 * 1024;
 const TIMEOUT = 8000;
 const SUBSCRIPTION = 'lava89-presence';
 
@@ -21,7 +24,7 @@ export function checkWireSize(event) {
   if (wireBytes(event) > MAX_BYTES) throw new Error('The event would exceed the 64 KiB relay frame limit');
 }
 
-function exchange(relay, request, handle, timeout) {
+function exchange(relay, request, handle, timeout, maxPayload = MAX_BYTES) {
   return new Promise(resolve => {
     let socket;
     let finished = false;
@@ -36,7 +39,7 @@ function exchange(relay, request, handle, timeout) {
     }
     try {
       socket = new WebSocket(relay, { handshakeTimeout: timeout, followRedirects: false,
-        maxPayload: MAX_BYTES, maxFragments: 256, maxBufferedChunks: 1024, perMessageDeflate: false });
+        maxPayload, maxFragments: 256, maxBufferedChunks: 1024, perMessageDeflate: false });
     } catch {
       finish('connection-error');
       return;
@@ -68,7 +71,15 @@ function exchange(relay, request, handle, timeout) {
   });
 }
 
-export async function readRelay(relay, filter, onEvent, timeout = TIMEOUT) {
+export function readRelay(relay, filter, onEvent, timeout = TIMEOUT) {
+  return readSubscription(relay, filter, onEvent, timeout, MAX_BYTES);
+}
+
+export function readFeedback(relay, filter, onEvent) {
+  return readSubscription(relay, filter, onEvent, TIMEOUT, FEEDBACK_BYTES);
+}
+
+async function readSubscription(relay, filter, onEvent, timeout, maxPayload) {
   const sub = SUBSCRIPTION;
   let count = 0;
   const status = await exchange(relay, ['REQ', sub, filter], ([type, target, event]) => {
@@ -80,7 +91,7 @@ export async function readRelay(relay, filter, onEvent, timeout = TIMEOUT) {
     const over = ++count > filter.limit;
     if (onEvent(event)) return 'exact-event';
     if (over) return 'saturated';
-  }, timeout);
+  }, timeout, maxPayload);
   return { relay, status, count };
 }
 
