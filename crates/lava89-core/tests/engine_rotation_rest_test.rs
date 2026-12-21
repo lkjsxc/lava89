@@ -73,3 +73,65 @@ fn a_resting_watch_uses_a_free_slot_at_once() {
     n.relay_information(RELAY, r#"{"limitation":{"max_subscriptions":2}}"#);
     assert_eq!(run(&mut n, 3100, 5000), 1);
 }
+
+#[test]
+fn answered_profile_total_and_account_lookup_yield_to_live_notifications() {
+    use lava89_core::engine::protocol::Source;
+    let account = "a".repeat(64);
+    let target = "b".repeat(64);
+    let mut notifications = NostrFilter {
+        kinds: Some(vec![1, 6, 7, 16, 42, 9735]),
+        limit: Some(200),
+        ..Default::default()
+    };
+    notifications.tags.insert("p".into(), vec![account.clone()]);
+    for (author, kinds, limit) in [
+        (target.clone(), vec![1], 200),
+        (account.clone(), vec![10000, 10002, 10003, 10030, 10063], 7),
+    ] {
+        let mut n = Network::default();
+        n.configure(vec![RELAY.into()], 0);
+        n.relay_information(RELAY, r#"{"limitation":{"max_subscriptions":1}}"#);
+        let wants = vec![
+            (
+                "inbox".into(),
+                notifications.clone(),
+                Query {
+                    source: Source::Notifications,
+                    account: Some(account.clone()),
+                    ..Default::default()
+                },
+            ),
+            (
+                "profile".into(),
+                NostrFilter {
+                    kinds: Some(kinds.clone()),
+                    authors: Some(vec![author]),
+                    limit: Some(limit),
+                    ..Default::default()
+                },
+                Query {
+                    source: Source::Profile,
+                    account: Some(account.clone()),
+                    target: Some(target.clone()),
+                    ..Default::default()
+                },
+            ),
+        ];
+        n.plan(wants.clone(), &Store::new(16), 0);
+        n.connected(RELAY, 1);
+        let mut sent = vec![];
+        for now in (100..=10_000).step_by(100) {
+            n.tick(now);
+            for request in requests(&mut n) {
+                sent.push(request[2]["kinds"].clone());
+                n.message(RELAY, &json!(["EOSE", request[1]]).to_string(), now);
+            }
+        }
+        assert!(sent.contains(&json!(kinds)), "{sent:?}");
+        assert_eq!(sent.last(), Some(&json!(notifications.kinds)), "{sent:?}");
+        n.plan(wants, &Store::new(16), 10_100);
+        assert_eq!(run(&mut n, 10_100, 55_000), 0, "{sent:?}");
+        assert!(run(&mut n, 55_100, 75_000) > 0);
+    }
+}

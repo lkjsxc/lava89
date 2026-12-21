@@ -163,12 +163,13 @@ impl Network {
                             if focused_page && q.live && q.page_eose {
                                 q.ready_at = now.saturating_add(1000);
                             }
-                            // A count, deletion or single-record watch that already reached
-                            // EOSE has nothing new to ask for yet. Taking turns every second
-                            // kept relays, planning and the Worker busy on an untouched page.
-                            // It may still use a free slot at once; it only waits before it
-                            // displaces another request again, and `since` covers the wait.
-                            let passive = counts_filter(&q.filter)
+                            // Profile totals and the combined missing-account lookup
+                            // can also trade a full slot with notifications every second.
+                            // Rest only auxiliary reads here. A visible feed can have
+                            // the same selector as a total and must resume promptly.
+                            let passive = (q.purpose == "own" && q.filter.limit == Some(7))
+                                || (q.purpose == "prefetch" && answered::provable_count(q))
+                                || counts_filter(&q.filter)
                                 || q.list_watch
                                 || q.filter.limit == Some(1)
                                 || q.filter.kinds.as_deref() == Some(&[5]);

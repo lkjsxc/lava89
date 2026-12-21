@@ -123,9 +123,12 @@ bounded here.
   share one plan. A command plans at once; a post's delivery change always
   plans at once.
 - Slot rotation. On a relay whose subscription slots are full, an answered
-  count, deletion or single-record watch that was displaced may take a free
-  slot at once but waits 60 s before it displaces another request again. Its
-  `since` cursor covers the wait. Feeds and channels keep the 1 s rest.
+  count (including a prefetched profile total), missing-account lookup,
+  deletion or single-record watch can use a free slot after the usual
+  1 s rest, but waits 60 s before displacing another request again.
+  Live feeds and channels keep the 1 s rest. The scheduler owner should
+  test notifications alongside profile and account reads on a full relay.
+  A single quiet feed misses repeated swaps between answered watches.
 - Outbox readers. A selected outbox reader stays admitted while selected, so a
   plan does not drop and re-admit it and fetch its relay information again.
   View hints are compared in the normalized, bounded form configuration admits.
