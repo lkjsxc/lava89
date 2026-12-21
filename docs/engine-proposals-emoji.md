@@ -12,7 +12,8 @@ These shapes and field meanings extend [the ledger](engine-proposals.md) for
 the picker and [E8 Settings](interface-emoji-own.md).
 
 - `ToEngine.emoji.history {req,account}` first returns retained/cached picks and whether a
-  finite refresh is pending; its later response has the same request and account.
+  finite refresh is pending; its later responses have the same request and account: one
+  `pending:true` per older relay page read so far, then the settled one.
 - `emoji.history.close {req}` cancels that client's waiter. Closing the last
   waiter releases the account's temporary relay wants; client detach also closes.
 - A response's `picks` contains at most 48 `EmojiUsage` objects: `emoji`,

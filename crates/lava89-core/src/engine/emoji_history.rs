@@ -1,4 +1,6 @@
 //! Lazy public own-reaction history, independent of visible feed planning.
+#[path = "emoji_history_pages.rs"]
+mod pages;
 #[path = "emoji_history_picks.rs"]
 mod picks;
 #[path = "emoji_history_unicode.rs"]
@@ -33,7 +35,12 @@ struct Cached {
     refreshed_at: u64,
 }
 struct Pending {
+    /// The read's upper bound in seconds, and the current page's (inclusive) `until`.
+    top: u64,
     until: u64,
+    /// Own kind-7 events held up to `top` when this page was asked for; pages asked so far.
+    held: usize,
+    pages: u8,
     deadline: u64,
     waiters: Vec<(u64, String)>,
 }
@@ -91,7 +98,10 @@ impl Engine {
                 self.emoji_history.pending.insert(
                     account.into(),
                     Pending {
+                        top: now / 1000,
                         until: now / 1000,
+                        held: 0,
+                        pages: 1,
                         deadline: now.saturating_add(DEADLINE_MS),
                         waiters: vec![(client, req.clone())],
                     },
@@ -160,7 +170,7 @@ impl Engine {
             .pending
             .iter()
             .filter(|(account, entry)| {
-                now >= entry.deadline || self.emoji_history_finished(account)
+                now >= entry.deadline || self.emoji_history_finished(account, entry.until)
             })
             .map(|(account, _)| account.clone())
             .collect();
@@ -168,6 +178,9 @@ impl Engine {
             return;
         }
         for account in finished {
+            if self.next_emoji_history_page(&account, now) {
+                continue;
+            }
             let Some(entry) = self.emoji_history.pending.remove(&account) else {
                 continue;
             };
@@ -202,19 +215,5 @@ impl Engine {
                 }));
         }
         self.replan(now);
-    }
-
-    fn emoji_history_finished(&self, account: &str) -> bool {
-        if self.network.verifying {
-            return false;
-        }
-        let owner = owner(account);
-        let mut requests = self
-            .network
-            .requests
-            .values()
-            .filter(|request| request.members.contains(&owner))
-            .peekable();
-        requests.peek().is_some() && requests.all(|request| request.complete || request.eose)
     }
 }
