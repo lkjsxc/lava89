@@ -1,3 +1,4 @@
+import { checkBudgets } from './library-browser-budgets.mjs';
 import { checkConsent } from './library-browser-consent.mjs';
 import { checkDetails } from "./library-browser-details.mjs";
 import assert from 'node:assert/strict';
@@ -148,6 +149,7 @@ try {
         return { rejected: await rejected, resources: resourceCounts() };
       }, first.url);
       assert.deepEqual(earlyClose,{rejected:true,resources:{workers:0,timers:0}});
+      await checkBudgets(page, first.url, a.id);
       await checkDetails(page, a, signer);
       await checkConsent(page, signer, until);
       console.log("ok lava89lib " + name + " AUTH decline, retry, cancellation, stale replies, close and fatal abort");

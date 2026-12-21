@@ -18,8 +18,8 @@ const consent: NonNullable<ClientOptions['auth']> = {
     return event.kind === 22242 ? null : signer.signEvent(event);
   },
 };
-const client = createClient({ relays: [], signer, auth: consent });
-const result = await client.queryDetailed({ kinds: [1] });
+const client = createClient({ relays: [], signer, auth: consent, budgets: { verificationBytes: 0, queryBytes: 65536 } });
+const result = await client.queryDetailed({ kinds: [1] }, { maxEvents: 5000 });
 for (const relay of result.relays) {
   if (relay.status === 'closed') {
     const cause: 'auth-required' | 'auth-declined' | 'auth-failed' |

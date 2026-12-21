@@ -1,5 +1,4 @@
 use super::*;
-use crate::engine::network::library::signing::MAX_DECLINES;
 
 fn token(job: &Value) -> u64 {
     job["token"]
@@ -44,7 +43,8 @@ fn refusal_survives_transport_eviction_and_capacity_without_mislabeling_new_rela
     let declined = json!({"url":RELAY,"status":"closed","cause":"auth-declined"});
     assert_eq!(lib.output()[0]["result"], declined);
     assert_eq!(lib.snapshot(), "[]");
-    for n in 1..MAX_DECLINES {
+    let capacity = lib.budgets.decline_bytes / 32;
+    for n in 1..capacity {
         let now = NOW + n as u64 * 10;
         let url = format!("wss://r{n}.test/");
         let job = request(&mut lib, &url, now).pop().expect("other relay");
@@ -52,13 +52,13 @@ fn refusal_survives_transport_eviction_and_capacity_without_mislabeling_new_rela
         lib.auth_reply(&url, token(&job), None, now + 5);
         assert_eq!(lib.output()[0]["result"]["cause"], "auth-declined");
     }
-    let now = NOW + MAX_DECLINES as u64 * 10;
+    let now = NOW + capacity as u64 * 10;
     let next = request(&mut lib, "wss://other.test/", now);
     assert_eq!(next[0]["result"]["cause"], "auth-required");
     let again = request(&mut lib, "https://LIBRARY.test/#alias", now + 10);
     assert_eq!(again[0]["result"], declined);
     assert!(again.iter().chain(&next).all(|m| m["t"] != "auth"));
-    assert_eq!(lib.declined.len(), MAX_DECLINES);
+    assert_eq!(lib.declined.len(), capacity);
 }
 
 #[test]

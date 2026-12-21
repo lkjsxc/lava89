@@ -1,8 +1,14 @@
-//! Configured transports: 24 active routes and 64 remembered URLs.
+//! Configured transports: 24 app routes, up to 64 library routes and 64 remembered URLs.
 use super::*;
 impl Network {
     pub fn configure(&mut self, urls: Vec<String>, now: u64) {
         self.configure_routes(urls, now, false);
+    }
+
+    // The library validates its own configured socket budget against the shared reader pool.
+    pub(super) fn configure_library(&mut self, urls: Vec<String>, now: u64) {
+        self.relay_order = urls;
+        self.apply_routes(now, false);
     }
 
     fn configure_routes(&mut self, urls: Vec<String>, now: u64, hints: bool) {
@@ -13,6 +19,10 @@ impl Network {
             .filter(|u| seen.insert(u.clone()))
             .take(24)
             .collect();
+        self.apply_routes(now, hints);
+    }
+
+    fn apply_routes(&mut self, now: u64, hints: bool) {
         let urls: BTreeSet<_> = self.relay_order.iter().cloned().collect();
         self.configured_reads = urls
             .iter()

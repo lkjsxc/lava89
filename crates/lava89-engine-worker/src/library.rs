@@ -196,8 +196,11 @@ impl Drop for LibraryHandle {
 pub async fn start_library(
     storage: Option<String>,
     emit: js_sys::Function,
+    budgets: JsValue,
 ) -> Result<LibraryHandle, JsValue> {
-    let mut core = LibraryNetwork::default();
+    let budgets = serde_wasm_bindgen::from_value(budgets)
+        .map_err(|_| JsValue::from_str("invalid-budgets"))?;
+    let mut core = LibraryNetwork::with_budgets(budgets).map_err(JsValue::from_str)?;
     let db = if let Some(name) = storage {
         let abort = AbortController::new()?;
         let db = idb::open_named(&format!("lava89lib:{name}"), &abort.signal())

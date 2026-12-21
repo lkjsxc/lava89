@@ -233,3 +233,6 @@ fn timer_resume_probes_and_replays_a_stale_library_socket() {
 
 #[path = "network_library_details_test.rs"]
 mod details;
+
+#[path = "network_library_budget_test.rs"]
+mod budgets;

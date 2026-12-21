@@ -4,7 +4,6 @@ use super::*;
 use lava89_protocol::{is_pubkey, parse_nostr_event_value};
 use sha2::{Digest, Sha256};
 
-pub(super) const MAX_DECLINES: usize = 256;
 pub(super) struct Flight {
     job: auth::AuthRequest,
     canceled: bool,
@@ -57,7 +56,7 @@ impl LibraryNetwork {
             let digest: [u8; 32] = Sha256::digest(url).into();
             if self.declined.contains(&digest) {
                 denied.push((url.clone(), auth::Failure::Declined));
-            } else if self.declined.len() >= MAX_DECLINES {
+            } else if self.declined.len() >= self.budgets.decline_bytes / size_of::<[u8; 32]>() {
                 denied.push((url.clone(), auth::Failure::Unavailable));
             }
         }

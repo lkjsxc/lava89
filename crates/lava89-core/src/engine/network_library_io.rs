@@ -3,15 +3,24 @@ use super::*;
 use lava89_protocol::{RelayMessage, parse_nostr_event_value, parse_relay_message};
 impl LibraryNetwork {
     pub fn publish(&mut self, req: String, value: Value, now: u64) -> Result<(), &'static str> {
-        if self.posts.len() >= MAX_POSTS || value.to_string().len() > 1024 * 1024 {
+        let payload = value.to_string().len();
+        // Allow a receipt, route state and a bounded answer per destination.
+        let charge = payload + self.net.relay_order.len() * 8192;
+        if payload > 1024 * 1024
+            || charge + self.posts.values().map(|p| p.charge).sum::<usize>()
+                > self.budgets.publication_bytes
+        {
             return Err("publication-limit");
         }
         let e = parse_nostr_event_value(&value, None).map_err(|_| "invalid-event")?;
         if self.verifier.verify_ref(&e).is_err() {
             return Err("invalid-signature");
         }
-        if self.posts.contains_key(&e.id) || !self.net.can_stage_publication(&e.id) {
+        if self.posts.contains_key(&e.id) {
             return Err("publication-in-progress");
+        }
+        if !self.net.can_stage_publication(&e.id) {
+            return Err("publication-limit");
         }
         let routes: Vec<_> = self
             .net
@@ -27,6 +36,7 @@ impl LibraryNetwork {
         self.posts.insert(
             e.id.clone(),
             Post {
+                charge,
                 req: req.clone(),
                 deadline: now + 30_000,
                 answers: routes.iter().map(|r| (r.url.clone(), None)).collect(),
@@ -128,14 +138,12 @@ impl LibraryNetwork {
                 .flat_map(|r| r.members.iter().cloned())
                 .collect();
             for sub in members {
-                if let Some(s) = self.subs.get_mut(&sub) {
-                    if s.seen.len() == MAX_SEEN {
-                        s.seen.clear();
-                    }
-                    if s.seen.insert(event.id.clone()) {
-                        self.output
-                            .push(json!({"t":"event","sub":sub,"event":event}));
-                    }
+                if let Some(s) = self.subs.get_mut(&sub)
+                    && let Some(id) = crate::store::compact::decode_id(&event.id)
+                    && s.seen.insert(id, self.budgets.dedup_bytes)
+                {
+                    self.output
+                        .push(json!({"t":"event","sub":sub,"event":event}));
                 }
             }
         }
@@ -146,7 +154,7 @@ impl LibraryNetwork {
         if pending == 0 {
             return;
         }
-        // Borrow at most MAX_SUBS owners from this turn's unanswered pages.
+        // Borrow only budgeted owners from this turn's unanswered pages.
         let mut incomplete = BTreeSet::new();
         for request in self.net.requests.values().filter(|r| !r.page_eose) {
             for owner in &request.members {

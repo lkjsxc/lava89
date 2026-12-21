@@ -25,12 +25,12 @@ fn zero_limit_has_no_cached_events_and_leaves_ids_unseen() {
     lib.subscribe("s".into(), vec![json!({"limit":0})], 1)
         .expect("valid subscription");
     assert_eq!(lib.output(), [json!({"t":"eose","sub":"s"})]);
-    assert!(lib.subs["s"].seen.is_empty());
+    assert!(lib.subs["s"].seen.ids.is_empty());
     assert_eq!(lib.subs["s"].filters[0].limit, Some(0));
 }
 
 fn eager_replay(store: &Store, filters: &[NostrFilter]) -> (Vec<Value>, BTreeSet<String>) {
-    let rows = store.newest(512);
+    let rows = store.newest(store.len());
     let mut output = Vec::new();
     let mut seen = BTreeSet::new();
     for filter in filters.iter().filter(|f| f.search.is_none()) {
@@ -73,14 +73,22 @@ fn check(lib: &mut LibraryNetwork, filters: Vec<Value>) -> Vec<Value> {
     let mut events = lib.output();
     assert_eq!(events.pop(), Some(json!({"t":"eose","sub":"s"})));
     assert_eq!(events, expected);
-    assert_eq!(lib.subs["s"].seen, seen);
+    assert_eq!(
+        lib.subs["s"]
+            .seen
+            .ids
+            .iter()
+            .map(crate::store::compact::encode_id)
+            .collect::<BTreeSet<_>>(),
+        seen
+    );
     assert_eq!(lib.revision(), revision);
     lib.unsubscribe("s", 2);
     events
 }
 
 #[test]
-fn replay_uses_the_same_window_before_matching_and_counting() {
+fn replay_uses_the_resident_store_even_beyond_the_restore_window() {
     let mut lib = LibraryNetwork::default();
     assert!(check(&mut lib, vec![json!({})]).is_empty());
     assert_eq!(lib.snapshot(), eager_snapshot(&lib.store));
@@ -93,7 +101,7 @@ fn replay_uses_the_same_window_before_matching_and_counting() {
     }
     // IDs 3 and 4 share a timestamp on opposite sides of the cutoff.
     let rare = check(&mut lib, vec![json!({"ids":[row(3).id, row(4).id]})]);
-    assert_eq!(rare.len(), 1);
+    assert_eq!(rare.len(), 2);
     assert_eq!(rare[0]["event"]["id"], row(4).id);
     assert!(check(&mut lib, vec![json!({"search":""})]).is_empty());
     assert_eq!(check(&mut lib, vec![json!({})]).len(), 200);
@@ -205,4 +213,29 @@ fn snapshot_preserves_the_first_separator_charge_and_verified_restore() {
         assert!(restored.snapshot() == snapshot);
         assert_eq!(check(&mut restored, vec![json!({})]).len(), 7 - extra);
     }
+}
+
+#[test]
+fn configured_snapshot_can_hold_more_small_rows_and_stop_before_a_large_one() {
+    let mut lib = LibraryNetwork::with_budgets(LibraryBudgets {
+        max_restore_events: 800,
+        snapshot_bytes: 512 * 1024,
+        ..Default::default()
+    })
+    .expect("budgets");
+    for i in 0..700 {
+        lib.store.insert(row(i), None);
+    }
+    let snapshot = lib.snapshot();
+    assert!(snapshot.len() <= 512 * 1024);
+    assert_eq!(
+        serde_json::from_str::<Vec<NostrEvent>>(&snapshot)
+            .expect("snapshot")
+            .len(),
+        700
+    );
+    let mut huge = row(701);
+    huge.content = "x".repeat(512 * 1024);
+    lib.store.insert(huge, None);
+    assert_eq!(lib.snapshot(), "[]");
 }
