@@ -1,6 +1,9 @@
-//! At most 32 device accounts. Serialized secrets are only for private storage.
+//! Device accounts share a reservation for identity and notification storage. Serialized secrets are only for private storage.
 #[path = "accounts_authority.rs"]
 mod authority;
+#[path = "accounts_budget.rs"]
+mod budget;
+pub(crate) use budget::{DEVICE_SLOTS, TIE_IDS};
 #[path = "accounts_crypto.rs"]
 mod crypto;
 #[path = "accounts_pairing.rs"]
@@ -21,7 +24,7 @@ pub struct Accounts {
     pub pairing: Option<pairing::Pairing>,
     #[serde(default)]
     pub seen: std::collections::BTreeMap<String, u64>,
-    // At most 6000 equal-timestamp event ids per device account (32 accounts).
+    // TIE_IDS equal-timestamp event IDs reserved per admitted identity.
     #[serde(default)]
     pub notification_ties: std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
     #[serde(default)]

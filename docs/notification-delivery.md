@@ -9,7 +9,7 @@ No notification-specific UI or protocol message is added.
 ## Demand and lifetime
 
 Each saved discovery account owns one canonical public notification head while
-at least one page is visible. The existing 32-account bound applies. Hidden
+at least one page is visible. The [device budget](account-budget.md) applies. Hidden
 pages and removed accounts release their ownership; returning pages recreate
 demand through the normal connection and request scheduler.
 

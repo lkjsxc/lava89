@@ -48,7 +48,7 @@ delivery progress and stored publication history receive that real failure.
 Other accounts can continue their own authentication on the same connection.
 
 One connection accepts at most eight distinct challenges, each no longer than
-4096 bytes. There are at most 32 eligible device signers, one pending AUTH per
+4096 bytes. The device budget bounds eligible signers. Allow one pending AUTH per
 relay and four concurrent Worker signer jobs. Jobs have a 60-second deadline.
 The pre-existing 30-second publication budget is not extended by authentication.
 A late acknowledgement cannot resurrect expired work. Pending request IDs and

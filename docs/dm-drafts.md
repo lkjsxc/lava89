@@ -34,7 +34,7 @@ storage cannot leave that acknowledgement waiting indefinitely.
 
 | Value | Bound and behavior |
 | --- | --- |
-| Accounts with cached archive keys | 32; revoked keys are dropped |
+| Accounts with cached archive keys | One per admitted account. Revoked keys are dropped. |
 | Queued/running draft jobs | 4; one job runs per account |
 | Saved tabs per account | 32; no eviction |
 | Serialized state per tab | 256 KiB |

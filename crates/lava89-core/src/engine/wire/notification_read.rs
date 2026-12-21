@@ -116,7 +116,7 @@ pub fn notification_watermark(
         events
             .iter()
             .filter(|e| e.created_at.saturating_mul(1000) == at)
-            .take(6000)
+            .take(crate::engine::accounts::TIE_IDS)
             .map(|e| e.id.clone())
             .collect(),
     )

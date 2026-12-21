@@ -152,7 +152,7 @@ tab. An ambiguous wallet result keeps the tab on receipt watch.
   anchor. `reading {sub,key}` accepts only that subscription's delivered key.
 - Per-view/account turns deduplicate before admission. Unfinished nearby work
   retains its slot; settled slots rotate. Hide/close releases its ownership.
-- Badge discovery considers 200 recent receipts for each of at most 32 accounts.
+- Badge discovery considers 200 recent receipts per saved device account.
 
 Missing target/profile evidence uses ordinary bounded relay discovery. Provider
 HTTP starts only for visible counts, saved-account badge evidence or finite

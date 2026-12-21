@@ -16,7 +16,7 @@ pub fn saved_account(raw: &str, account: &str) -> Result<(), &'static str> {
         return Err("too-large");
     }
     let saved: Saved = serde_json::from_str(raw).map_err(|_| "internal")?;
-    if saved.entries.len() > 32 {
+    if saved.entries.len() > crate::engine::accounts::DEVICE_SLOTS {
         return Err("too-large");
     }
     let identity = saved

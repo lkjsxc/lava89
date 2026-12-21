@@ -96,13 +96,13 @@ pub(super) struct State {
     drafts: drafts::Book,
     editors: editors::Book,
     signers: signers::Book,
-    authority: BTreeMap<String, u64>, // <=32 nonsecret signer replacement counters
+    authority: BTreeMap<String, u64>, // one replacement counter per device account
     inbox: dm::Inbox,
     archive: archive::State,
-    access: BTreeMap<String, (bool, u64)>, // <=32 accounts; each unlock has a distinct lease
+    access: BTreeMap<String, (bool, u64)>, // device accounts; each unlock has a distinct lease
     views: BTreeMap<(u64, String), View>,  // <=32 explicit private subscriptions
     hidden: BTreeSet<u64>,                 // <=32 attached clients
-    cursors: BTreeMap<(String, String), u64>, // <=32 accounts x (8 inbox relays)
+    cursors: BTreeMap<(String, String), u64>, // up to 8 inbox relays per device account
     crypto: BTreeMap<(u64, String), (dm::signers::Lease, js_sys::Function)>, // <=8 crypto calls, removed at deadline
     queue: VecDeque<ReadKey>, // <=256 account/encrypted event IDs, never body copies
     attempted: BTreeSet<ReadKey>, // <=20000; pruned against bounded event store
@@ -110,12 +110,12 @@ pub(super) struct State {
     running: usize,
     pending: BTreeMap<(u64, String), BTreeSet<String>>, // <=4 x 32 route discoveries
     sending: BTreeMap<String, delivery::Sending>,       // <=4 jobs x 32 encrypted wrappers
-    errors: BTreeMap<String, String>,                   // <=32 opened accounts
+    errors: BTreeMap<String, String>,                   // opened device accounts
     failures: BTreeMap<String, usize>,                  // undecryptable envelopes, never fake empty
     serial: u64,
     last_scan: u64,
     next_emit: u64,
-    background_read_at: BTreeMap<String, u64>, // <=32 device accounts
+    background_read_at: BTreeMap<String, u64>, // one timestamp per device account
     marks_error: Option<&'static str>,
     marks_started: bool,
     marks_ready: bool,

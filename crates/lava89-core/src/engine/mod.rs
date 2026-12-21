@@ -172,7 +172,7 @@ pub struct Engine {
     channel_creates: BTreeMap<String, channel_create::Creation>,
     channel_pending: BTreeMap<String, channel_pending::Pending>,
     pub client_tag: bool,
-    // One override per registered device account, at most 32.
+    // One override per admitted device account.
     pub client_tag_accounts: BTreeMap<String, bool>,
     writable_profile_account: Option<String>,
     client_info: client_info::Lookups,

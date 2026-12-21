@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(super) struct NoteRoutes {
-    // One record per locally known owner, at most 32; each route list has at most 64 entries.
+    // One record per locally known owner within the device budget; each route list has at most 64 entries.
     accounts: BTreeMap<String, (Option<Vec<RelayConfig>>, Option<WriteRelayList>)>,
     defaults: Vec<String>,
 }
@@ -42,7 +42,7 @@ impl Engine {
             return;
         };
         let accounts = &mut self.note_routes.accounts;
-        if accounts.len() < 32 || accounts.contains_key(&account) {
+        if accounts.len() < super::accounts::DEVICE_SLOTS || accounts.contains_key(&account) {
             let cached = cached.filter(|list| {
                 lava89_protocol::is_event_id(&list.id)
                     && list.urls.len() + list.read_only.len() <= 64

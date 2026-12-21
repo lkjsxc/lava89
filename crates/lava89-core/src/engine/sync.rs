@@ -161,7 +161,7 @@ pub fn newest(
 
 #[derive(Default)]
 pub struct Ledger {
-    // At most 32 accounts x 16 application records. No plaintext is retained.
+    // Up to 16 application records per admitted account. No plaintext is retained.
     entries: BTreeMap<(String, String), Entry>,
 }
 #[derive(Default)]

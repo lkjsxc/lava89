@@ -28,7 +28,7 @@ impl AuthRequest {
 pub(in crate::engine) struct Authentication {
     challenge: Option<String>, // <= 4096 bytes; discarded on disconnect.
     seen: BTreeSet<String>,    // <= 8 distinct challenges per connection.
-    tried: BTreeSet<String>,   // <= 32 saved accounts per challenge.
+    tried: BTreeSet<String>,   // one attempt per admitted signer per challenge.
     pending: Option<(AuthRequest, Option<String>)>,
     authorized: BTreeSet<String>, // Subset of tried on this challenge.
     stale_at: Option<u64>,

@@ -10,7 +10,7 @@ const OWN_KINDS: [u64; 6] = [0, 3, 10000, 10001, 10002, 10063];
 
 #[test]
 fn notification_watches_leave_initial_account_discovery_a_turn_on_one_slot() {
-    for accounts in [12_u8, 32] {
+    for accounts in [12_u8, 32, 38] {
         let owners: Vec<_> = (1..=accounts)
             .map(|person| event(person, 1, 1, vec![]).pubkey)
             .collect();

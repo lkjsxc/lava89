@@ -20,7 +20,7 @@ pub(super) struct State {
     pending: Vec<(Task, Method)>,
     flights: BTreeMap<(u64, String), (Owner, AbortController)>,
     grants: BTreeMap<(u64, String, String), Grant>, // 128 available or consumed grants
-    balances: BTreeMap<String, ([u8; 12], u64)>,    // bound: 32 account entries
+    balances: BTreeMap<String, ([u8; 12], u64)>,    // one balance per device account
 }
 #[derive(Clone)]
 struct Owner {

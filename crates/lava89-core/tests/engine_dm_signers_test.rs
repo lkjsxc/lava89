@@ -120,18 +120,20 @@ fn call_read_and_account_bounds_do_not_evict_live_work() {
     assert!(calls.iter().all(|lease| g.current(lease)));
     assert!(g.current_read(&a));
     assert!(g.current_read(&b));
-    let many: BTreeMap<_, _> = (0..40)
+    let many: BTreeMap<_, _> = (0..50)
         .map(|n| (format!("account-{n:02}"), (n, true)))
         .collect();
     g.sync(&many, &clients());
-    assert_eq!(g.allowed("account-31", 31), Ok(()));
-    assert_eq!(g.allowed("account-32", 32), Err("signer-missing"));
-    let later: BTreeMap<_, _> = (0..40)
+    // A 16 MiB device fits 41 reservations for 6,000 notification IDs.
+    assert_eq!(g.allowed("account-32", 32), Ok(()));
+    assert_eq!(g.allowed("account-40", 40), Ok(()));
+    assert_eq!(g.allowed("account-41", 41), Err("signer-missing"));
+    let later: BTreeMap<_, _> = (0..50)
         .map(|n| (format!("account-{n:02}"), (n, true)))
         .rev()
         .collect();
     g.sync(&later, &clients());
-    assert_eq!(g.allowed("account-32", 32), Err("signer-missing"));
+    assert_eq!(g.allowed("account-41", 41), Err("signer-missing"));
 }
 #[test]
 fn only_actual_signer_deadline_has_timeout_code() {

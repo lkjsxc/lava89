@@ -10,7 +10,7 @@ impl Engine {
         self.saved_retention_accounts = accounts
             .entries
             .iter()
-            .take(32)
+            .take(super::accounts::DEVICE_SLOTS)
             .map(|account| account.pubkey.clone())
             .collect();
     }

@@ -116,7 +116,7 @@ cancellation rules remain in [cover.md](cover.md). Current bounds and determinis
 proofs are in [relay-orchestration-20261119.md](relay-orchestration-20261119.md).
 Complete filters remain intact; author-sharded global two-cover is not claimed.
 
-Every saved device account, up to 32, requests kinds 0, 3, 10000, 10002 and 10063
+Every saved device account requests kinds 0, 3, 10000, 10001, 10002 and 10063
 at startup independently of cached records or open account views. A held
 record is not downloaded again: its request asks with `since` one second after
 the held `created_at`, so only a newer list arrives, and the live

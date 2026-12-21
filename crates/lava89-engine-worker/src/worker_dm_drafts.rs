@@ -37,7 +37,7 @@ struct Cached {
 #[derive(Default)]
 pub(super) struct Book {
     jobs: BTreeMap<u64, Job>, // <=4 jobs; saved plaintext is erased when removed
-    keys: BTreeMap<String, Cached>, // <=32 accounts; keys zeroize on drop
+    keys: BTreeMap<String, Cached>, // one per device account; keys zeroize on drop
     transactions: BTreeMap<u64, web_sys::IdbTransaction>, // <=4; aborted on revocation
     serial: u64,
 }

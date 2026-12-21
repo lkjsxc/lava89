@@ -34,7 +34,6 @@ impl Engine {
         } else {
             self.discovery_accounts
                 .iter()
-                .take(32)
                 .map(|account| {
                     let mut seen = BTreeSet::new();
                     let targets = self
