@@ -13,6 +13,7 @@ pub(super) struct Schedule {
     pub(super) host: Weak<RefCell<Host>>,
     timer: Option<(Timer, u32)>,
     active_until: f64,
+    opened_until: f64,
     engaged_until: f64,
     last_cost: f64,
     finished_wall_ms: Option<u64>,
@@ -64,6 +65,21 @@ impl Host {
         }
     }
 
+    /// An idle socket opening still dispatches reads and writes promptly.
+    /// Give actual replies the short cadence without polling after each open.
+    pub(super) fn wake_open(&mut self) {
+        if self.stopped {
+            return;
+        }
+        let now = measure::now();
+        if now < self.schedule.engaged_until {
+            self.wake();
+        } else {
+            self.schedule.opened_until = now + INPUT_GRACE_MS;
+            self.schedule.arm(turn_pace::PROMPT);
+        }
+    }
+
     /// Relay traffic and cache commits nobody asked for just now. Prompt while the reader
     /// is engaged; otherwise they share the next background turn. Verification of what
     /// that turn admits still runs at its own short cadence.
@@ -76,7 +92,11 @@ impl Host {
         if engaged {
             self.schedule.active_until = now + INPUT_GRACE_MS;
         }
-        let delay = turn_pace::follow_up(engaged, self.schedule.last_cost);
+        let delay = if !engaged && now < self.schedule.opened_until {
+            turn_pace::PROMPT
+        } else {
+            turn_pace::follow_up(engaged, self.schedule.last_cost)
+        };
         self.schedule.arm(delay);
     }
 }
