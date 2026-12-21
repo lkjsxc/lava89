@@ -116,11 +116,12 @@ bounded here.
   Worker batches relay replies and pending work for twice the last turn's
   cost, bounded to 25-100 ms. This limits repeated planning and output
   during scroll recovery. New commands can still advance a pending timer.
-  Outside that window relay EVENT and
-  EOSE frames, cache commits and relay-information replies join a background
-  turn: 250 ms after the first, at least eight times the previous turn's cost,
-  at most 1 s. Verification of what a turn admits keeps its 4 ms slices, and a
-  connection change or a publication's OK still gets a prompt turn.
+  Outside that window, relay frames, cache commits and relay information
+  normally share a background turn after 250-1000 ms based on the previous
+  turn's cost. A connection change or a publication's OK still gets a prompt
+  turn. For 100 ms after an idle socket opens, replies can also request a
+  25 ms turn without polling an empty socket. Verification keeps its 4 ms
+  cadence between slices.
 - Plan pace. In the background, plans asked for by timers, relay answers or
   new events are at least 2 s apart, and answers and new events of one turn
   share one plan. A command plans at once; a post's delivery change always
