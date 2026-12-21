@@ -172,6 +172,8 @@ impl LibraryNetwork {
     }
     pub fn tick(&mut self, now: u64) {
         // No app account, outbox, hydration or relay discovery.
+        self.apply_declines(now);
+        self.capture_auth_rejections();
         self.net.tick(now);
         self.net.drain_output();
         self.settle_queries();
@@ -200,6 +202,7 @@ impl LibraryNetwork {
             self.net.cancel_publication(&id);
         }
         self.net.drain_output();
+        self.cancel_stale_signing(now);
     }
     pub fn timer_tick(&mut self, now: u64, previous: u64) {
         self.net

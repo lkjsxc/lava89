@@ -26,7 +26,9 @@ pub struct LibraryNetwork {
     net: Network,
     auth_key: Option<String>,
     // One physical signEvent call, even if its socket or demand disappears.
-    signing: Option<(String, u64)>,
+    signing: Option<signing::Flight>,
+    // Client-only, at most MAX_DECLINES fixed-size normalized URL digests.
+    declined: BTreeSet<[u8; 32]>,
     // Only active detailed subscriptions and their original relays (32 * 24).
     waiting: BTreeSet<(String, String)>,
     store: Store,
@@ -41,6 +43,7 @@ impl Default for LibraryNetwork {
             net: Network::default(),
             auth_key: None,
             signing: None,
+            declined: BTreeSet::new(),
             waiting: BTreeSet::new(),
             store: Store::new(2048),
             verifier: EventVerifier::default(),

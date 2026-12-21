@@ -117,12 +117,13 @@ impl LibraryHandle {
                 Some("auth-init") => h
                     .core
                     .enable_auth(msg["pubkey"].as_str().unwrap_or(""), now()),
-                Some("auth-reply") => {
+                Some("auth-reply" | "auth-declined") => {
                     if let (Some(relay), Some(token)) = (
                         msg["relay"].as_str(),
                         msg["token"].as_str().and_then(|s| s.parse().ok()),
                     ) {
-                        h.core.auth_reply(relay, token, &msg["event"], now());
+                        let event = (msg["t"] == "auth-reply").then_some(&msg["event"]);
+                        h.core.auth_reply(relay, token, event, now());
                     }
                     Ok(())
                 }

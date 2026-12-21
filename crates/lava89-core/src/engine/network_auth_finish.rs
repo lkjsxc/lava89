@@ -4,27 +4,50 @@ use super::*;
 #[derive(Clone)]
 pub(in crate::engine::network) enum Failure {
     Failed,
+    Declined,
+    Unavailable,
     Timeout,
     Rejected(String),
 }
 
 impl Network {
-    pub(super) fn auth_finished(&mut self, relay: &str, result: Result<(), Failure>, now: u64) {
+    pub(in crate::engine::network) fn auth_finished(
+        &mut self,
+        relay: &str,
+        result: Result<(), Failure>,
+        now: u64,
+    ) {
+        let Some((job, _)) = self
+            .relays
+            .get_mut(relay)
+            .and_then(|r| r.auth.pending.take())
+        else {
+            return;
+        };
+        self.settle_auth(relay, &job.event.pubkey, result, now);
+    }
+
+    // A library refusal can also settle later work before a new challenge arrives.
+    pub(in crate::engine::network) fn settle_auth(
+        &mut self,
+        relay: &str,
+        account: &str,
+        result: Result<(), Failure>,
+        now: u64,
+    ) {
         let accepted = result.is_ok();
         // Keep existing diagnostics and publication messages separate from query causes.
         let message = match &result {
             Ok(()) => "",
             Err(Failure::Failed) => "authentication-failed",
+            Err(Failure::Declined) => "authentication-declined",
+            Err(Failure::Unavailable) => "authentication-unavailable",
             Err(Failure::Timeout) => "authentication-timeout",
             Err(Failure::Rejected(text)) => text.as_str(),
         };
         let Some(r) = self.relays.get_mut(relay) else {
             return;
         };
-        let Some((job, _)) = r.auth.pending.take() else {
-            return;
-        };
-        let account = &job.event.pubkey;
         let blocked = r.auth.blocked.clone();
         let writes = r
             .auth
@@ -33,12 +56,12 @@ impl Network {
             .filter(|id| {
                 self.publications
                     .get(*id)
-                    .is_some_and(|p| p.auth_account == *account && p.pending_on(relay, now))
+                    .is_some_and(|p| p.auth_account == account && p.pending_on(relay, now))
             })
             .cloned()
             .collect::<Vec<_>>();
         r.last_error = if accepted {
-            r.auth.authorized.insert(account.clone());
+            r.auth.authorized.insert(account.to_owned());
             None
         } else {
             Some(message.chars().take(512).collect())

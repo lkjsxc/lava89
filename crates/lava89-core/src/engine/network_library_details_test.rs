@@ -68,8 +68,11 @@ fn library_auth_requires_demand_and_ignores_stale_signatures() {
     let unsigned = serde_json::from_value(first["event"].clone()).expect("event");
     let signed = json!(accounts.sign(&unsigned).expect("sign").expect("signature"));
     lib.message(RELAY, r#"["AUTH","challenge-b"]"#, NOW + 6);
-    assert!(lib.output().is_empty(), "old signing call is still open");
-    lib.auth_reply(RELAY, token, &signed, NOW + 7);
+    assert_eq!(
+        lib.output(),
+        [json!({"t":"auth-cancel","relay":RELAY,"token":first["token"]})]
+    );
+    lib.auth_reply(RELAY, token, Some(&signed), NOW + 7);
     let second = lib.output().pop().expect("replacement job");
     assert_eq!(second["event"]["tags"][1][1], "challenge-b");
     let replacement = second["token"]
@@ -77,7 +80,7 @@ fn library_auth_requires_demand_and_ignores_stale_signatures() {
         .expect("token")
         .parse()
         .expect("number");
-    lib.auth_reply(RELAY, replacement, &signed, NOW + 8);
+    lib.auth_reply(RELAY, replacement, Some(&signed), NOW + 8);
     assert!(!frames(&mut lib).iter().any(|v| v[0] == "AUTH"));
     assert!(
         lib.output()

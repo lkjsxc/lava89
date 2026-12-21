@@ -29,7 +29,11 @@ export interface ClientOptions {
   storage?: Storage;
   signer?: Signer;
   /** Explicit NIP-42 identity for auth-required reads and same-author writes. */
-  auth?: { pubkey: string; signEvent: Signer['signEvent'] };
+  auth?: {
+    pubkey: string;
+    /** Resolve null to decline this relay for this client. Canceled results are ignored. */
+    signEvent(event: UnsignedEvent, options?: { signal: AbortSignal }): Promise<NostrEvent | null>;
+  };
   onStorageError?(error: Error): void;
 }
 export interface SubscribeOptions {
@@ -58,7 +62,7 @@ export type QueryRelayResult = {
   | { status: 'truncated'; cause: 'page-full' | 'event-cap' }
   | { status: 'disconnected'; cause: 'connection-lost' | 'reconfigured' }
   | { status: 'timeout'; cause: 'no-answer' | 'auth-pending' }
-  | { status: 'closed'; cause: 'auth-required' | 'auth-failed' | 'auth-timeout' | 'auth-rejected' | 'refused' }
+  | { status: 'closed'; cause: 'auth-required' | 'auth-declined' | 'auth-failed' | 'auth-timeout' | 'auth-rejected' | 'refused' }
 );
 export interface QueryResult {
   events: NostrEvent[];

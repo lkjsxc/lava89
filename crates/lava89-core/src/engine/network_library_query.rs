@@ -143,12 +143,13 @@ impl LibraryNetwork {
                 group.pending |= !r.page_eose;
                 if r.complete && !r.page_eose {
                     group.failed = Some(match r.auth_failure.as_deref() {
+                        Some(auth::Failure::Declined) => ("auth-declined", None),
                         Some(auth::Failure::Failed) => ("auth-failed", None),
                         Some(auth::Failure::Timeout) => ("auth-timeout", None),
                         Some(auth::Failure::Rejected(text)) => {
                             ("auth-rejected", Some(text.clone()))
                         }
-                        None => ("auth-required", None),
+                        Some(auth::Failure::Unavailable) | None => ("auth-required", None),
                     });
                 }
                 group.full |= r.received.len() >= r.page_limit;

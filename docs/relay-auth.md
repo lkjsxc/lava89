@@ -56,7 +56,7 @@ publication IDs are pruned against their bounded existing collections.
 
 Repeated refusal does not repeatedly prompt the same account for one challenge.
 A cancellation caused by changed eligibility permits a fresh job when that
-account becomes eligible again. No authentication state survives reconnection.
+account becomes eligible again. Socket authorization ends on reconnect.
 A signature cannot retroactively revoke identity already disclosed to a relay.
 
 ## Browser library
@@ -68,6 +68,17 @@ the job, but the caller's promise may still be open. Keep its slot until
 that call settles. A signer that never settles prevents later signing on
 that client. Relay ACKs can overlap once the signatures are returned.
 Detailed reads report a signature wait separately from an unanswered ACK.
+The Worker sends `auth-cancel` once for an invalidated job. The browser
+aborts its signal and reports settlement even when cancellation is ignored.
+Client shutdown and fatal failure also abort the current call.
+
+Only a current AUTH call resolving to `null` declines the normalized relay.
+The engine maintainer keeps refusal history separate from the 64-entry
+transport history so route churn cannot renew consent. A client holds up
+to 256 SHA-256 URL digests in memory. At capacity new prompts stop and
+unrecognized relays requiring AUTH get `auth-required`. Known refusals
+still get `auth-declined`. Ordinary signer failures remain `auth-failed`.
+No decision enters snapshots or carries over to another client.
 
 ## Verification and remaining scope
 

@@ -43,7 +43,7 @@ fn sign(lib: &mut LibraryNetwork, accounts: &Accounts, job: &Value, now: u64) ->
         .expect("number");
     let event = serde_json::from_value(job["event"].clone()).expect("event");
     let signed = json!(accounts.sign(&event).expect("sign").expect("signature"));
-    lib.auth_reply(relay, token, &signed, now);
+    lib.auth_reply(relay, token, Some(&signed), now);
     signed
 }
 
@@ -67,9 +67,14 @@ fn signing_wait_is_non_terminal_until_auth_timeout() {
     lib.tick(NOW + 60_002);
     assert!(lib.output().is_empty());
     lib.tick(NOW + 60_003);
+    let done = lib.output();
     assert_eq!(
-        lib.output()[0]["result"],
+        done[0]["result"],
         json!({"url":RELAY,"status":"closed","cause":"auth-timeout"})
+    );
+    assert_eq!(
+        done.last(),
+        Some(&json!({"t":"auth-cancel","relay":RELAY,"token":out[1]["token"]}))
     );
 }
 
@@ -126,7 +131,12 @@ fn reconfiguration_cannot_release_a_live_signer_or_reuse_its_reply() {
     let old = lib.output().pop().expect("signing job");
     let other = "wss://replacement.test/";
     lib.configure(vec![other.into()], NOW + 4).expect("replace");
-    assert_eq!(lib.output()[0]["result"]["cause"], "reconfigured");
+    let done = lib.output();
+    assert_eq!(done[0]["result"]["cause"], "reconfigured");
+    assert_eq!(
+        done[1],
+        json!({"t":"auth-cancel","relay":RELAY,"token":old["token"]})
+    );
     lib.connected(other, NOW + 5);
     lib.query("next".into(), vec![json!({"kinds":[1]})], NOW + 6)
         .expect("query");
@@ -164,3 +174,6 @@ fn reconfiguration_cannot_release_a_live_signer_or_reuse_its_reply() {
         1
     );
 }
+
+#[path = "network_library_consent_test.rs"]
+mod consent;

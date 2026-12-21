@@ -31,6 +31,9 @@ printf "import { createClient } from 'lava89lib'; window.createClient = createCl
 node node_modules/vite/bin/vite.js build
 root=$(git -C "$OLDPWD" rev-parse --show-toplevel)
 cd "$root"
+cp scripts/library-consumer.mts "$scratch/app/consumer.mts"
+node_modules/.bin/tsc --noEmit --strict --exactOptionalPropertyTypes --module nodenext --target es2022 "$scratch/app/consumer.mts"
+echo "ok lava89lib strict packed TypeScript consumer"
 node scripts/library-browser-check.mjs "$scratch/app"
 node scripts/library-asset-check.mjs "$scratch/app"
 echo 'ok lava89lib packed external Vite app'
