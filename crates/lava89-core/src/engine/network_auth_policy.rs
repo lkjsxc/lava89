@@ -55,7 +55,12 @@ impl Network {
             self.auth_cancel(&job);
         }
     }
-    pub(super) fn auth_needed(&self, relay: &str, account: &str, now: u64) -> bool {
+    pub(in crate::engine::network) fn auth_needed(
+        &self,
+        relay: &str,
+        account: &str,
+        now: u64,
+    ) -> bool {
         self.auth_work(relay, account, now).is_some()
     }
     fn auth_work(&self, relay: &str, account: &str, now: u64) -> Option<SignerWork> {

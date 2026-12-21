@@ -2,6 +2,13 @@
 //! blocked requests, signing generation, verification and ACK-gated retries.
 use super::*;
 use lava89_protocol::{is_pubkey, parse_nostr_event_value};
+use sha2::{Digest, Sha256};
+
+pub(super) const MAX_DECLINES: usize = 256;
+pub(super) struct Flight {
+    job: auth::AuthRequest,
+    canceled: bool,
+}
 
 impl LibraryNetwork {
     pub fn enable_auth(&mut self, key: &str, now: u64) -> Result<(), &'static str> {
@@ -32,6 +39,46 @@ impl LibraryNetwork {
         })
     }
 
+    // Never evict a refusal on setRelays. At capacity, leave new routes
+    // unauthenticated instead of prompting without room for their decision.
+    pub(super) fn apply_declines(&mut self, now: u64) {
+        let Some(key) = self
+            .auth_key
+            .as_deref()
+            .filter(|_| !self.declined.is_empty())
+        else {
+            return;
+        };
+        let mut denied = Vec::new();
+        for (url, relay) in &self.net.relays {
+            if relay.auth.pending() || !self.net.auth_needed(url, key, now) {
+                continue;
+            }
+            let digest: [u8; 32] = Sha256::digest(url).into();
+            if self.declined.contains(&digest) {
+                denied.push((url.clone(), auth::Failure::Declined));
+            } else if self.declined.len() >= MAX_DECLINES {
+                denied.push((url.clone(), auth::Failure::Unavailable));
+            }
+        }
+        for (url, cause) in denied {
+            self.net.settle_auth(&url, key, Err(cause), now);
+        }
+    }
+
+    pub(super) fn cancel_stale_signing(&mut self, now: u64) {
+        if let Some(flight) = &mut self.signing
+            && !flight.canceled
+            && !self.net.auth_current(&flight.job, now)
+        {
+            flight.canceled = true;
+            self.net.auth_cancel(&flight.job);
+            self.output
+                .push(json!({"t":"auth-cancel","relay":flight.job.relay,
+                "token":flight.job.token().to_string()}));
+        }
+    }
+
     pub(super) fn drive_auth(&mut self, now: u64) {
         let Some(key) = self.auth_key.as_deref() else {
             return;
@@ -43,11 +90,21 @@ impl LibraryNetwork {
         };
         self.update_waits();
         if let Some(job) = job {
-            self.signing = Some((job.relay.clone(), job.token()));
             self.output.push(json!({"t":"auth","relay":job.relay,
                 "token":job.token().to_string(),"event":job.event}));
+            self.signing = Some(Flight {
+                job,
+                canceled: false,
+            });
         }
-        // Authentication failure can finish a publication without a second OK.
+    }
+
+    // AUTH can reject the last route without a second OK. Capture its answer
+    // before Network::settle removes the completed publication on this tick.
+    pub(super) fn capture_auth_rejections(&mut self) {
+        if self.auth_key.is_none() {
+            return;
+        }
         for (id, post) in &mut self.posts {
             let Some(p) = self.net.publications.get(id) else {
                 continue;
@@ -95,25 +152,25 @@ impl LibraryNetwork {
         self.waiting = waiting;
     }
 
-    pub fn auth_reply(&mut self, relay: &str, token: u64, value: &Value, now: u64) {
-        if !self
+    // Only the distinct auth-declined command supplies None. An absent or
+    // invalid event in an ordinary reply is a signer failure.
+    pub fn auth_reply(&mut self, relay: &str, token: u64, value: Option<&Value>, now: u64) {
+        let Some(flight) = self
             .signing
-            .as_ref()
-            .is_some_and(|(url, id)| url == relay && *id == token)
-        {
+            .take_if(|f| f.job.relay == relay && f.job.token() == token)
+        else {
             return;
-        }
-        // A stale reply releases only its own physical slot. The socket's
-        // generation still controls whether the signature can be used.
-        self.signing = None;
-        if let Some(job) = self
-            .net
-            .relays
-            .get(relay)
-            .and_then(|r| r.auth.unsigned_job(token))
-        {
-            let event = parse_nostr_event_value(value, None).map_err(|_| "authentication-failed");
-            self.net.auth_signed(&job, event, now);
+        };
+        if !flight.canceled && self.net.auth_current(&flight.job, now) {
+            if let Some(value) = value {
+                let event =
+                    parse_nostr_event_value(value, None).map_err(|_| "authentication-failed");
+                self.net.auth_signed(&flight.job, event, now);
+            } else {
+                self.declined.insert(Sha256::digest(relay).into());
+                self.net
+                    .auth_finished(relay, Err(auth::Failure::Declined), now);
+            }
         }
         self.tick(now);
     }

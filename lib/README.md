@@ -10,16 +10,6 @@ Browser-only Nostr read and publish API using the Rust/Wasm relay scheduler,
 verified event store and protocol codecs from [lava89](https://github.com/lkjsxc/lava89).
 It has no account, key vault, UI, backend or default relay list.
 
-## Contents
-
-- Install
-- Read
-- Send
-- API
-- Browser support and bundlers
-- Limits
-- License
-
 ## Install
 
 ```sh
@@ -138,8 +128,17 @@ termination fallback. Await close before reopening a named namespace.
 
 Optional `auth: { pubkey, signEvent }` enables NIP-42 for eligible reads and
 same-author writes refused with `auth-required:`. The client calls
-`signEvent(event)` for one AUTH at a time. The signing deadline is 60 seconds.
-Query and publication deadlines still apply. A challenge alone never prompts.
+`signEvent(event, { signal })` for one AUTH at a time. One-argument signers
+still work. The signing deadline is 60 seconds. Query and publication
+deadlines still apply. A challenge alone never prompts.
+
+Resolve to `null` to decline a normalized relay for this client, including
+after reconnects and `setRelays`. After 256 distinct refusals the client
+stops prompting for new relays and reports `auth-required` for those reads.
+Throws, rejections and invalid signatures are retryable on a new challenge.
+The client aborts the signal when a job becomes obsolete or the client
+closes or fails. Late replies are ignored. If a signer ignores cancellation,
+further AUTH calls wait for it to settle.
 
 ### Detailed query causes
 
@@ -153,7 +152,7 @@ Optional `reason` is untrusted relay text for display only (up to 512 characters
 | `truncated` | `page-full` for a full relay page or `event-cap` for the local cap |
 | `disconnected` | `connection-lost` or `reconfigured` by `setRelays` |
 | `timeout` | `auth-pending` while awaiting a signature, otherwise `no-answer` |
-| `closed` | `auth-required`, `auth-failed` (signer), `auth-timeout`, `auth-rejected` (relay) or `refused` (other CLOSED) |
+| `closed` | `auth-required`, `auth-declined`, `auth-failed` (signer), `auth-timeout`, `auth-rejected` (relay) or `refused` (other CLOSED) |
 
 ## Browser support and bundlers
 

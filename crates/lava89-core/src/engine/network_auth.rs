@@ -37,9 +37,8 @@ pub(in crate::engine) struct Authentication {
     pub(super) writes: BTreeSet<String>, // <= 64 pending publication IDs.
 }
 impl Authentication {
-    pub(super) fn unsigned_job(&self, token: u64) -> Option<AuthRequest> {
-        let (job, signed) = self.pending.as_ref()?;
-        (signed.is_none() && job.token() == token).then(|| job.clone())
+    pub(super) fn pending(&self) -> bool {
+        self.pending.is_some()
     }
     pub(super) fn signing_reads(&self, key: &str) -> impl Iterator<Item = &String> {
         let waiting = match &self.pending {

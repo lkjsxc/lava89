@@ -1,0 +1,36 @@
+// Type-check against the installed tarball, including existing one-argument signers.
+import {
+  createClient, type ClientOptions, type NostrEvent, type QueryRelayResult, type Signer,
+} from 'lava89lib';
+
+declare const signer: Signer;
+const pubkey = await signer.getPublicKey();
+const auth = { pubkey, signEvent: signer.signEvent };
+const legacy = createClient({ relays: [], signer, auth });
+const rows: NostrEvent[] = await legacy.query({ kinds: [1] });
+await legacy.close();
+
+const consent: NonNullable<ClientOptions['auth']> = {
+  pubkey,
+  async signEvent(event, options) {
+    const signal: AbortSignal | undefined = options?.signal;
+    if (signal?.aborted) throw new Error('canceled');
+    return event.kind === 22242 ? null : signer.signEvent(event);
+  },
+};
+const client = createClient({ relays: [], signer, auth: consent });
+const result = await client.queryDetailed({ kinds: [1] });
+for (const relay of result.relays) {
+  if (relay.status === 'closed') {
+    const cause: 'auth-required' | 'auth-declined' | 'auth-failed' |
+      'auth-rejected' | 'auth-timeout' | 'refused' = relay.cause;
+  }
+}
+const decline: QueryRelayResult = { url: '', status: 'closed', cause: 'auth-declined' };
+// @ts-expect-error Declines cannot be reported as timeouts.
+const invalid: QueryRelayResult = { url: '', status: 'timeout', cause: 'auth-declined' };
+// @ts-expect-error Publication always requires a signed event.
+const publish: Signer['signEvent'] = consent.signEvent;
+// @ts-expect-error The publication signer has no second argument.
+await signer.signEvent(rows[0], { signal: new AbortController().signal });
+await client.close();
