@@ -36,4 +36,5 @@ node_modules/.bin/tsc --noEmit --strict --exactOptionalPropertyTypes --module no
 echo "ok lava89lib strict packed TypeScript consumer"
 node scripts/library-browser-check.mjs "$scratch/app"
 node scripts/library-asset-check.mjs "$scratch/app"
+node scripts/library-example-check.mjs "$scratch/app"
 echo 'ok lava89lib packed external Vite app'

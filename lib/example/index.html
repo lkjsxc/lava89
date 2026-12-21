@@ -1,7 +1,92 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lava89lib example</title>
-<label>Relay <input id="relay" placeholder="wss://your-relay.example"></label>
-<button id="read">Read</button>
-<pre id="results"></pre>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa; --fg: #1d1d1b; --muted: #5d5d58; --line: #d9d8d2; --card: #fff;
+    --accent: #2456c9; --ok: #1d6b3a; --part: #7a5a00; --warn: #8a4b00; --stop: #a3262a;
+    font: 16px/1.5 system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --fg: #ecebe6; --muted: #a5a49d; --line: #3a3a36; --card: #20201e;
+      --accent: #8fb0ff; --ok: #7fd39b; --part: #e3c060; --warn: #f0a25a; --stop: #ff8f8a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: grid; gap: 1.25rem; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  h2 + .muted { margin: -.25rem 0 .5rem; }
+  code, .mono { font-family: ui-monospace, monospace; font-size: .85rem; overflow-wrap: anywhere; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+  label { display: block; font-weight: 600; margin-bottom: .25rem; }
+  textarea { width: 100%; font: inherit; font-family: ui-monospace, monospace; font-size: .9rem;
+    padding: .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+  .check { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; margin: .75rem 0; }
+  .check input { margin-top: .3rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  button { font: inherit; padding: .45rem .9rem; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--fg); cursor: pointer; min-height: 2.5rem; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+  button.danger { color: var(--stop); border-color: currentColor; }
+  button:disabled { opacity: .55; cursor: default; }
+  #status:empty, #consent:empty { display: none; }
+  #consent { border: 2px solid var(--accent); }
+  #consent:focus { outline: none; }
+  #consent .relay { margin: .25rem 0 .5rem; }
+  #consent p + p, #consent p + .row, #consent .row + p { margin-top: .6rem; }
+  .answers, .ledger, .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .answers li { display: flex; flex-wrap: wrap; gap: 0 .5rem; font-size: .9rem; }
+  .ledger li { border-top: 1px solid var(--line); padding-top: .5rem; display: grid; gap: .15rem; }
+  .ledger li:first-child { border-top: 0; padding-top: 0; }
+  .head { display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; }
+  .tag { font-weight: 700; font-size: .85rem; }
+  .ok { color: var(--ok); } .partial { color: var(--part); } .warn { color: var(--warn); } .stop { color: var(--stop); }
+  .says { border-left: 3px solid var(--line); padding-left: .5rem; font-size: .9rem; overflow-wrap: anywhere; }
+  .notes li { border-top: 1px solid var(--line); padding-top: .5rem; white-space: pre-wrap; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  @media (max-width: 30rem) {
+    main { padding: 1rem .75rem 2rem; }
+    #consent .row button, #read-row button { flex: 1 1 100%; }
+  }
+</style>
+<main>
+  <header>
+    <h1>lava89lib example</h1>
+    <p class="muted">Reads recent notes, asks before signing in to a relay, and shows what each relay answered.</p>
+  </header>
+  <section>
+    <label for="relays">Relays, one per line</label>
+    <textarea id="relays" rows="3" spellcheck="false" placeholder="wss://your-relay.example"></textarea>
+    <label class="check"><input type="checkbox" id="auth">
+      <span>Answer relay sign-in requests (NIP-42) with my browser signer (NIP-07). You are asked each time.</span></label>
+    <div class="row" id="read-row">
+      <button class="primary" id="read">Read</button>
+      <button id="fresh">New client</button>
+    </div>
+    <p class="muted" id="status" role="status"></p>
+  </section>
+  <section id="consent" tabindex="-1" aria-live="assertive"></section>
+  <section id="answers-box" hidden>
+    <h2>Your answers</h2>
+    <p class="muted">Newest first, up to 8.</p>
+    <ul class="answers" id="answers"></ul>
+  </section>
+  <section id="ledger-box" hidden>
+    <h2 id="ledger-title">Relay ledger</h2>
+    <ul class="ledger" id="ledger"></ul>
+  </section>
+  <section id="notes-box" hidden>
+    <h2 id="notes-title">Notes</h2>
+    <ul class="notes" id="notes"></ul>
+  </section>
+</main>
 <script type="module" src="./main.js"></script>
+</html>
