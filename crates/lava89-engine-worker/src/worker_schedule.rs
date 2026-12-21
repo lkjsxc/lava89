@@ -1,19 +1,12 @@
 //! Coalesce inputs into short work turns and keep a bounded housekeeping deadline.
 use super::*;
-use crate::{browser::timer::Timer, measure};
+use crate::{browser::timer::Timer, measure, turn_pace};
 use std::rc::Weak;
 
-const VERIFY_DELAY_MS: u32 = 4;
-const WORK_DELAY_MS: u32 = 25;
-const QUIET_DELAY_MS: u32 = 500;
 const INPUT_GRACE_MS: f64 = 100.0;
 // A reader's command keeps the short cadence for this long. After it, relay traffic and
 // follow-up work share background turns, so an untouched page costs a few turns a second.
 const ENGAGED_MS: f64 = 5000.0;
-const BACKGROUND_DELAY_MS: u32 = 250;
-const BACKGROUND_MAX_MS: u32 = 1000;
-// A background turn waits at least this many times its own cost before the next one.
-const BACKGROUND_REST: f64 = 8.0;
 
 #[derive(Default)]
 pub(super) struct Schedule {
@@ -33,10 +26,6 @@ impl Schedule {
     #[cfg(feature = "harness")]
     pub(super) fn is_armed(&self) -> bool {
         self.timer.is_some()
-    }
-
-    fn background_delay(&self) -> u32 {
-        ((self.last_cost * BACKGROUND_REST) as u32).clamp(BACKGROUND_DELAY_MS, BACKGROUND_MAX_MS)
     }
 
     pub(super) fn arm(&mut self, delay: u32) {
@@ -71,7 +60,7 @@ impl Host {
     pub(super) fn wake(&mut self) {
         if !self.stopped {
             self.schedule.active_until = measure::now() + INPUT_GRACE_MS;
-            self.schedule.arm(WORK_DELAY_MS);
+            self.schedule.arm(turn_pace::PROMPT);
         }
     }
 
@@ -82,12 +71,13 @@ impl Host {
         if self.stopped {
             return;
         }
-        if measure::now() < self.schedule.engaged_until {
-            self.wake();
-        } else {
-            let delay = self.schedule.background_delay();
-            self.schedule.arm(delay);
+        let now = measure::now();
+        let engaged = now < self.schedule.engaged_until;
+        if engaged {
+            self.schedule.active_until = now + INPUT_GRACE_MS;
         }
+        let delay = turn_pace::follow_up(engaged, self.schedule.last_cost);
+        self.schedule.arm(delay);
     }
 }
 
@@ -113,16 +103,13 @@ fn turn(host: &Rc<RefCell<Host>>) {
         h.schedule.last_cost = now - begin;
         h.schedule.finished_wall_ms = Some(js_sys::Date::now() as u64);
         let engaged = now < h.schedule.engaged_until;
-        let delay = if h.engine.verification_ready() {
-            VERIFY_DELAY_MS
-        } else if (engaged && busy) || now < h.schedule.active_until {
-            WORK_DELAY_MS
-        } else if busy {
-            h.schedule.background_delay()
-        } else {
-            // The core also ages requests, expirations and retry deadlines without input.
-            QUIET_DELAY_MS
-        };
+        let delay = turn_pace::next(
+            h.engine.verification_ready(),
+            engaged,
+            now < h.schedule.active_until,
+            busy,
+            h.schedule.last_cost,
+        );
         let delay = action_windows::deadline(&h.action_windows)
             .into_iter()
             .chain(h.engine.network.next_wake_deadline())

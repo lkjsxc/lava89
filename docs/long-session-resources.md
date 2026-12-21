@@ -112,8 +112,11 @@ A signed-in page that nobody touches still reads live relays. Measured on the
 owner's follow load, the Worker used most of a core for four reasons, each
 bounded here.
 
-- Turn pace. A reader's command (not a heartbeat or a statistics poll) engages
-  the short 25 ms pace for five seconds. Outside that window relay EVENT and
+- Turn pace. A reader's command arms a 25 ms turn. For five seconds, the
+  Worker batches relay replies and pending work for twice the last turn's
+  cost, bounded to 25-100 ms. This limits repeated planning and output
+  during scroll recovery. New commands can still advance a pending timer.
+  Outside that window relay EVENT and
   EOSE frames, cache commits and relay-information replies join a background
   turn: 250 ms after the first, at least eight times the previous turn's cost,
   at most 1 s. Verification of what a turn admits keeps its 4 ms slices, and a
@@ -123,9 +126,12 @@ bounded here.
   share one plan. A command plans at once; a post's delivery change always
   plans at once.
 - Slot rotation. On a relay whose subscription slots are full, an answered
-  count, deletion or single-record watch that was displaced may take a free
-  slot at once but waits 60 s before it displaces another request again. Its
-  `since` cursor covers the wait. Feeds and channels keep the 1 s rest.
+  count (including a prefetched profile total), missing-account lookup,
+  deletion or single-record watch can use a free slot after the usual
+  1 s rest, but waits 60 s before displacing another request again.
+  Live feeds and channels keep the 1 s rest. The scheduler owner should
+  test notifications alongside profile and account reads on a full relay.
+  A single quiet feed misses repeated swaps between answered watches.
 - Outbox readers. A selected outbox reader stays admitted while selected, so a
   plan does not drop and re-admit it and fetch its relay information again.
   View hints are compared in the normalized, bounded form configuration admits.
