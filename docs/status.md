@@ -10,7 +10,7 @@ Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer repla
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 NIP-19 tokens and URIs share lookup. [Kind-0 profile quotes](engine-proposals/2026-12-05-profile-address-quotes.md) open Profile.
 The [train](engine-shipping.md) shares three verification slots and publishes exclusively. The one-second cold-name target and public-host CORS remain open.
-The [browser library](../lib/README.md) shares the Rust scheduler and verified store. Its Worker checks configured relays after browser suspension.
+The [browser library](../lib/README.md) reports per-relay query causes, serializes AUTH signing and checks relays after browser suspension.
 The [Bergamot Worker](interface-translate.md) translates Japanese and English on this device after consent. Models come from `/translation-assets`.
 ## Napplet tabs (2026-12-01)
 Protocol 24 runs [napplet artifacts](interface-napplets.md) in sandboxed tabs; shared links pass relay hints. Protocol 27 adds [picks](napplet-picks.md).

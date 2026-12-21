@@ -30,6 +30,7 @@ pub(in crate::engine) struct Request {
     pub first_event_at: Option<u64>,
     pub last_rx: u64,
     pub complete: bool,
+    pub(super) auth_failure: Option<Box<auth::Failure>>,
     pub live: bool,
     pub union_safe: bool, // Only public, independently revocable view wants may share live envelopes.
     pub list_watch: bool, // Visible TheirHome watch, even when shared with account discovery.

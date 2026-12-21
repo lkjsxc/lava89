@@ -8,6 +8,7 @@ mod finish;
 mod policy;
 #[path = "network_auth_recover.rs"]
 mod recover;
+pub(super) use finish::Failure;
 pub(super) use policy::request_needs;
 /// One host signing job; no private key or persisted authentication state.
 #[derive(Clone)]
@@ -39,6 +40,13 @@ impl Authentication {
     pub(super) fn unsigned_job(&self, token: u64) -> Option<AuthRequest> {
         let (job, signed) = self.pending.as_ref()?;
         (signed.is_none() && job.token() == token).then(|| job.clone())
+    }
+    pub(super) fn signing_reads(&self, key: &str) -> impl Iterator<Item = &String> {
+        let waiting = match &self.pending {
+            Some((job, signed)) => signed.is_none() && job.event.pubkey == key,
+            None => self.challenge.is_some() && !self.tried.contains(key),
+        };
+        self.blocked.iter().filter(move |_| waiting)
     }
     pub(super) fn disconnect(&mut self) {
         let refreshed = std::mem::take(&mut self.refreshed);
@@ -184,7 +192,12 @@ impl Network {
                 && crate::actions::validate_signed_event(&expected.event, e).is_ok()
         });
         let Some(event) = event else {
-            self.auth_finished(&job.relay, false, "authentication-failed", now);
+            let failure = if now >= expected.deadline {
+                Failure::Timeout
+            } else {
+                Failure::Failed
+            };
+            self.auth_finished(&job.relay, Err(failure), now);
             return;
         };
         if let Some((_, id)) = self
@@ -218,9 +231,14 @@ impl Network {
         if !self.auth_needed(relay, &job.event.pubkey, now) {
             self.auth_cancel(&job);
         } else if now >= job.deadline {
-            self.auth_finished(relay, false, "authentication-timeout", now);
+            self.auth_finished(relay, Err(Failure::Timeout), now);
         } else {
-            self.auth_finished(relay, accepted, message, now);
+            let result = if accepted {
+                Ok(())
+            } else {
+                Err(Failure::Rejected(message.chars().take(512).collect()))
+            };
+            self.auth_finished(relay, result, now);
         }
         true
     }

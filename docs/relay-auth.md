@@ -59,6 +59,16 @@ A cancellation caused by changed eligibility permits a fresh job when that
 account becomes eligible again. No authentication state survives reconnection.
 A signature cannot retroactively revoke identity already disclosed to a relay.
 
+## Browser library
+
+The engine maintainer owns the library signer limit. Each client has one
+explicit identity and one outstanding AUTH signing call across all relays.
+Removing demand, rotating the challenge or reaching a deadline invalidates
+the job, but the caller's promise may still be open. Keep its slot until
+that call settles. A signer that never settles prevents later signing on
+that client. Relay ACKs can overlap once the signatures are returned.
+Detailed reads report a signature wait separately from an unanswered ACK.
+
 ## Verification and remaining scope
 
 Native regressions:

@@ -25,6 +25,10 @@ struct Post {
 pub struct LibraryNetwork {
     net: Network,
     auth_key: Option<String>,
+    // One physical signEvent call, even if its socket or demand disappears.
+    signing: Option<(String, u64)>,
+    // Only active detailed subscriptions and their original relays (32 * 24).
+    waiting: BTreeSet<(String, String)>,
     store: Store,
     verifier: EventVerifier,
     subs: BTreeMap<String, Subscription>,
@@ -36,6 +40,8 @@ impl Default for LibraryNetwork {
         Self {
             net: Network::default(),
             auth_key: None,
+            signing: None,
+            waiting: BTreeSet::new(),
             store: Store::new(2048),
             verifier: EventVerifier::default(),
             subs: BTreeMap::new(),
@@ -143,6 +149,7 @@ impl LibraryNetwork {
                         members: BTreeSet::from([sub.to_owned()]),
                         role: "primary",
                         read_slot: false,
+                        auth_failure: None,
                         verification_retry: false,
                         sent: false,
                         eose: false,

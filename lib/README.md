@@ -106,9 +106,10 @@ The library never creates, requests or persists a secret key.
 
 | Method | Result |
 | --- | --- |
-| `createClient({ relays, storage?, signer?, onStorageError? })` | Client, with a `ready` promise |
+| `createClient({ relays, storage?, signer?, auth?, onStorageError? })` | Client, with a `ready` promise |
 | `subscribe(filters, { onEvent, onEose?, onError? })` | Subscription, with a `ready` promise and idempotent `close()` |
 | `query(filters, { timeout? })` | Promise of unique verified events until all requested historical reads reach EOSE or the deadline |
+| `queryDetailed(filters, { timeout?, maxEvents? })` | Promise of `{ events, relays: [{ url, status, cause?, reason? }] }` |
 | `publish(event)` | Promise of `{ id, relays: [{ url, ok, message }] }` |
 | `setRelays(relays)` | Promise, reconfigures current subscriptions |
 | `close()` | Promise, releases all owned resources; idempotent |
@@ -126,13 +127,33 @@ Publication returns one result per normalized configured relay. `ok: true`
 requires its actual OK response; a negative OK carries its relay message.
 Missing responses return `ok: false, message: 'timeout'` within 30 seconds
 of entering the engine. A disconnected or unwilling relay is not success.
-No implicit recipient discovery or fallback relays are used. NIP-42 relay
-authentication is not part of this API. The signer may need user approval.
+No implicit recipient discovery or fallback relays are used. The signer may need user approval.
 Publication work uses the shared bounded relay scheduler for the lifetime of
 the pending request. The lava89 app's durable account outbox is separate.
 Closing a client rejects its pending operations and stops its Worker;
 a final bounded storage checkpoint is attempted, with a 3-second
 termination fallback. Await close before reopening a named namespace.
+
+### Relay authentication
+
+Optional `auth: { pubkey, signEvent }` enables NIP-42 for eligible reads and
+same-author writes refused with `auth-required:`. The client calls
+`signEvent(event)` for one AUTH at a time. The signing deadline is 60 seconds.
+Query and publication deadlines still apply. A challenge alone never prompts.
+
+### Detailed query causes
+
+Each normalized relay gets one result. The cap counts unique verified events
+including cache hits (`maxEvents` defaults to 4096, range 1-4096).
+Optional `reason` is untrusted relay text for display only (up to 512 characters).
+
+| `status` | `cause` |
+| --- | --- |
+| `eose` | omitted |
+| `truncated` | `page-full` for a full relay page or `event-cap` for the local cap |
+| `disconnected` | `connection-lost` or `reconfigured` by `setRelays` |
+| `timeout` | `auth-pending` while awaiting a signature, otherwise `no-answer` |
+| `closed` | `auth-required`, `auth-failed` (signer), `auth-timeout`, `auth-rejected` (relay) or `refused` (other CLOSED) |
 
 ## Browser support and bundlers
 
