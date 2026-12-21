@@ -109,6 +109,21 @@ impl Network {
                 continue;
             }
             if *count == max {
+                // Notification heads include kind 42 and can trade a full slot
+                // every second. Rest a recent background replay only while
+                // another saved watch holds a slot. A lone watch can still
+                // reclaim its slot from account discovery as usual.
+                if r.page_eose
+                    && !r.verification_retry
+                    && now.saturating_sub(r.sent_at) < EVICTION_REST_MS
+                    && notification_watch(r)
+                    && self
+                        .requests
+                        .values()
+                        .any(|q| q.sent && q.relay == r.relay && notification_watch(q))
+                {
+                    continue;
+                }
                 // A rotated-out list watch rests up to ROTATION_REST_MS, longer than an edit waits on its read.
                 if r.page_eose && now < r.rotate_at && !edit_read(r) {
                     continue;
