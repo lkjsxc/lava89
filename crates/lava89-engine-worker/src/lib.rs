@@ -10,6 +10,8 @@ pub use worker::{start, start_port_host, start_shared};
 mod measure;
 
 #[cfg(any(all(target_arch = "wasm32", not(feature = "library-only")), test))]
+mod turn_pace;
+#[cfg(any(all(target_arch = "wasm32", not(feature = "library-only")), test))]
 mod work_counters;
 
 #[cfg(test)]

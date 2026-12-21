@@ -39,7 +39,7 @@ the existing transport contract does not need to change with the crate name.
    account notification candidates and at most sixteen answers on focused or visible
    read wires; the rest keep queue order. It updates the bounded store, replans and emits row patches. Cached profiles are part of the first rows.
    A reader's command advances the next Worker turn to 25 ms and keeps relay
-   follow-up at that pace for five seconds. Runnable verification yields for
+   follow-up at 25-100 ms for five seconds. Runnable verification yields for
    4 ms between slices. With no command, relay frames and follow-up work share
    background turns 250 ms to 1 s apart and plans are 2 s apart
    ([idle reader](long-session-resources.md)). A settled host checks relay,
