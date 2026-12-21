@@ -47,7 +47,7 @@ fn check_against_original(lib: &mut LibraryNetwork) {
 
 #[test]
 fn current_page_membership_matches_per_owner_predicate() {
-    for count in [0, 1, 8, MAX_SUBS] {
+    for count in [0, 1, 8, 40] {
         let mut lib = network();
         for i in (0..count).rev() {
             subscribe(&mut lib, &format!("s{i}"), NOW);

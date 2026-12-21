@@ -24,7 +24,22 @@ export interface Signer {
   signEvent(event: UnsignedEvent): Promise<NostrEvent>;
 }
 export type Storage = 'memory' | { namespace: string };
+/** Per-client budgets. All fields are optional positive integers except verificationBytes, which may be zero. */
+export interface ClientBudgets {
+  verificationBytes?: number;
+  cacheBytes?: number;
+  snapshotBytes?: number;
+  maxRestoreEvents?: number;
+  subscriptionBytes?: number;
+  dedupBytes?: number;
+  declineBytes?: number;
+  publicationBytes?: number;
+  queryBytes?: number;
+  maxRelays?: number;
+  maxPending?: number;
+}
 export interface ClientOptions {
+  budgets?: ClientBudgets;
   relays: readonly string[];
   storage?: Storage;
   signer?: Signer;
@@ -48,11 +63,10 @@ export interface Subscription {
 export interface QueryOptions {
   /** Maximum total time, in milliseconds, including startup. Default 10000. */
   timeout?: number;
-}
-export interface DetailedQueryOptions extends QueryOptions {
-  /** Stop after this many unique verified events, including cached events (1..4096). */
+  /** Stop after this many unique verified events, including cached events. */
   maxEvents?: number;
 }
+export type DetailedQueryOptions = QueryOptions;
 export type QueryRelayResult = {
   url: string;
   /** Untrusted relay text for display only. */

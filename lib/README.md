@@ -96,9 +96,9 @@ The library never creates, requests or persists a secret key.
 
 | Method | Result |
 | --- | --- |
-| `createClient({ relays, storage?, signer?, auth?, onStorageError? })` | Client, with a `ready` promise |
+| `createClient({ relays, storage?, signer?, auth?, budgets?, onStorageError? })` | Client, with a `ready` promise |
 | `subscribe(filters, { onEvent, onEose?, onError? })` | Subscription, with a `ready` promise and idempotent `close()` |
-| `query(filters, { timeout? })` | Promise of unique verified events until all requested historical reads reach EOSE or the deadline |
+| `query(filters, { timeout?, maxEvents? })` | Promise of unique verified events until all requested historical reads reach EOSE or the deadline |
 | `queryDetailed(filters, { timeout?, maxEvents? })` | Promise of `{ events, relays: [{ url, status, cause?, reason? }] }` |
 | `publish(event)` | Promise of `{ id, relays: [{ url, ok, message }] }` |
 | `setRelays(relays)` | Promise, reconfigures current subscriptions |
@@ -133,7 +133,7 @@ still work. The signing deadline is 60 seconds. Query and publication
 deadlines still apply. A challenge alone never prompts.
 
 Resolve to `null` to decline a normalized relay for this client, including
-after reconnects and `setRelays`. After 256 distinct refusals the client
+after reconnects and `setRelays`. When refusal storage fills (256 by default), the client
 stops prompting for new relays and reports `auth-required` for those reads.
 Throws, rejections and invalid signatures are retryable on a new challenge.
 The client aborts the signal when a job becomes obsolete or the client
@@ -142,8 +142,8 @@ further AUTH calls wait for it to settle.
 
 ### Detailed query causes
 
-Each normalized relay gets one result. The cap counts unique verified events
-including cache hits (`maxEvents` defaults to 4096, range 1-4096).
+Each normalized relay gets one result. Both query forms count unique verified events
+including cache hits. Set `maxEvents` to a positive safe integer for an additional limit.
 Optional `reason` is untrusted relay text for display only (up to 512 characters).
 
 | `status` | `cause` |
@@ -180,16 +180,33 @@ root and open its example/index.html.
 
 ## Limits
 
-Up to 24 normalized relays, 32 subscriptions, eight filters per subscription,
-32 pending operations and 32 KiB of filters per subscription. IDs and authors
-must be full lowercase hex values. Relay requests respect negotiated/engine
-limits (default historical cap 200 per filter). Relays with scarce slots
-may delay some reads. A query collects at most 4096 distinct events.
-Subscription deduplication is bounded to 4096 IDs; very long sessions can
-receive an old ID again. Memory cache uses the engine's bounded store;
-persistence retains up to 512 recent events or 4 MiB. Cache results are
-not guaranteed complete; expired, replaced or evicted events may be absent.
-Raw frames are capped at 1 MiB.
+Pass optional integer fields in `createClient({ relays, budgets: { verificationBytes: 0 } })`.
+Zero disables point caching. Every signature still receives the same checks.
+All budgets apply to one client. A byte reservation estimates retained work,
+excluding transient buffers and browser or allocator overhead.
+
+| Field | Default | Range | Resource |
+| --- | --- | --- | --- |
+| `verificationBytes` | 512 KiB | 0-8 MiB | Public author and generator tables and identifiers |
+| `cacheBytes` | 64 MiB | 1-64 MiB | Store managed memory, including indexes |
+| `snapshotBytes` | 4 MiB | 2 bytes-16 MiB | Serialized recent events |
+| `maxRestoreEvents` | 512 | 1-4096 | Synchronous verification work at startup, also limits snapshot rows |
+| `subscriptionBytes` | 64 MiB | 1 byte-128 MiB | All filters, relay routes, page state and deduplication windows |
+| `dedupBytes` | 1 MiB | 1 KiB-4 MiB | Per subscription, 192 bytes charged per recent ID |
+| `declineBytes` | 8 KiB | 32 bytes-1 MiB | AUTH refusal digests, 32 bytes each |
+| `publicationBytes` | 32 MiB | 1 byte-64 MiB | Pending serialized events plus 8 KiB per destination |
+| `queryBytes` | 32 MiB | 1 byte-64 MiB | Collected event strings and structure across active queries |
+| `maxRelays` | 24 | 1-64 | Distinct normalized routes |
+| `maxPending` | 64 | 1-64 | Outstanding publish and relay changes |
+
+Wider filters and more destinations consume more capacity. A rejected
+`setRelays` leaves live routes intact. A query hitting either local limit
+returns what fits. Detailed queries report `event-cap` for unfinished routes.
+A long subscription can receive an old ID again after its window rolls over.
+Cache results may be incomplete. Lowering the snapshot budget can skip an
+oversized previous snapshot. Raw frames are limited to 1 MiB, normalized
+relay URLs to 4 KiB and filters to 32 KiB per subscription. IDs and authors
+must be full lowercase hex. Relay pages default to 200 events per filter.
 
 ## License
 

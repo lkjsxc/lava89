@@ -6,9 +6,11 @@ use k256::{
 };
 use sha2::{Digest, Sha256};
 
-pub(super) struct PublicComb(Vec<AffinePoint>);
+pub(super) struct PublicComb(Box<[AffinePoint]>);
 
 impl PublicComb {
+    pub(super) const BYTES: usize = 256 * size_of::<AffinePoint>();
+
     pub(super) fn generator() -> Self {
         Self::new(ProjectivePoint::GENERATOR)
     }
@@ -33,7 +35,7 @@ impl PublicComb {
                 }
             }
         }
-        Self(ProjectivePoint::batch_normalize(points.as_slice()))
+        Self(ProjectivePoint::batch_normalize(points.as_slice()).into_boxed_slice())
     }
     fn term(&self, bytes: &[u8], row: usize) -> &AffinePoint {
         let mut index = 0;

@@ -42,7 +42,7 @@ self.onmessage = async ({ data }) => {
     if (data.t === 'init' && !handle && !stopped) {
       if (data.storage) await lockStorage(data.storage);
       await init({ module_or_path: data.module ?? new URL('./lava89_engine_bg.wasm', import.meta.url) });
-      handle = await start_library(data.storage, emit);
+      handle = await start_library(data.storage, emit, data.budgets ?? {});
       if (data.auth !== undefined) handle.post({ t: 'auth-init', req: 'init', pubkey: data.auth });
       handle.post({ t: 'relays', req: 'init', relays: data.relays });
       timer = setInterval(() => {

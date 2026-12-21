@@ -4,6 +4,13 @@
 
 Record changes to the standalone lava89lib package.
 
+## Unreleased
+
+- Allow per-client resource budgets for public verification tables, reads,
+  deduplication, cache storage, publication and relay capacity.
+- Both query methods accept `maxEvents`. The shared collection budget replaces
+  the fixed 4096-event cutoff. Old IDs age out of live deduplication one at a time.
+
 ## Contents
 
 - 0.2.1

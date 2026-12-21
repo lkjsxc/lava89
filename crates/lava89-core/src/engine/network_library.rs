@@ -3,33 +3,34 @@ use super::*;
 use crate::store::Store;
 use lava89_protocol::{EventVerifier, matches_filter, parse_filter_value};
 
-const MAX_SUBS: usize = 32;
-const MAX_FILTERS: usize = 8;
-const MAX_SEEN: usize = 4096;
-const MAX_POSTS: usize = 32;
-const CACHE_ROWS: usize = 512;
+#[path = "network_library_budget.rs"]
+mod budget;
+pub use budget::LibraryBudgets;
+use budget::{FILTER_BYTES, Seen};
 const IDLE_LEASE_MS: u64 = 1000;
-const CACHE_BYTES: usize = 4 * 1024 * 1024;
 
 struct Subscription {
     filters: Vec<NostrFilter>,
-    seen: BTreeSet<String>,
+    filter_bytes: usize,
+    seen: Seen,
     eose: bool,
     detailed: bool,
 }
 struct Post {
+    charge: usize,
     req: String,
     deadline: u64,
     answers: BTreeMap<String, Option<(bool, String)>>,
 }
 pub struct LibraryNetwork {
+    budgets: LibraryBudgets,
     net: Network,
     auth_key: Option<String>,
     // One physical signEvent call, even if its socket or demand disappears.
     signing: Option<signing::Flight>,
-    // Client-only, at most MAX_DECLINES fixed-size normalized URL digests.
+    // Client-only, reserve a fixed-size URL digest for each refusal.
     declined: BTreeSet<[u8; 32]>,
-    // Only active detailed subscriptions and their original relays (32 * 24).
+    // Only active detailed subscriptions and their budgeted original routes.
     waiting: BTreeSet<(String, String)>,
     store: Store,
     verifier: EventVerifier,
@@ -39,24 +40,49 @@ pub struct LibraryNetwork {
 }
 impl Default for LibraryNetwork {
     fn default() -> Self {
+        Self::new(LibraryBudgets::default())
+    }
+}
+impl LibraryNetwork {
+    pub fn with_budgets(budgets: LibraryBudgets) -> Result<Self, &'static str> {
+        budgets.validate()?;
+        Ok(Self::new(budgets))
+    }
+    fn new(budgets: LibraryBudgets) -> Self {
         Self {
+            budgets,
             net: Network::default(),
             auth_key: None,
             signing: None,
             declined: BTreeSet::new(),
             waiting: BTreeSet::new(),
-            store: Store::new(2048),
-            verifier: EventVerifier::default(),
+            store: Store::new(
+                budgets.cache_bytes / size_of::<crate::store::compact::CompactEvent>(),
+            )
+            .with_byte_cap(budgets.cache_bytes),
+            verifier: EventVerifier::with_byte_budget(budgets.verification_bytes),
             subs: BTreeMap::new(),
             posts: BTreeMap::new(),
             output: vec![],
         }
     }
-}
-impl LibraryNetwork {
     pub fn configure(&mut self, urls: Vec<String>, now: u64) -> Result<(), &'static str> {
-        if urls.len() > 24 || urls.iter().any(|u| normalize_relay_url(u).is_none()) {
-            return Err("invalid-relays");
+        let mut seen = BTreeSet::new();
+        let mut routes = Vec::new();
+        for raw in urls {
+            let url = normalize_relay_url(&raw)
+                .filter(|u| u.len() <= 4096)
+                .ok_or("invalid-relays")?;
+            if seen.insert(url.clone()) {
+                if routes.len() >= self.budgets.max_relays {
+                    return Err("invalid-relays");
+                }
+                routes.push(url);
+            }
+        }
+        // Check the replacement before ending any queries or closing live wires.
+        if !self.fits(routes.len(), None) {
+            return Err("subscription-limit");
         }
         self.end_queries();
         // Close owned envelopes before removing transports.
@@ -64,7 +90,7 @@ impl LibraryNetwork {
         for sub in &subs {
             self.remove_requests(sub, None);
         }
-        self.net.configure(urls, now);
+        self.net.configure_library(routes, now);
         self.net.library_idle_until = now.saturating_add(IDLE_LEASE_MS);
         for relay in self.net.relays.values_mut() {
             if relay.max_filters == 0 {
@@ -83,11 +109,20 @@ impl LibraryNetwork {
         filters: Vec<Value>,
         now: u64,
     ) -> Result<(), &'static str> {
-        if self.subs.len() >= MAX_SUBS
-            || self.subs.contains_key(&sub)
+        let filter_bytes = filters
+            .iter()
+            .try_fold(0usize, |used, f| {
+                used.checked_add(f.to_string().len())
+                    .filter(|n| *n <= FILTER_BYTES)
+            })
+            .ok_or("subscription-limit")?;
+        if self.subs.contains_key(&sub)
             || sub.len() > 64
-            || !(1..=MAX_FILTERS).contains(&filters.len())
-            || filters.iter().map(|f| f.to_string().len()).sum::<usize>() > 32768
+            || filters.is_empty()
+            || !self.fits(
+                self.net.relay_order.len(),
+                Some((filters.len(), filter_bytes)),
+            )
         {
             return Err("subscription-limit");
         }
@@ -96,23 +131,23 @@ impl LibraryNetwork {
             .map(parse_filter_value)
             .collect::<Option<_>>()
             .ok_or("invalid-filter")?;
-        let mut seen = BTreeSet::new();
+        let mut seen = Seen::default();
         // Search is relay-defined; do not fabricate a cached search answer.
         // Positions are stable across filters. A duplicate still consumes a limit slot.
-        let mut emitted = [false; CACHE_ROWS];
+        let mut emitted = vec![false; self.store.len()];
         for f in &filters {
             if f.search.is_some() || f.limit == Some(0) {
                 continue;
             }
             for (index, row) in self
                 .store
-                .newest_matching(CACHE_ROWS, f)
+                .newest_matching(emitted.len(), f)
                 .take(f.limit.unwrap_or(200).min(200) as usize)
             {
                 if !emitted[index] {
                     emitted[index] = true;
                     let event = row.to_nostr();
-                    seen.insert(event.id.clone());
+                    seen.insert(*row.id(), self.budgets.dedup_bytes);
                     self.output
                         .push(json!({"t":"event","sub":sub,"event":event}));
                 }
@@ -122,6 +157,7 @@ impl LibraryNetwork {
             sub.clone(),
             Subscription {
                 filters,
+                filter_bytes,
                 seen,
                 eose: false,
                 detailed: false,
@@ -131,61 +167,6 @@ impl LibraryNetwork {
         self.tick(now);
         Ok(())
     }
-    fn add_requests(&mut self, sub: &str, now: u64) {
-        let filters = self.subs[sub].filters.clone();
-        for relay in self.net.relay_order.clone() {
-            for filter in &filters {
-                self.net.next += 1;
-                let id = format!("l{}", self.net.next);
-                self.net.requests.insert(
-                    id.clone(),
-                    Request {
-                        relay: relay.clone(),
-                        wire_id: id,
-                        purpose: "library",
-                        priority: 1,
-                        weight: 1,
-                        filter: filter.clone(),
-                        page_filter: filter.clone(),
-                        shard: None,
-                        cached_until: None,
-                        members: BTreeSet::from([sub.to_owned()]),
-                        role: "primary",
-                        read_slot: false,
-                        auth_failure: None,
-                        verification_retry: false,
-                        sent: false,
-                        eose: false,
-                        page_eose: false,
-                        page_answered_at: None,
-                        deadline: u64::MAX,
-                        initial_deadline: u64::MAX,
-                        last_event: None,
-                        sent_at: 0,
-                        first_attempt: false,
-                        fair_until: 0,
-                        created_at: now,
-                        first_event_at: None,
-                        last_rx: now,
-                        complete: false,
-                        live: true,
-                        union_safe: false,
-                        list_watch: false,
-                        asked: false,
-                        ready_at: now,
-                        received: PageFrontier::default(),
-                        page_limit: 200,
-                        time_pages: None,
-                        oldest: None,
-                        retry_delay: 1000,
-                        rotate_at: 0,
-                        live_answered_at: None,
-                        wire_rows: false,
-                    },
-                );
-            }
-        }
-    }
     pub fn unsubscribe(&mut self, sub: &str, now: u64) {
         if self.subs.remove(sub).is_some() {
             self.net.library_idle_until = now.saturating_add(IDLE_LEASE_MS);
@@ -194,11 +175,11 @@ impl LibraryNetwork {
         self.tick(now);
     }
     pub fn restore(&mut self, raw: &str) {
-        if raw.len() > CACHE_BYTES {
+        if raw.len() > self.budgets.snapshot_bytes {
             return;
         }
         if let Ok(events) = serde_json::from_str::<Vec<NostrEvent>>(raw) {
-            for e in events.into_iter().take(CACHE_ROWS) {
+            for e in events.into_iter().take(self.budgets.max_restore_events) {
                 if self.verifier.verify_ref(&e).is_ok() {
                     self.store.insert(e, None);
                 }
@@ -207,11 +188,11 @@ impl LibraryNetwork {
     }
     pub fn snapshot(&self) -> String {
         let mut bytes = vec![b'['];
-        for row in self.store.newest_compact(CACHE_ROWS) {
+        for row in self.store.newest_compact(self.budgets.max_restore_events) {
             let start = bytes.len();
             // Reserve the closing bracket and the first separator charged by the cache.
             // Payload bytes are a lower bound before JSON escaping and field names.
-            if start + row.wire_bytes + 2 > CACHE_BYTES {
+            if start + row.wire_bytes + 2 > self.budgets.snapshot_bytes {
                 break;
             }
             if start > 1 {
@@ -221,7 +202,7 @@ impl LibraryNetwork {
                 bytes.truncate(start);
                 continue;
             }
-            if bytes.len() + 2 > CACHE_BYTES {
+            if bytes.len() + 2 > self.budgets.snapshot_bytes {
                 bytes.truncate(start);
                 break;
             }
@@ -240,6 +221,8 @@ mod cache_tests;
 mod io;
 #[path = "network_library_query.rs"]
 mod query;
+#[path = "network_library_requests.rs"]
+mod requests;
 #[path = "network_library_auth.rs"]
 mod signing;
 #[cfg(test)]
