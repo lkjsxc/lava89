@@ -1,6 +1,6 @@
 #![allow(clippy::expect_used)]
 mod engine_review_support;
-use engine_review_support::{RELAY, accept, frames, output};
+use engine_review_support::{RELAY, accept, frames, frames_reconnecting, output};
 use lava89_core::engine::{Engine, wire};
 use lava89_protocol::{EventTemplate, UnsignedNostrEvent, finalize_event, generate_secret_key};
 use serde_json::json;
@@ -24,11 +24,8 @@ fn finite_read_is_shared_verified_cancelled_and_cached_per_account() {
     let account = event.pubkey.clone();
     let first = engine.ask_emoji_history(1, "one".into(), &account, 100_001);
     assert!(first.picks.is_empty() && first.pending);
-    assert!(
-        engine
-            .ask_emoji_history(2, "two".into(), &account, 100_002)
-            .pending
-    );
+    let second = engine.ask_emoji_history(2, "two".into(), &account, 100_002);
+    assert!(second.pending);
     engine.network.connected(RELAY, 100_003);
     engine.tick(100_010);
     let request = frames(&mut engine)
@@ -54,6 +51,21 @@ fn finite_read_is_shared_verified_cancelled_and_cached_per_account() {
     assert!(engine.drain_emoji_history().is_empty());
     engine.close_emoji_history(1, Some("one"), 100_021);
     engine.tick(100_022);
+    // The page added a reaction, so the read asks for older ones from its oldest second; an empty page ends it.
+    let early = engine.drain_emoji_history();
+    assert!(early.len() == 1 && early[0].pending && early[0].picks[0].emoji == "🐈");
+    let older = (100_030..102_030)
+        .step_by(100)
+        .find_map(|now| {
+            engine.tick(now);
+            let sent = frames_reconnecting(&mut engine, now);
+            sent.into_iter().find(|frame| frame[0] == "REQ")
+        })
+        .expect("older page");
+    assert_eq!(older[2]["until"], 50);
+    let eose = json!(["EOSE", older[1]]).to_string();
+    engine.network.message(RELAY, &eose, 102_100);
+    engine.tick(102_101);
     let answers = engine.drain_emoji_history();
     assert_eq!(answers.len(), 1);
     assert_eq!(answers[0].client, 2);
@@ -66,26 +78,19 @@ fn finite_read_is_shared_verified_cancelled_and_cached_per_account() {
     assert!(value.get("client").is_none());
     assert!(!value["pending"].as_bool().expect("settled"));
     assert!(frames(&mut engine).iter().any(|frame| frame[0] == "CLOSE"));
-    let cached = engine.ask_emoji_history(3, "cached".into(), &account, 100_023);
+    let cached = engine.ask_emoji_history(3, "cached".into(), &account, 102_102);
     assert!(!cached.pending && cached.picks.len() == 1);
     assert!(frames(&mut engine).is_empty());
-    assert!(
-        engine
-            .ask_emoji_history(3, "expired".into(), &account, 700_023)
-            .pending
-    );
+    let expired = engine.ask_emoji_history(3, "expired".into(), &account, 703_023);
+    assert!(expired.pending);
     frames(&mut engine);
-    engine.close_emoji_history(3, None, 700_024);
-    engine.network.connected(RELAY, 700_025);
-    engine.tick(709_025);
+    engine.close_emoji_history(3, None, 703_024);
+    engine.network.connected(RELAY, 703_025);
+    engine.tick(712_025);
     assert!(frames(&mut engine).iter().all(|frame| frame[0] != "REQ"));
     assert!(engine.drain_emoji_history().is_empty());
-    assert!(
-        engine
-            .ask_emoji_history(3, "other".into(), &"a".repeat(64), 709_026)
-            .picks
-            .is_empty()
-    );
+    let other = engine.ask_emoji_history(3, "other".into(), &"a".repeat(64), 712_026);
+    assert!(other.picks.is_empty());
 }
 
 #[test]

@@ -14,7 +14,7 @@ search and selection stay in the picker. This is the E8 surface specification.
 ## Frequently used
 
 The picker opens immediately with device choices; Core returns cached or retained history.
-A finite lookup reads at most 500 newest own kind-7 reactions, including public
+A finite lookup reads the 500 newest own kind-7 reactions, page by page, including public
 key readers. Positive/negative shorthand and ordinary text are not emoji picks.
 Unicode choices and exact custom source/code/image identities share two rows.
 The latest pick leads; other counts decay with age. Refresh on opening when the

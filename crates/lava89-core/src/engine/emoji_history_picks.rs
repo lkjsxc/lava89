@@ -80,17 +80,30 @@ fn picked(store: &Store, event: &NostrEvent, account: &str) -> Option<Pick> {
     Some(pick)
 }
 
-/// Count only the newest 500 kind-7 events, including non-emoji events in that bound.
-/// Retained store feed order is newest first; equal dates are deterministic by event ID.
-pub(super) fn aggregate(store: &Store, account: &str, now: u64) -> Vec<Pick> {
-    let mut picks = BTreeMap::<(String, Option<String>, Option<String>), Pick>::new();
-    for event in store.feed(&Query {
+/// The newest 500 own kind-7 events up to `until` (seconds), newest first; equal dates are ordered by event ID.
+fn newest(store: &Store, account: &str, until: u64) -> Vec<crate::store::Event> {
+    store.feed(&Query {
         kinds: vec![7],
         authors: Some([account.into()].into_iter().collect()),
-        until: Some(now / 1000),
+        until: Some(until),
         limit: MAX_EVENTS,
         ..Default::default()
-    }) {
+    })
+}
+
+/// How many of those the store holds, and the oldest date among them: where the next relay page starts.
+pub(super) fn held(store: &Store, account: &str, until: u64) -> (usize, Option<u64>) {
+    let events = newest(store, account, until);
+    (
+        events.len(),
+        events.iter().map(|event| event.created_at).min(),
+    )
+}
+
+/// Count only the newest 500 kind-7 events, including non-emoji events in that bound.
+pub(super) fn aggregate(store: &Store, account: &str, now: u64) -> Vec<Pick> {
+    let mut picks = BTreeMap::<(String, Option<String>, Option<String>), Pick>::new();
+    for event in newest(store, account, now / 1000) {
         let Some(pick) = picked(store, &event, account) else {
             continue;
         };

@@ -39,6 +39,18 @@ pub fn frames(e: &mut Engine) -> Vec<Value> {
         })
         .collect()
 }
+/// Sent frames, as `frames`; a relay the engine connects to again answers at once, as a browser's socket would.
+pub fn frames_reconnecting(e: &mut Engine, now: u64) -> Vec<Value> {
+    let mut sent = vec![];
+    for effect in e.network.drain_effects() {
+        match effect {
+            Effect::Send(_, text) => sent.push(serde_json::from_str(&text).expect("frame")),
+            Effect::Connect(relay) => e.network.connected(&relay, now),
+            _ => {}
+        }
+    }
+    sent
+}
 pub fn window(e: &mut Engine, anchor: Option<String>, after: usize, now: u64) {
     e.input(
         protocol::Input::Window {

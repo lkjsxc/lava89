@@ -85,7 +85,8 @@ or the account's `10030` coordinate. The newest choice leads, then a count with 
 14-day half-life. The UI merges source/code/URL identities and keeps 16 visible.
 An older history count keeps its age when merged with a recent device choice.
 Core keeps 48 picks for at most 32 accounts; at most eight reads have eight waiters
-each. Read filters request 500 events and stop after EOSE or eight seconds.
+each. Relays send at most 200 events a REQ, so the read pages back from the oldest held
+second until 500 are held, a page adds none or eight seconds pass (Post 346760).
 Opening refreshes relay history older than ten minutes. A newly signed local
 reaction refreshes the projection on the next request. Last-waiter close releases
 its wants. An ended observation is not proof that every public reaction was available.
