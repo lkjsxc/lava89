@@ -48,8 +48,22 @@ async function disclosure(
         animations: 'disabled',
       });
   };
+  // One disclosure opens a list per thing the note counts: the other list's watches settle empty, and the index
+  // counts this kind's watches only.
   const watch = async (index, offset, fetch) => {
-    const js = await page.waitForFunction((i) => window.activityFixture.watches[i], index);
+    const js = await page.waitForFunction(
+      ({ i, k }) => {
+        const fixture = window.activityFixture;
+        fixture.answered ??= new Set();
+        for (const w of fixture.watches)
+          if (w.query.kind !== k && !fixture.answered.has(w.req)) {
+            fixture.answered.add(w.req);
+            fixture.reply(w.req, { pending: false, next: null, rows: [] });
+          }
+        return fixture.watches.filter((w) => w.query.kind === k)[i];
+      },
+      { i: index, k: kind },
+    );
     const { req, query } = await js.jsonValue();
     assert.deepEqual(
       {
@@ -99,31 +113,16 @@ async function disclosure(
   await names('Provisional');
   assert.ok(await loadingLine.isVisible());
   assert.equal(await moreButton.count(), 0);
-  assert.deepEqual(await page.evaluate(() => window.activityFixture.closed), []);
+  assert.equal(
+    await page.evaluate((r) => window.activityFixture.closed.includes(r), initial),
+    false,
+  );
   await shot('provisional');
   await reply(initial, false, limit, 'First');
   await closed(initial);
   await names('First');
   await loadingLine.waitFor({ state: 'hidden' });
   await shot('settled');
-
-  if (kind === 'reposters') {
-    const other = note.locator('button.repost-line');
-    const original = await panel.elementHandle();
-    await press(other);
-    assert.ok(
-      await original.evaluate((el) =>
-        el.previousElementSibling?.contains(el.parentElement.querySelector('.repost-line')),
-      ),
-    );
-    assert.equal(await page.evaluate(() => window.activityFixture.watches.length), 1);
-    await press(trigger);
-    assert.ok(
-      await original.evaluate((el) =>
-        el.previousElementSibling?.contains(el.parentElement.querySelector('.repost-count')),
-      ),
-    );
-  }
 
   await press(moreButton);
   const second = await watch(1, limit, false);
@@ -173,7 +172,7 @@ async function disclosure(
     sent: window.activityFixture.watches.map((m) => m.req),
     closed: window.activityFixture.closed,
   }));
-  assert.deepEqual(state.closed, state.sent);
+  assert.deepEqual([...state.closed].sort(), [...state.sent].sort());
 }
 
 if (out) await mkdir(out, { recursive: true });

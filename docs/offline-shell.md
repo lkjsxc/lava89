@@ -33,15 +33,18 @@ five seconds and can retry on return or a later check. Another controller
 change cancels both the probe and any deferred update. A rollback can
 still take effect on the next ordinary navigation.
 
-For a confirmed update, a visible page reloads once it has been
-idle for five seconds and has no active draft, post or focused editing
-field. A draft receives a reload notice and keeps its running document.
+A confirmed update never reloads a running session by itself (owner Post
+346460: reloads while reading). The page keeps its document, the handoff
+keeps serving its assets, and one notice offers Reload; the next launch or
+reload opens the new release. Only a page whose engine never became ready
+reloads by itself, once idle for five seconds with no draft or focused
+editing field, because the update may repair it.
 Pages running older clients retain their earlier reload rules until replaced.
 
 ## Reload evidence
 
 Settings > About > Copy for a report includes navigation type and
-`document.wasDiscarded` when available. Before an idle shell reload or a
+`document.wasDiscarded` when available. Before a shell reload or a
 press of Reload after startup failure, the client saves one timestamped
 request in localStorage under `lava89:reload-request` and a tab-local copy
 in sessionStorage. The next document consumes the tab copy once. A separate

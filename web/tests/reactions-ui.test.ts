@@ -83,21 +83,25 @@ it('a collapsed note starts no watch; opening watches with fetch:true, closing r
   expect(toggle.getAttribute('aria-expanded')).toBe('false');
   expect(watch).not.toHaveBeenCalled();
   toggle.click();
-  expect(queries).toHaveLength(1);
-  expect(queries[0]).toMatchObject({ kind: 'reactors', fetch: true, offset: 0 });
-  expect(active()).toBe(1);
+  // The note is also reposted: its reposters open in the same panel, each list with its own watch.
+  expect(queries.map((q) => [q.kind, q.fetch, q.offset])).toEqual([
+    ['reposters', true, 0],
+    ['reactors', true, 0],
+  ]);
+  expect(toggle.title).toBe('Hide who reacted and reposted');
+  expect(active()).toBe(2);
   expect(chips.querySelector('.rpanel')?.textContent).toContain('Loading');
-  toggle.click(); // closed while still waiting: the watch is released
+  toggle.click(); // closed while still waiting: the watches are released
   expect(active()).toBe(0);
   toggle.click();
-  expect(active()).toBe(1);
+  expect(active()).toBe(2);
   settle();
   expect(chips.querySelectorAll('.rgroup').length).toBeGreaterThanOrEqual(2);
   expect(chips.querySelector('.rgmark img')).not.toBeNull(); // the custom emoji is its picture
   toggle.click();
   expect(active()).toBe(0);
   expect(toggle.getAttribute('aria-expanded')).toBe('false');
-  expect(watch).toHaveBeenCalledTimes(2);
+  expect(watch).toHaveBeenCalledTimes(4);
 });
 
 it('More pages the retained list with fetch:false', () => {
@@ -108,9 +112,10 @@ it('More pages the retained list with fetch:false', () => {
   const more = chips.querySelector<HTMLButtonElement>('.rmore')!;
   expect(more).not.toBeNull();
   more.click();
-  expect(queries).toHaveLength(2);
-  expect(queries[1]).toMatchObject({ kind: 'reactors', fetch: false, offset: 4 });
-  expect(queries.filter((q) => q.fetch).length).toBe(1);
+  const reactors = queries.filter((q) => q.kind === 'reactors');
+  expect(reactors).toHaveLength(2);
+  expect(reactors[1]).toMatchObject({ fetch: false, offset: 4 });
+  expect(reactors.filter((q) => q.fetch).length).toBe(1);
 });
 
 it('names the actors as "A and N others" in both languages, one icon per type', () => {

@@ -19,11 +19,12 @@ export const fixtures = [
     kind: 'reposters',
     note: REPOSTER_FIXTURES.many,
     limit: 20,
-    door: '.repost-count',
-    panel: '.repost-panel',
-    more: '.repost-more',
-    loading: '.repost-note',
-    actor: '.repost-person .name',
+    // Reposts alone still draw the chip row: its disclosure opens the reposters as one group (owner Post 346460).
+    door: '.reactors-toggle',
+    panel: '.rpanel',
+    more: '.rmore',
+    loading: '.rnote',
+    actor: '.rgroup.reposts .ractor .name',
   },
 ];
 

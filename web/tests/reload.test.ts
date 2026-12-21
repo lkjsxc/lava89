@@ -128,7 +128,8 @@ it('drops deferred updates and late identity replies when the controller changes
     return reply;
   };
   const { installShell } = await import('../src/engine/offline-shell.ts');
-  installShell(() => false, vi.fn(), { get: () => true, subscribe: () => () => {} });
+  // An engine that never became ready is the one page that reloads by itself (to repair it).
+  installShell(() => false, vi.fn(), { get: () => false, subscribe: () => () => {} });
   change()('0.4.208');
   const late = change();
   change()('0.4.207');
@@ -144,4 +145,46 @@ it('drops deferred updates and late identity replies when the controller changes
   expect(reload).toHaveBeenCalledExactlyOnceWith('shell-update', '0.4.211');
   page.dispatchEvent(new Event('pagehide'));
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('never reloads a ready session by itself and offers the confirmed update once', async () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  const log = await import('../src/shared/reload.ts');
+  vi.spyOn(log, 'newerRelease').mockImplementation((_, candidate) =>
+    newerRelease('0.4.207', candidate),
+  );
+  const reload = vi.spyOn(log, 'reloadPage').mockImplementation(() => {});
+  const registration = Object.assign(new EventTarget(), { active: {}, update: async () => {} });
+  const workers = Object.assign(new EventTarget(), {
+    controller: {},
+    ready: Promise.resolve(registration),
+    register: async () => registration,
+  });
+  vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }));
+  vi.stubGlobal('isSecureContext', true);
+  vi.stubGlobal('navigator', { serviceWorker: workers });
+  type Port = { onmessage: (event: { data: unknown }) => void };
+  vi.stubGlobal('MessageChannel', function channel() {
+    const port = { close: vi.fn() };
+    return { port1: port, port2: port };
+  });
+  const { installShell } = await import('../src/engine/offline-shell.ts');
+  const notice = vi.fn<(reload: () => void) => void>();
+  installShell(() => false, notice, { get: () => true, subscribe: () => () => {} });
+  workers.controller = {
+    postMessage(_: unknown, [port]: [Port]) {
+      port.onmessage({ data: { release: '0.4.208', build: 'a'.repeat(24) } });
+    },
+  };
+  workers.dispatchEvent(new Event('controllerchange'));
+  // A reader looking at one note for minutes is not idle enough to lose the page.
+  await vi.advanceTimersByTimeAsync(20 * 60_000);
+  document.dispatchEvent(new Event('visibilitychange'));
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(reload).not.toHaveBeenCalled();
+  expect(notice).toHaveBeenCalledTimes(1);
+  notice.mock.calls[0]?.[0]();
+  expect(reload).toHaveBeenCalledExactlyOnceWith('shell-update', '0.4.208');
 });

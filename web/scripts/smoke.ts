@@ -1705,11 +1705,7 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
     (els) =>
       els.filter((el) => {
         const box = el.getBoundingClientRect();
-        const count =
-          el.matches('.a-repost') && el.nextElementSibling?.matches('.repost-count')
-            ? el.nextElementSibling.getBoundingClientRect()
-            : undefined;
-        return box.width > 0 && ((count?.right ?? box.right) - box.left < 40 || box.height < 32);
+        return box.width > 0 && (box.right - box.left < 40 || box.height < 32);
       }).length,
   );
   fact('touch targets are finger sized', small === 0, small);
@@ -1738,7 +1734,7 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
 
 const phoneNoteActions = 'reply,repost,heart,zap,smile,more';
 
-/** Repost and its disclosure share one slot, with two separately pressable controls. */
+/** One slot per action; who reposted opens from the chip row's disclosure, not from the action row. */
 async function phoneActionRows(page: Page) {
   // A quiet reference's Reply, Repost and ⋯ are not a note's action row (note-card.ts).
   return page.locator('.note .acts:not(.ref-acts):visible').evaluateAll((rows) =>
@@ -1754,7 +1750,6 @@ async function phoneActionRows(page: Page) {
         icon: number;
         label: number;
       }[] = [];
-      let split = false;
       let overlap = false;
       for (const el of controls) {
         const box = el.getBoundingClientRect();
@@ -1762,13 +1757,6 @@ async function phoneActionRows(page: Page) {
         const label = el.querySelector('span')?.getBoundingClientRect().right ?? box.left;
         const previous = slots.at(-1);
         overlap ||= previous !== undefined && box.left < previous.right - 0.5;
-        if (el.classList.contains('repost-count') && previous?.action === 'repost') {
-          previous.right = box.right;
-          previous.label = label;
-          previous.height = Math.min(previous.height, box.height);
-          split = true;
-          continue;
-        }
         slots.push({
           action: el.className.match(/\ba-(\w+)/)?.[1],
           left: box.left,
@@ -1784,7 +1772,8 @@ async function phoneActionRows(page: Page) {
       const railGap = rail ? rail.left - right : Number.NEGATIVE_INFINITY;
       return {
         actions: slots.map((slot) => slot.action).join(','),
-        split,
+        reposted: Boolean(row.querySelector('.a-repost > span')?.textContent),
+        disclosure: Boolean(row.parentElement?.querySelector(':scope > .chips > .reactors-toggle')),
         overlap,
         minWidth: Math.min(...slots.map((slot) => slot.right - slot.left)),
         minHeight: Math.min(...slots.map((slot) => slot.height)),
@@ -2208,8 +2197,10 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     tight.slice(0, 3),
   );
   fact(
-    'phone: six action slots include a separate disclosure on counted reposts',
-    rows.every((r) => r.actions === phoneNoteActions) && rows.some((r) => r.split),
+    'phone: six action slots; counted reposts open from the chip row disclosure',
+    rows.every((r) => r.actions === phoneNoteActions) &&
+      rows.some((r) => r.reposted) &&
+      rows.filter((r) => r.reposted).every((r) => r.disclosure),
     rows.filter((r) => r.actions !== phoneNoteActions).slice(0, 3),
   );
   await phone.locator('.note:not(:has(.a-bookmark.on)) .act.a-more').first().tap();

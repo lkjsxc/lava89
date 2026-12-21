@@ -2,6 +2,7 @@
 use lava89_protocol::external_post::{
     CONTENT_TTL_MS, ExternalPost, MISSING_TTL_MS, State, XStatus,
 };
+use lava89_protocol::youtube::YouTubeVideo;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, VecDeque};
 use url::Url;
@@ -66,10 +67,16 @@ impl Previews {
     }
 }
 
+/// A link to a provider post (an X status, a YouTube video) draws provider-shaped while loading and when missing.
 fn preview_status_card(url: &str, kind: &str, state: State) -> Value {
     let mut card = json!({"url":url,"kind":kind});
-    if let Some(post) = Url::parse(url).ok().as_ref().and_then(XStatus::from_url) {
+    let Ok(parsed) = Url::parse(url) else {
+        return card;
+    };
+    if let Some(post) = XStatus::from_url(&parsed) {
         card["post"] = json!(post.state(state));
+    } else if let Some(video) = YouTubeVideo::from_url(&parsed) {
+        card["post"] = json!(video.state(state));
     }
     card
 }
@@ -125,4 +132,37 @@ pub fn links(row: &Value) -> Vec<String> {
         }
     }
     links
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Previews;
+    use serde_json::json;
+
+    #[test]
+    fn youtube_links_draw_as_videos_while_loading_and_when_missing() {
+        let url = "https://youtu.be/dQw4w9WgXcQ?t=5";
+        let row = json!({"segments":[{"k":"link","url":url}]});
+        let mut p = Previews {
+            available: true,
+            ..Previews::default()
+        };
+        let loading = &p.cards(&row)[0];
+        assert_eq!(loading["post"]["provider"], "youtube");
+        assert_eq!(loading["post"]["state"], "loading");
+        assert_eq!(loading["source"], url);
+        assert!(p.begin(url));
+        p.finish(url, None);
+        let missing = &p.cards(&row)[0];
+        assert_eq!(missing["post"]["state"], "unavailable");
+        assert_eq!(
+            missing["post"]["url"],
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5s"
+        );
+        // An ordinary page with no title still leaves only the link.
+        let plain = json!({"segments":[{"k":"link","url":"https://example.com/a"}]});
+        assert!(p.begin("https://example.com/a"));
+        p.finish("https://example.com/a", None);
+        assert!(p.cards(&plain).is_empty());
+    }
 }

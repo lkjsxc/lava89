@@ -78,7 +78,7 @@ export function renderNote(
     const title = row.article?.title.trim() || plainName(row.author);
     openEvent(env, row.id, title, how(e));
   };
-  // The count under the note and the "reposted by" line open one and the same list of reposters.
+  // The "reposted by" line opens the reposters under itself; the chip row's disclosure shows them with the reactions.
   const actions = h('div', { class: 'acts' });
   const reposters = repostersOf(actions, row, env);
   const kindKey = `kind.${row.eventKind}`;

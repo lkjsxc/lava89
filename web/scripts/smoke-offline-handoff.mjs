@@ -51,9 +51,15 @@ export async function shellHandoff() {
       field.value = sessionStorage.getItem('fixture-draft') ?? '';
       field.addEventListener('input', () => sessionStorage.setItem('fixture-draft', field.value));
       document.documentElement.dataset.ready = '${id}';
-      installShell(() => Boolean(field.value), () => {
-        document.querySelector('[role="status"]').textContent = 'A new version is ready. Reload to update.';
-      }, { get: () => true, subscribe: () => () => {} });
+      // A tab marked broken stands for an engine that never became ready: only it reloads by itself.
+      installShell(() => Boolean(field.value), (reload) => {
+        const status = document.querySelector('[role="status"]');
+        status.textContent = 'A new version is ready.';
+        const button = document.createElement('button');
+        button.textContent = 'Reload';
+        button.onclick = reload;
+        status.append(button);
+      }, { get: () => sessionStorage.getItem('fixture-broken') !== '1', subscribe: () => () => {} });
     `,
       },
       define: { __VERSION__: JSON.stringify(release) },
@@ -161,14 +167,26 @@ export async function shellHandoff() {
       window.fixtureVisible = true;
       document.dispatchEvent(new Event('visibilitychange'));
     });
+    // A visible reader left alone for minutes keeps the running document; the notice offers the update.
+    const offered = reading.getByRole('status').filter({ hasText: 'A new version is ready.' });
+    await offered.waitFor();
+    await reading.clock.fastForward(4 * 60_000);
+    assert.equal(await reading.title(), 'shell a', 'an idle visible reader is never reloaded');
+    await offered.getByRole('button', { name: 'Reload' }).click();
     await reading.locator('html[data-ready="b"]').waitFor({ state: 'attached' });
     assert.equal(await reading.evaluate(() => sessionStorage.getItem('fixture-loads')), '2');
     await waitFor(reading, () => window.fixtureChecks === 1 && window.fixtureRegistered);
     await first.locator('textarea').clear();
     await first.locator('textarea').blur();
-    await first.locator('html[data-ready="b"]').waitFor({ state: 'attached' });
-    assert.equal(await first.evaluate(() => sessionStorage.getItem('fixture-loads')), '2');
+    await first.waitForTimeout(6000);
+    assert.equal(
+      await first.title(),
+      'shell a',
+      'a finished draft does not reload the page either',
+    );
     await first.close();
+    // An engine that never became ready may be repaired by the update, so that page reloads once idle.
+    await reading.evaluate(() => sessionStorage.setItem('fixture-broken', '1'));
     serving = 'c';
     await reading.clock.fastForward(5 * 60_000);
     await reading.locator('html[data-ready="c"]').waitFor({ state: 'attached' });
@@ -189,7 +207,9 @@ export async function shellHandoff() {
       '',
     );
     await context.close();
-    console.log('ok offline handoff (boot, throttled visibility, periodic update, retained draft)');
+    console.log(
+      'ok offline handoff (boot, throttled visibility, no idle reload, offered update, repair reload)',
+    );
   } finally {
     await browser?.close();
     await new Promise((resolve) => {

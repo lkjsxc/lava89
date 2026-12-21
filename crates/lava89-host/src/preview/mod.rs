@@ -14,6 +14,7 @@ mod x_source;
 #[cfg(test)]
 mod x_tests;
 mod x_text;
+mod youtube;
 use axum::{
     Json, Router,
     extract::{ConnectInfo, Query, State},
@@ -22,7 +23,10 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use lava89_protocol::external_post::{ExternalPost, XStatus};
+use lava89_protocol::{
+    external_post::{ExternalPost, XStatus},
+    youtube::YouTubeVideo,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -145,7 +149,9 @@ async fn preview(
     let Ok(url) = security::target(&args.url) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let key = XStatus::from_url(&url).map(|s| format!("x-embed-v2:{}", s.id));
+    let key = XStatus::from_url(&url)
+        .map(|s| format!("x-embed-v2:{}", s.id))
+        .or_else(|| YouTubeVideo::from_url(&url).map(|v| format!("youtube-v1:{}", v.canonical())));
     let key = key.as_deref().unwrap_or(url.as_str());
     if let Some(e) = s.cache.lock().ok().and_then(|mut c| c.get(key)) {
         return Json(e.preview).into_response();

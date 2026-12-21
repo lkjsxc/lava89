@@ -408,6 +408,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   cut by Show more, and its source link stretches over it, so a tap, a click or Enter opens the original; author, text and quote
   links open their own addresses. Loading is a grey skeleton; partial is text only; unavailable and restricted are one sentence
   and the source mark. The card is provider-shaped (X, Bluesky, Mastodon, YouTube) and loads no script or frame.
+  A YouTube video link (`watch?v=`, `youtu.be/`, `shorts/`, `live/`, `embed/`, `m.`/`music.` hosts, `t=`/`start=`) draws a
+  video card from YouTube's oEmbed (owner Post 346460): the poster first in 16:9 (a Short keeps a tall 320px frame) with
+  a play mark, the title in 600, the channel quiet beside the source mark; it opens the canonical page, start time kept.
+  Loading is a poster-shaped skeleton; a removed or private video says "This video can't be shown here."
   Cards count toward the note's height. Covered notes fetch nothing until opened. Link
   previews are on by default, off with data saver, and disclose the service.
 - A press on a picture opens the note's pictures as a new tab right after the one being read, in the same tile;
@@ -445,11 +449,15 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Phone notifications (owner Claude, 2026-12-09; under 760px): inside a notification's note, the repost line keeps
   only its ⋯, and that menu then starts with React, Emoji and Repost on the repost itself, above its usual items. Its
   header row, the note's actions and every wider screen keep the full act controls.
-- Who reposted (owner Claude, 2026-12-03): the repost count is its own button beside the repost icon (shown when
-  counted, readable signed out) and the words "reposted" of the attribution line are a button with a fold mark; both
-  carry `aria-expanded`/`aria-controls` of one `.repost-panel` that opens under whichever was pressed (the other door
-  moves it). Rows: 20px face, name (cut first, never the time), short time, act controls; 20 per page, "More reposts" / 「もっと見る」 pages (not "More": that names each row's ⋯)
-  with `fetch:false`, "No reposts found yet." when settled empty. Released on close, hide and unmount like Who reacted.
+- Who reposted (owner Post 346460, 2026-12-22: seen the way reactions are): Who reacted's disclosure opens both lists in
+  one panel. A note with reposts draws the chip row even without reactions; there the button carries the words
+  "Reposted by" / 「リポストした人」 beside the fold mark, since no chip names it. The panel starts with the reposters as one
+  group, the repost icon in the gutter where a reaction group has its emoji, then one group per reaction; rows are the
+  same as Who reacted (face, name cut first, ×count, short time, act controls, phone controls wrapping to their own line).
+  Only counted lists are watched: reposters 20 per page, reactors 40; one "More people" / 「もっと見る」 pages every list
+  that has `next`; "No reactions or reposts found yet." when all settle empty. The repost count beside the icon is plain
+  text again. The words "reposted" of a repost row's attribution line stay a button with a fold mark that opens the same
+  repost group under that line (`.repost-panel`). Readable signed out; released on close, hide and unmount.
 - Reaction details by tap (owner Claude, 2026-12-03): a short tap or click on the emoji of a reaction mark (note chip,
   reactor group, act chip, notification and Activity marks) opens the shared popover and runs nothing else; a second
   press or Escape closes it. On a chip the emoji (padded to a finger on touch) is the details and the count and rest

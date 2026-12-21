@@ -243,7 +243,8 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .reactors-toggle:hover { border-color: var(--sep); color: var(--fg); }
 .reactors-toggle.on { border-color: var(--accent); color: var(--fg); }
 .reactors-toggle .i { width: 14px; height: 14px; }
-.rpanel { flex: 0 0 100%; order: 2; display: flex; flex-direction: column; gap: 6px; margin: 2px 0 2px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
+.reactors-toggle.labeled { display: inline-flex; gap: 3px; width: auto; padding: 0 9px 0 5px; font-size: 12.5px; white-space: nowrap; }
+.rpanel { box-sizing: border-box; flex: 0 0 100%; min-width: 0; max-width: 100%; order: 2; display: flex; flex-direction: column; gap: 6px; margin: 2px 0 2px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
 .rpanel[hidden] { display: none; }
 .rgroup { display: flex; align-items: flex-start; gap: 8px; }
 .rgmark { flex: none; min-width: 20px; padding-top: 1px; text-align: center; font-size: 16px; line-height: 20px; }
@@ -252,6 +253,14 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .ractor { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; white-space: nowrap; }
 .ractor .name { overflow: hidden; text-overflow: ellipsis; }
 .ractor .name { max-width: 9em; }
+/* A long name is cut first, never the time or the person's controls (a phone row keeps all of them in view). */
+.ractor > * { flex: none; }
+.ractor > .name { flex: 0 1 auto; min-width: 0; }
+/* A phone row with a full date has no room for the person's controls as well: they move to a line of their own at its
+   end instead of running out of the panel. */
+.ractor { flex-wrap: wrap; row-gap: 0; }
+.ractor > .actx { margin-left: auto; }
+.ractors, .rgroup { min-width: 0; }
 .rnote { font-size: 12.5px; }
 .rmore { align-self: flex-start; font-size: 12.5px; }
 
@@ -270,27 +279,19 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .rparent:hover .rptext { color: var(--fg); }
 .rpline { margin-bottom: 4px; }
 .rpline > .rpopen { flex: none; margin: -6px -4px; padding: 6px 4px; }
-/* Who reposted: the count and the "reposted by" words open one list under whichever was pressed. The icon button and
-   its count stay one slot wide, as every other counted action does. */
-.act.a-repost:has(+ .repost-count) { flex: 0 0 auto; padding-right: 0; }
-.repost-count { display: flex; align-items: center; flex: 1 0 22px; min-width: 22px; height: 28px; padding: 0 7px 0 4px; border-radius: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.repost-count:hover, .repost-count.on { background: var(--hover); color: var(--fg); }
-.repost-count.on { color: var(--accent); }
+/* Who reposted: the "reposted by" words open the repost group right under them, the same panel and rows as Who
+   reacted and reposted under the chips. */
 .repost-line { display: inline-flex; align-items: center; gap: 2px; color: inherit; }
 .repost-line:hover { color: var(--fg); text-decoration: underline; }
 .repost-line .i { width: 12px; height: 12px; flex: none; opacity: 0.7; }
-.repost-panel { display: flex; max-width: 520px; flex-direction: column; gap: 2px; margin: 4px 0 6px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
+.repost-panel { display: flex; max-width: 520px; flex-direction: column; gap: 6px; margin: 4px 0 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
 .ctx + .repost-panel { margin: 2px 0 4px; }
 .repost-panel[hidden] { display: none; }
-.repost-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; min-height: 28px; }
-.repost-person > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-.repost-at { flex: none; white-space: nowrap; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.repost-note { padding: 4px 0; font-size: 12.5px; }
+.repost-note { font-size: 12.5px; }
 .repost-more { align-self: flex-start; font-size: 12.5px; }
-@media (pointer: coarse) {
-  .repost-count { height: 40px; flex-basis: 28px; min-width: 28px; }
-  .repost-person { min-height: 40px; }
-}
+/* The reposters' mark, the repost icon, stands where a reaction group has its emoji. */
+.rgroup.reposts .rgmark { display: grid; place-items: center; height: 20px; color: var(--muted); }
+.rgroup.reposts .rgmark .i { width: 16px; height: 16px; }
 .ractor-at { flex: none; white-space: nowrap; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 /* On a phone the emoji of a chip is its own 28px target (it opens the details); the rest of the chip is the reaction. */
 @media (pointer: coarse) {

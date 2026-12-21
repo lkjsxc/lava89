@@ -1,4 +1,5 @@
-// External post cards (owner, 2026-12-03): x.com and twitter.com links draw as post cards, every state intentional.
+// External post cards (owner, 2026-12-03; YouTube, owner Post 346460): x.com, twitter.com and YouTube links draw as
+// provider cards, every state intentional.
 // Mock-engine build at 390 and 1440 px, light and dark; Home, an opened thread and Notifications. Each state must stay
 // inside its note (no sideways scroll, never wider than 560px), leave the note's action row below and in view, and open
 // the source on a tap, a click, or Enter on the focused source link.
@@ -35,6 +36,12 @@ const CASES = [
   ['Gone.', 'unavailable', 'https://x.com/aoi/status/126'],
   ['Limited.', 'restricted', 'https://twitter.com/aoi/status/127'],
   ['A post.', 'ready', 'https://x.com/aoi/status/123'],
+  // YouTube: the card opens the canonical video page, a start time and a Short's own address kept.
+  ['A video.', 'ready', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+  ['朝の動画、1分30秒から。', 'ready', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90s'],
+  ['A Short.', 'ready', 'https://www.youtube.com/shorts/aqz-KE-bpKQ'],
+  ['A video, loading.', 'loading', 'https://www.youtube.com/watch?v=loading0000'],
+  ['A removed video.', 'unavailable', 'https://www.youtube.com/watch?v=xxxxxxxxxxx'],
 ];
 const open = async (w, h, theme, tab, lang) => {
   const ctx = await browser.newContext({
@@ -78,8 +85,12 @@ const measure = (note) =>
     const scrollers = [...card.querySelectorAll('*')].filter(
       (n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX === 'visible',
     );
+    const frame = card.querySelector('.xmedia')?.getBoundingClientRect();
     return {
       state: card.dataset.state,
+      video: card.dataset.provider === 'youtube',
+      first: card.firstElementChild?.classList[0] ?? '',
+      ratio: frame ? frame.width / frame.height : 0,
       width: box.width,
       inside: box.left >= nrow.left - 1 && box.right <= nrow.right + 1,
       actsBelow: acts ? acts.top >= box.bottom - 1 : false,
@@ -151,7 +162,13 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
             bad.push('source is not a safe new tab');
         }
         if (!m.label) bad.push('source link has no name');
-        if (state === 'ready') {
+        if (m.video && state === 'ready') {
+          // The poster leads with its play mark; the title follows; the channel sits by the source mark.
+          if (m.first !== 'xmedia' || m.images !== 1 || m.plays !== 1) bad.push('video poster');
+          if (!m.text || m.who !== 'Komorebi Walks' || m.face) bad.push('video title or channel');
+          if (text === 'A Short.' ? m.ratio > 0.8 : Math.abs(m.ratio - 16 / 9) > 0.05)
+            bad.push(`video frame ${m.ratio.toFixed(2)}`);
+        } else if (state === 'ready') {
           if (!m.face || m.who !== 'Aoi' || !m.time) bad.push('ready lacks author or time');
           if (m.images !== 2 || m.plays !== 1) bad.push(`media ${m.images}/${m.plays}`);
           if (!m.quote || m.nestedQuote) bad.push('quote');
@@ -195,12 +212,12 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       };
       await run('feed', 'home', async (page, t) => {
         await page.waitForSelector('.xpost');
-        for (const [text, state, source] of CASES) {
+        for (const [i, [text, state, source]] of CASES.entries()) {
           const note = await check(page, t, text, state, source);
           if (shots) {
             await page.mouse.move(0, 0);
             await page.waitForTimeout(300);
-            await note.screenshot({ path: `${out}/${tag(`feed-${state}`)}.png` });
+            await note.screenshot({ path: `${out}/${tag(`feed-${i}-${state}`)}.png` });
           }
           if (state !== 'loading' && state !== 'partial')
             await opens(page, `${t}/${state}`, note, source);

@@ -1,45 +1,22 @@
-// Who reposted, on demand. Reading needs no account. The repost count and the "reposted by" line open the same
-// list under whichever control was pressed.
-import type { ReposterRow } from '../engine/activity-types.ts';
+// Who reposted, from the "reposted by" line of a repost row: the line's words open the reposters right under it,
+// drawn as the repost group of Who reacted and reposted (reactors.ts), which the chip row's disclosure opens.
+// Reading needs no account.
 import type { NoteRow } from '../engine/protocol.ts';
 import { type Child, h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
-import { actControls } from './act-controls.ts';
+import { mergePeople, repostGroup } from './act-people.ts';
 import { createActivityPages } from './activity-pages.ts';
-import { faceButton, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { momentTime } from './their-home.ts';
+
+export { mergePeople } from './act-people.ts';
 
 const PAGE = 20;
 
 export type Reposters = {
-  /** The repost count as the list's button (created once, its text follows the row), under `host`; none when nothing is counted. */
-  count(host: HTMLElement, text: string): HTMLButtonElement | null;
   /** The words of the "reposted by" line as the list's button, under `host`. */
   line(host: HTMLElement, ...words: Child[]): HTMLButtonElement;
 };
-
-/** Newest first, one row per person: the pages are kept by offset and a person on two pages shows once. */
-export function mergePeople(pages: ReadonlyMap<number, readonly ReposterRow[]>): ReposterRow[] {
-  const people = new Map<string, ReposterRow>();
-  for (const offset of [...pages.keys()].sort((a, b) => a - b))
-    for (const person of pages.get(offset) ?? [])
-      if (!people.has(person.key)) people.set(person.key, person);
-  return [...people.values()];
-}
-
-function personView(person: ReposterRow, env: ViewEnv, refresh: (id: string) => void): HTMLElement {
-  const moment = { actor: person.author, at: person.at };
-  return h(
-    'div',
-    { class: 'repost-person' },
-    faceButton(person.author, env, 'av sm'),
-    nameButton(person.author, env, 'name quiet'),
-    momentTime(moment, env, { className: 'repost-at faint' }),
-    actControls(person.act, env, { refresh, moment }),
-  );
-}
 
 export function createReposters(row: NoteRow, env: ViewEnv): Reposters | null {
   const activity = env.engine.activity;
@@ -63,7 +40,7 @@ export function createReposters(row: NoteRow, env: ViewEnv): Reposters | null {
       const people = mergePeople(pages);
       panel.dataset.state = pending ? 'loading' : people.length ? 'ready' : 'empty';
       replaceChildren(panel, [
-        people.map((p) => personView(p, env, paging.refresh)),
+        people.length ? repostGroup(people, env, paging.refresh) : null,
         pending ? h('div', { class: 'repost-note muted' }, t('reposters.loading')) : null,
         !pending && !people.length
           ? h('div', { class: 'repost-note muted' }, t('reposters.none'))
@@ -112,15 +89,7 @@ export function createReposters(row: NoteRow, env: ViewEnv): Reposters | null {
     paint();
     return trigger;
   };
-  let counter: HTMLButtonElement | undefined;
   return {
-    count(host, text) {
-      if (!text) return null;
-      counter ??= bind(h('button', { class: 'repost-count', type: 'button' }, h('span')), host);
-      const label = counter.firstElementChild;
-      if (label && label.textContent !== text) label.textContent = text;
-      return counter;
-    },
     line(host, ...words) {
       const button = h(
         'button',
@@ -134,7 +103,7 @@ export function createReposters(row: NoteRow, env: ViewEnv): Reposters | null {
 }
 
 const doors = new WeakMap<HTMLElement, Reposters | null>();
-/** The note's list, made once per action row: its count and the "reposted by" line are its two doors. */
+/** The note's list from its "reposted by" line, made once per action row. */
 export function repostersOf(actions: HTMLElement, row: NoteRow, env: ViewEnv): Reposters | null {
   if (!doors.has(actions)) doors.set(actions, createReposters(row, env));
   return doors.get(actions) ?? null;

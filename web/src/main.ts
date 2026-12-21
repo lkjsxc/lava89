@@ -117,7 +117,7 @@ engine.accounts.subscribe((a) => {
 const host = createHost();
 routeHints = host.hints.key;
 showStorageMoved = () => {
-  toast(host.layer, t('shell.updateReady'));
+  toast(host.layer, t('shell.updateReady'), () => location.reload(), t('shell.reload'));
 };
 if (storageMoved) showStorageMoved();
 const faces = createAvatarOwner(host.app, engine.avatars);
@@ -293,7 +293,7 @@ if (__REAL_ENGINE__) {
         (field) => field.value.length > 0,
       ) ||
       document.querySelector('.compose .thumb, .compose .cctx') !== null,
-    () => toast(host.layer, t('shell.updateReady')),
+    (reload) => toast(host.layer, t('shell.updateReady'), reload, t('shell.reload')),
     engine.info,
   );
 }

@@ -72,7 +72,10 @@ function media(c: ExternalPostContent, own: Release, quoted: boolean): HTMLEleme
       : 16 / 9;
   return h(
     'div',
-    { class: `xmedia n${shown.length}`, style: `--r:${ratio.toFixed(3)}` },
+    {
+      class: `xmedia n${shown.length}${ratio < 1 ? ' tall' : ''}`,
+      style: `--r:${ratio.toFixed(3)}`,
+    },
     shown.map((m) =>
       h(
         'span',
@@ -186,8 +189,14 @@ export function postCard(post: ExternalPost, source: string, own: Release): HTML
     'data-provider': post.provider,
     'data-state': state,
   });
+  // A video is its picture first: title under it, then the channel beside the source mark (owner Post 346460).
+  const video = post.provider === 'youtube';
   if (state === 'loading') {
     card.setAttribute('aria-busy', 'true');
+    if (video) {
+      card.append(h('span', { class: 'xposter' }), h('span', { class: 'xbar mid' }), foot);
+      return card;
+    }
     card.append(
       h(
         'div',
@@ -206,10 +215,21 @@ export function postCard(post: ExternalPost, source: string, own: Release): HTML
       h(
         'div',
         { class: 'xgone' },
-        t(state === 'restricted' ? 'post.restricted' : 'post.unavailable'),
+        t(
+          state === 'restricted'
+            ? 'post.restricted'
+            : video
+              ? 'post.videoUnavailable'
+              : 'post.unavailable',
+        ),
       ),
       foot,
     );
+    return card;
+  }
+  if (video) {
+    if (content.author) foot.prepend(who(content, own, false));
+    card.append(...[media(content, own, false), words(content), foot].filter((x) => x !== null));
     return card;
   }
   const reply = safe(state === 'ready' ? post.replyToUrl : undefined);

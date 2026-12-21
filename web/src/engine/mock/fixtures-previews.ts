@@ -1,7 +1,7 @@
 // Local test double only. No public requests or embed HTML.
 import type { ExternalPost, LinkPreview, Segment } from '../protocol.ts';
 import { photo } from './art.ts';
-import { externalPostFixtures } from './fixtures-external-posts.ts';
+import { externalPostFixtures, youtubeFixture } from './fixtures-external-posts.ts';
 import { LONG_TITLE, LONG_WORD } from './fixtures-stress.ts';
 
 /** x.com and twitter.com status ids 123..127 are the five card states, in the order of the protocol. */
@@ -11,6 +11,29 @@ function externalPostFor(u: URL): ExternalPost | undefined {
   const id = Number(/^\/[^/]+\/status\/(\d+)$/.exec(u.pathname)?.[1]);
   const state = STATES[id - 123];
   return state ? { ...externalPostFixtures[state], url: u.href } : undefined;
+}
+
+/** The mock's reading of a video link (the engine's is lava89-protocol's youtube.rs): id xxxxxxxxxxx is gone and
+ * loading0000 never settles. */
+function youtubeFor(u: URL): ExternalPost | undefined {
+  const host = u.host.replace(/^(www|m|music)\./, '');
+  const [first, second] = u.pathname.split('/').filter(Boolean);
+  const id =
+    host === 'youtu.be'
+      ? first
+      : host === 'youtube.com' && first === 'watch'
+        ? u.searchParams.get('v')
+        : host === 'youtube.com' && ['shorts', 'live', 'embed'].includes(first ?? '')
+          ? second
+          : undefined;
+  if (!id || !/^[\w-]{11}$/.test(id)) return undefined;
+  const short = first === 'shorts';
+  const t = Number(u.searchParams.get('t')?.replace(/s$/, '')) || 0;
+  const canonical = short
+    ? `https://www.youtube.com/shorts/${id}`
+    : `https://www.youtube.com/watch?v=${id}${t ? `&t=${t}s` : ''}`;
+  const state = id === 'xxxxxxxxxxx' ? 'unavailable' : id === 'loading0000' ? 'loading' : 'ready';
+  return youtubeFixture(canonical, short, state);
 }
 
 const RIVER = 'https://walks.example/river';
@@ -28,12 +51,12 @@ export function previewFixtures(segments: readonly Segment[]): LinkPreview[] {
           description: '橋から水辺の遊歩道を歩くコース。',
         };
       const u = new URL(url);
-      const post = externalPostFor(u);
+      const post = externalPostFor(u) ?? youtubeFor(u);
       if (post)
         return {
           source: url,
           url,
-          siteName: 'X',
+          siteName: post.provider === 'youtube' ? 'YouTube' : 'X',
           kind: post.state === 'loading' ? 'loading' : 'post',
           post,
         };
