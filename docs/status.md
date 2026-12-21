@@ -60,7 +60,7 @@ Profile and Their Home stop initial loading after ten seconds without a relay re
 [Verification](engine-verification-pressure.md) indexes pending IDs, coalesces exact signed copies, hashes borrowed fields and reuses BIP-340 tables.
 ## Kind capabilities (2026-11-22)
 N1 centralizes kind policy and public ID/address access. Quotes carry their kind, optional previews and a one-line reference to their first quote.
-The optional preview service delivers structured posts and same-origin stills for x.com and twitter.com status links.
+The optional preview service delivers structured posts and same-origin stills for X status links, and oEmbed video cards for YouTube links.
 Shipped S4 [N2/N7](interface-view.md) adds generic/list faces and profile Articles/Lists/All; private/ephemeral events stay out. Act actions await S6.
 Lists are finite. Profile Posts shows kind 6 and 16 reposts. Older wire queries may exclude them. All uses authored time without repost context.
 The detailed [2026-11-16 keys/messages implementation and verification](status-messages.md) is retained separately.

@@ -25,18 +25,20 @@ const reposterCases = [
 const threadPath = (n) => `/n/note1${idOf(n).slice(0, 58)}`;
 const noteIn = (page, view, n) =>
   page.locator(`.view[data-kind="${view}"]:visible .note[data-note="${idOf(n)}"]`);
-const repostCount = (note) => note.locator('.acts > button.repost-count');
+// Who reacted and reposted (owner Post 346460): the chip row's disclosure opens the reposters as reactors are seen.
+const disclosure = (note) => note.locator(':scope .chips > button.reactors-toggle');
+const repostCount = (note) => note.locator('.acts > .a-repost > span');
 const attribution = (note) =>
   note.locator(':scope > .ctx').filter({ has: note.page().locator('.rdid') });
 const reposterTrigger = (note, from) =>
-  from === 'attribution' ? attribution(note).locator('button.repost-line') : repostCount(note);
+  from === 'attribution' ? attribution(note).locator('button.repost-line') : disclosure(note);
 
 // Every row has a face, a name and a time inside the panel, and nothing pushes the page sideways.
 async function assertRows(panel, total) {
   if (!total) return;
   const fit = await panel.evaluate((el) => {
     const box = el.getBoundingClientRect();
-    const rows = [...el.querySelectorAll('.repost-person')];
+    const rows = [...el.querySelectorAll('.rgroup.reposts .ractor')];
     const inside = (n) => {
       const r = n.getBoundingClientRect();
       return r.width > 0 && r.left >= box.left - 0.5 && r.right <= box.right + 0.5;
@@ -44,17 +46,18 @@ async function assertRows(panel, total) {
     return {
       rows: rows.length,
       parts: rows.every((row) =>
-        ['.avb', '.name', '.repost-at'].every(
+        // The person's own controls too: a phone row with a full date wraps them instead of cutting them off.
+        ['.avb', '.name', '.ractor-at', '.actx'].every(
           (sel) => row.querySelector(sel) && inside(row.querySelector(sel)),
         ),
       ),
       overflow:
         el.scrollWidth > el.clientWidth || document.documentElement.scrollWidth > innerWidth,
-      times: rows.every((row) => row.querySelector('.repost-at').textContent.trim() !== ''),
+      times: rows.every((row) => row.querySelector('.ractor-at').textContent.trim() !== ''),
     };
   });
   assert.equal(fit.rows, total);
-  assert.ok(fit.parts, 'face, name and time sit inside the panel');
+  assert.ok(fit.parts, 'face, name, time and controls sit inside the panel');
   assert.ok(fit.times, 'every row shows a time');
   assert.ok(!fit.overflow, 'no horizontal overflow');
 }
@@ -70,8 +73,9 @@ async function openReposters(note, from, activate, expected) {
   await panel.waitFor();
   assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
 
-  const authors = panel.locator('.name');
-  const more = panel.getByRole('button', { name: 'More reposts', exact: true });
+  const authors = panel.locator('.rgroup.reposts .ractor .name');
+  const label = from === 'attribution' ? 'More reposts' : 'More people';
+  const more = panel.getByRole('button', { name: label, exact: true });
   if (expected.length) {
     const last = authors.nth(expected.length - 1);
     for (let page = 0; page < expected.length; page++) {
@@ -210,25 +214,26 @@ async function verifyViewport(browser, base, width) {
       if (fixturesOnly) {
         await check(`${width} fixture ${fixture}`, async () => {
           await note.locator('.acts').waitFor();
-          assert.equal(await repostCount(note).count(), total ? 1 : 0);
-          if (total) assert.equal((await repostCount(note).innerText()).trim(), String(total));
+          assert.equal((await repostCount(note).innerText()).trim(), total ? String(total) : '');
+          assert.equal(await disclosure(note).count(), total ? 1 : 0);
+          // No reaction chips beside it: the disclosure names whose list it opens.
+          if (total) assert.equal((await disclosure(note).innerText()).trim(), 'Reposted by');
           assert.equal(
             await attribution(note).count(),
             Number(fixture === 'one' || fixture === 'many'),
           );
-          assert.equal(await note.locator('.reactors-toggle').count(), 0);
         });
         continue;
       }
       if (!total) {
         await check(`${width} ${fixture} has no door`, async () => {
-          assert.equal(await repostCount(note).count(), 0);
+          assert.equal(await disclosure(note).count(), 0);
           assert.equal(await attribution(note).count(), 0);
         });
         continue;
       }
-      await check(`${width} ${fixture} by count`, () =>
-        openReposters(note, 'count', activate, authors),
+      await check(`${width} ${fixture} by the disclosure`, () =>
+        openReposters(note, 'disclosure', activate, authors),
       );
       if (fixture === 'one' || fixture === 'many')
         await check(`${width} ${fixture} by attribution`, () =>
@@ -236,16 +241,27 @@ async function verifyViewport(browser, base, width) {
         );
     }
 
-    for (const [label, n, count] of [
-      ['single', 1000, 1],
-      ['mixed', 1, 30],
+    for (const [label, n, count, reposts] of [
+      ['single', 1000, 1, 0],
+      ['mixed', 1, 30, 5],
     ]) {
       await check(`${width} ${label} reactions`, async () => {
         const note = await thread(page, base, n);
         await activate(note.locator('.reactors-toggle'));
-        const actors = note.locator('.rpanel .ractor');
+        const actors = note.locator('.rpanel .rgroup:not(.reposts) .ractor');
         await actors.nth(count - 1).waitFor();
         assert.equal(await actors.count(), count);
+        // A reposted note's reposters lead the same panel, as one group under the repost mark.
+        const reposters = note.locator('.rpanel .rgroup.reposts .ractor');
+        if (reposts) await reposters.nth(reposts - 1).waitFor();
+        assert.equal(await reposters.count(), reposts);
+        if (reposts)
+          assert.ok(
+            await note
+              .locator('.rpanel > .rgroup')
+              .first()
+              .evaluate((g) => g.matches('.reposts')),
+          );
       });
     }
     if (!fixturesOnly) await verifyDetails(page, base, width);

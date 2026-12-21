@@ -30,7 +30,6 @@ import { dressQuick, HEART, quickMine, quickOf } from './quick-reaction.ts';
 import { drawQuickReaction } from './quick-reaction-owner.ts';
 import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
-import { repostersOf } from './reposters.ts';
 import { momentMenuItem, noteMoment } from './their-home.ts';
 import { openZapTab } from './zap-route.ts';
 
@@ -61,9 +60,12 @@ export function reactionChips(
   env: ViewEnv,
   previous?: HTMLElement,
 ): HTMLElement | null {
-  if (readOnlyAct(row) || !row.reactions.length) return null;
+  // Reposts alone still draw the row: its disclosure is where the reposters are seen, as reactors are.
+  const reposted = row.counts.reposts > 0 && env.engine.activity !== undefined;
+  if (readOnlyAct(row) || (!row.reactions.length && !reposted)) return null;
   const chips = previous ?? h('div', { class: 'chips' });
   if (!reactorEnds.has(chips)) reactorEnds.set(chips, createReactors(row, env));
+  reactorEnds.get(chips)?.sync(row);
   return updateChips(
     groupReactions(row.reactions),
     row.counts.partial,
@@ -162,14 +164,11 @@ export function actionRow(
     event.stopPropagation();
     zapRun(zap, event);
   };
-  const counted = reference
-    ? null
-    : (repostersOf(actions, row, env)?.count(actions, n(row.counts.reposts)) ?? null);
   const mark = button('bookmark', markLabel, '', row.mine.bookmarked, () => void markRun());
   const repost = button(
     'repost',
     'act.repost',
-    counted ? '' : n(row.counts.reposts),
+    n(row.counts.reposts),
     row.mine.reposted,
     (el, e) => {
       if (e.detail > 1) return;
@@ -240,7 +239,7 @@ export function actionRow(
     actions,
     reference
       ? [reply, repost, more]
-      : [reply, repost, counted, heart, zap, smile, bare ? null : mark, more],
+      : [reply, repost, heart, zap, smile, bare ? null : mark, more],
   );
   return actions;
 

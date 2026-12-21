@@ -129,7 +129,7 @@ async function check(browser, browserName, role) {
           event: repost,
           kind: 6,
           control: '.a-repost',
-          count: '.repost-count',
+          count: '.a-repost > span',
           async start(row) {
             await row.locator('.a-repost').click();
             await page.getByRole('menuitem', { name: 'Repost', exact: true }).click();

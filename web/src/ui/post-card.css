@@ -38,3 +38,13 @@ a.xwho:hover .xname { text-decoration: underline; }
 .xbar { display: block; height: 11px; width: 100%; border-radius: 6px; background: var(--line); }
 .xbar.mid { width: 70%; }
 .xbar.short { width: 35%; }
+/* A video (YouTube): the poster leads, the title reads as one, the channel sits quietly beside the source mark. A Short
+   keeps its tall frame at the media height instead of being cut to the card's width. */
+.xpost[data-provider="youtube"] .xtext { font-weight: 600; }
+.xpost[data-provider="youtube"] .xfoot .xwho { min-width: 0; }
+.xpost[data-provider="youtube"] .xfoot .xname { overflow: hidden; color: var(--muted); font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.xpost[data-provider="youtube"] .xfoot .xnames { flex-wrap: nowrap; min-width: 0; }
+.xpost[data-provider="youtube"] .xmedia.tall { align-self: flex-start; width: auto; max-width: 100%; height: 320px; }
+.xpost[data-provider="youtube"] .xplay { width: 48px; height: 48px; }
+.xpost[data-provider="youtube"] .xplay .i { width: 22px; height: 22px; }
+.xposter { display: block; width: 100%; max-height: 320px; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--line); }

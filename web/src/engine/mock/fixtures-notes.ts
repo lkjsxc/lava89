@@ -304,7 +304,8 @@ export const NOTES: readonly NoteSpec[] = [
   { by: 'ichiro', ago: 185, text: '下山後の温泉までが登山です。', reactions: [['♨️', 19, true]] },
   {
     by: 'devbot',
-    ago: 200,
+    // Younger than the link-preview block below so it stays inside the 50-row window smoke-via reads.
+    ago: 188,
     text: 'nostr-tools 2.9.4 released\nhttps://github.com/example/nostr-tools/releases/tag/v2.9.4',
     // Relay text: a format control, a bell and a name far past any sane length.
     client:
@@ -430,6 +431,11 @@ export const NOTES: readonly NoteSpec[] = [
   { by: 'aoi', ago: 190, text: 'Gone. https://x.com/aoi/status/126' },
   { by: 'aoi', ago: 190, text: 'Limited. https://twitter.com/aoi/status/127' },
   { by: 'aoi', ago: 190, text: 'A link. https://unavailable.example/path' },
+  { by: 'aoi', ago: 190, text: 'A video. https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=abc' },
+  { by: 'aoi', ago: 190, text: '朝の動画、1分30秒から。 https://youtu.be/dQw4w9WgXcQ?t=90' },
+  { by: 'aoi', ago: 190, text: 'A Short. https://youtube.com/shorts/aqz-KE-bpKQ' },
+  { by: 'aoi', ago: 190, text: 'A removed video. https://youtu.be/xxxxxxxxxxx' },
+  { by: 'aoi', ago: 190, text: 'A video, loading. https://m.youtube.com/watch?v=loading0000' },
   { by: 'aoi', ago: 190, text: '日本語の記事。 https://news.example/japanese' },
   {
     by: 'aoi',

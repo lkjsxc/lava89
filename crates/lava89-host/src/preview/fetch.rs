@@ -1,14 +1,16 @@
-//! One six-second budget and 512 KiB across redirects, page and oEmbed discovery.
-use super::{Preview, cache, metadata, security, x_media, x_oembed, x_post, x_source};
-use lava89_protocol::external_post::{RESPONSE_LIMIT, State, XStatus};
+//! One six-second budget and 512 KiB across redirects, page and oEmbed discovery. A longer page is read up to
+//! its share and parsed from that prefix: metadata sits in the head, and a cut-off page used to show nothing.
+use super::{Preview, metadata, security, x_media, x_post, x_source, youtube};
+use lava89_protocol::external_post::{State, XStatus};
 use std::time::Duration;
 use url::Url;
 pub const MAX: usize = 512 * 1024;
+/// Kept back from the page for a discovered oEmbed answer.
+const DISCOVERY: usize = 64 * 1024;
 pub(super) const DEADLINE: Duration = Duration::from_secs(6);
-const SYNDICATION_DEADLINE: Duration = Duration::from_millis(3500);
 
 #[derive(Clone, Copy)]
-enum Body {
+pub(super) enum Body {
     Page,
     Provider,
     Image,
@@ -48,7 +50,7 @@ impl Body {
 pub struct Network {
     #[cfg(test)]
     endpoint: Option<std::net::SocketAddr>,
-    syndication_rate: x_source::Rate,
+    pub(super) syndication_rate: x_source::Rate,
 }
 impl Network {
     #[cfg(test)]
@@ -59,7 +61,7 @@ impl Network {
         }
     }
 
-    async fn get(
+    pub(super) async fn get(
         &self,
         mut url: Url,
         budget: &mut usize,
@@ -74,6 +76,7 @@ impl Network {
                     url.host_str(),
                     Some(
                         "public.test"
+                            | "www.youtube.com"
                             | "cdn.syndication.twimg.com"
                             | "publish.x.com"
                             | x_media::CDN
@@ -125,10 +128,12 @@ impl Network {
                 url = next;
                 continue;
             }
+            let prefix = matches!(body, Body::Page);
             if !response.status().is_success()
-                || response
-                    .content_length()
-                    .is_some_and(|n| n > *budget as u64)
+                || !prefix
+                    && response
+                        .content_length()
+                        .is_some_and(|n| n > *budget as u64)
             {
                 return Err(());
             }
@@ -143,11 +148,15 @@ impl Network {
             }
             let mut bytes = Vec::new();
             while let Some(chunk) = response.chunk().await.map_err(|_| ())? {
-                if chunk.len() > *budget {
+                if chunk.len() > *budget && !prefix {
                     return Err(());
                 }
-                *budget -= chunk.len();
-                bytes.extend_from_slice(&chunk);
+                let take = chunk.len().min(*budget);
+                *budget -= take;
+                bytes.extend_from_slice(&chunk[..take]);
+                if *budget == 0 {
+                    break;
+                }
             }
             return Ok((url, mime, bytes));
         }
@@ -155,9 +164,14 @@ impl Network {
     }
     pub async fn preview(&self, url: &Url) -> Result<Preview, ()> {
         if let Some(status) = XStatus::from_url(url) {
-            return Ok(tokio::time::timeout(DEADLINE, self.x_preview(&status))
-                .await
-                .unwrap_or_else(|_| x_post::preview(status.state(State::Unavailable))));
+            return Ok(
+                tokio::time::timeout(DEADLINE, x_source::preview(self, &status))
+                    .await
+                    .unwrap_or_else(|_| x_post::preview(status.state(State::Unavailable))),
+            );
+        }
+        if let Some(answer) = youtube::lookup(self, url).await {
+            return Ok(answer);
         }
         tokio::time::timeout(DEADLINE, self.load(url))
             .await
@@ -177,54 +191,13 @@ impl Network {
             bytes,
         ))
     }
-    async fn x_preview(&self, status: &XStatus<'_>) -> Preview {
-        let mut budget = MAX;
-        let mut redirects = 0;
-        let mut post = None;
-        if self.syndication_rate.admit(cache::now() / 60)
-            && let Some(endpoint) = x_source::syndication(status)
-            && let Ok(Ok((_, _, bytes))) = tokio::time::timeout(
-                SYNDICATION_DEADLINE,
-                self.get(endpoint, &mut budget, &mut redirects, Body::Provider),
-            )
-            .await
-        {
-            post = x_post::syndication(status, &bytes);
-        }
-        if post.is_none()
-            && let Some(endpoint) = x_source::oembed(status)
-            && let Ok((_, _, bytes)) = self
-                .get(endpoint, &mut budget, &mut redirects, Body::Provider)
-                .await
-        {
-            post = x_oembed::parse(status, &bytes);
-        }
-        let mut post = post.unwrap_or_else(|| status.state(State::Unavailable));
-        let answer = x_post::preview(post.clone());
-        // Bound serialized JSON too, including JSON escapes and cache bookkeeping.
-        if serde_json::to_vec(&answer).is_ok_and(|bytes| bytes.len() <= RESPONSE_LIMIT - 128) {
-            return answer;
-        }
-        post.state = match post.state {
-            State::Ready(mut data) | State::Partial(mut data) => {
-                data.quote = None;
-                State::Partial(data)
-            }
-            state => state,
-        };
-        let answer = x_post::preview(post);
-        if serde_json::to_vec(&answer).is_ok_and(|bytes| bytes.len() <= RESPONSE_LIMIT - 128) {
-            answer
-        } else {
-            x_post::preview(status.state(State::Unavailable))
-        }
-    }
     async fn load(&self, url: &Url) -> Result<Preview, ()> {
-        let mut budget = MAX;
+        let mut budget = MAX - DISCOVERY;
         let mut redirects = 0;
         let (final_url, mime, bytes) = self
             .get(url.clone(), &mut budget, &mut redirects, Body::Page)
             .await?;
+        budget += DISCOVERY;
         let html = metadata::decode(&bytes, &mime);
         // Do not hold the non-Send DOM across an await.
         let (mut preview, discovery) = metadata::page(&final_url, &html);

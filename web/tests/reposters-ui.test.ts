@@ -1,4 +1,5 @@
-// Who reposted: the list under the repost count and the "reposted by" line, on the mock engine's reposter fixtures.
+// Who reposted (owner Post 346460: seen the way reactions are): the chip row's disclosure and the "reposted by" line,
+// on the mock engine's reposter fixtures.
 import { afterEach, expect, it } from 'vitest';
 import type { ActivityOutput, ActivityQuery } from '../src/engine/activity-types.ts';
 import { activityInput } from '../src/engine/mock/activity.ts';
@@ -8,6 +9,8 @@ import { noteRow } from '../src/engine/mock/rows.ts';
 import { createWorld, idOf } from '../src/engine/mock/world.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { createSignal } from '../src/shared/signal.ts';
+import { reactionChips } from '../src/views/note-actions.ts';
+import { createReactors } from '../src/views/reactors.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
 import { createReposters } from '../src/views/reposters.ts';
 import { setup } from './acts-fixture.ts';
@@ -63,65 +66,69 @@ function engineWith(page = 40) {
 
 function opened(fixture: keyof typeof REPOSTER_FIXTURES, page?: number) {
   const { env, row, queries, active } = engineWith(page);
-  const host = document.body.appendChild(document.createElement('div'));
-  const door = createReposters(row(fixture), env)!;
-  const count = door.count(host, '1')!;
-  count.click();
-  const panel = document.getElementById(count.getAttribute('aria-controls')!)!;
-  return { count, panel, queries, active, host };
+  const ends = createReactors(row(fixture), env)!;
+  const chips = document.body.appendChild(document.createElement('div'));
+  chips.append(ends.first, ends.last);
+  const toggle = ends.first as HTMLButtonElement;
+  toggle.click();
+  return { toggle, panel: ends.last, queries, active };
 }
 const names = (panel: HTMLElement) =>
-  [...panel.querySelectorAll('.repost-person .name')].map((n) => n.textContent?.trim());
+  [...panel.querySelectorAll('.rgroup.reposts .ractor .name')].map((n) => n.textContent?.trim());
 
-it('an empty answer says so, and the panel opens under the control that was pressed', () => {
-  const { count, panel, queries, host } = opened('empty');
-  expect(count.getAttribute('aria-expanded')).toBe('true');
-  expect(panel.previousElementSibling).toBe(host);
-  expect(panel.dataset.state).toBe('empty');
-  expect(panel.textContent).toContain('No reposts found yet.');
-  expect(queries[0]).toMatchObject({ kind: 'reposters', offset: 0, fetch: true });
+it('a note with reposts and no reactions still has the disclosure, and nothing to open has none', () => {
+  const { env, row } = engineWith();
+  const one = reactionChips(row('one'), env)!;
+  expect(one.querySelector('.reactors-toggle')?.getAttribute('title')).toBe('Who reposted');
+  expect(one.querySelector('.rchip')).toBeNull();
+  expect(reactionChips(row('empty'), env)).toBeNull();
+  setLang('ja');
+  expect(
+    reactionChips(row('one'), env)!.querySelector('.reactors-toggle')?.getAttribute('title'),
+  ).toBe('リポストした人を表示');
 });
 
-it('one reposter has a face, a name and a time', () => {
-  const { panel } = opened('one');
+it('one reposter is a group under the repost mark: a face, a name and a time, as a reactor', () => {
+  const { toggle, panel, queries } = opened('one');
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  expect(toggle.title).toBe('Hide who reposted');
   expect(names(panel)).toEqual(['高橋 葵']);
-  expect(panel.querySelector('.repost-person .avb')).not.toBeNull();
-  expect(panel.querySelector('.repost-at')?.textContent).not.toBe('');
+  expect(panel.querySelector('.rgroup.reposts .rgmark .i-repost')).not.toBeNull();
+  expect(panel.querySelector('.rgroup.reposts .ractor .avb')).not.toBeNull();
+  expect(panel.querySelector('.ractor-at')?.textContent).not.toBe('');
+  // Only what the note counts is asked for.
+  expect(queries.map((q) => [q.kind, q.offset, q.fetch])).toEqual([['reposters', 0, true]]);
 });
 
 it('65 people page in order, once each, and closing releases every watch', () => {
-  const { count, panel, queries, active } = opened('many', 20);
+  const { toggle, panel, queries, active } = opened('many', 20);
   expect(names(panel)).toHaveLength(20);
   for (const offset of [20, 40, 60]) {
-    panel.querySelector<HTMLButtonElement>('.repost-more')!.click();
-    expect(queries.at(-1)).toMatchObject({ offset, fetch: false });
+    panel.querySelector<HTMLButtonElement>('.rmore')!.click();
+    expect(queries.at(-1)).toMatchObject({ kind: 'reposters', offset, fetch: false });
   }
   const all = names(panel);
   expect(all).toHaveLength(65);
   expect(all[0]).toContain('Alexandria Rose');
   expect(all.slice(1, 4)).toEqual(['Reposter 2', 'Reposter 3', 'Reposter 4']);
   expect(new Set(all).size).toBe(65);
-  expect(panel.querySelector('.repost-more')).toBeNull();
-  count.click();
-  expect(count.getAttribute('aria-expanded')).toBe('false');
-  expect(panel.isConnected).toBe(false);
+  expect(panel.querySelector('.rmore')).toBeNull();
+  toggle.click();
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(panel.hidden).toBe(true);
   expect(active()).toBe(0);
 });
 
-it('the "reposted by" line opens the same list and moves it under itself', () => {
-  const { env, row } = engineWith();
+it('the "reposted by" line opens the same group under itself', () => {
+  const { env, row, active } = engineWith();
   const above = document.body.appendChild(document.createElement('div'));
-  const below = document.body.appendChild(document.createElement('div'));
-  const door = createReposters(row('one'), env)!;
-  const count = door.count(below, '1')!;
-  const line = door.line(above, 'reposted');
-  count.click();
+  const line = createReposters(row('one'), env)!.line(above, 'reposted');
   line.click();
   const panel = document.getElementById(line.getAttribute('aria-controls')!)!;
   expect(panel.previousElementSibling).toBe(above);
   expect(line.getAttribute('aria-expanded')).toBe('true');
-  expect(count.getAttribute('aria-expanded')).toBe('true');
+  expect(names(panel)).toEqual(['高橋 葵']);
   line.click();
   expect(panel.isConnected).toBe(false);
-  expect(count.getAttribute('aria-expanded')).toBe('false');
+  expect(active()).toBe(0);
 });

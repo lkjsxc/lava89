@@ -5,6 +5,10 @@ async fn fake() -> (fetch::Network, tokio::task::JoinHandle<()>) {
         .route("/private", get(|| async { (StatusCode::FOUND, [("location", "http://127.0.0.1/")]) }))
         .route("/loop", get(|| async { (StatusCode::FOUND, [("location", "/loop")]) }))
         .route("/large", get(|| async { axum::response::Html("x".repeat(fetch::MAX + 1)) }))
+        // Pages longer than the budget are read up to it; what the prefix holds still names the page.
+        .route("/long", get(|| async { axum::response::Html(format!("<meta property='og:title' content='Long page'>{}", "x".repeat(2 * fetch::MAX))) }))
+        .route("/late-meta", get(|| async { axum::response::Html(format!("{}<meta property='og:title' content='Too late'>", "x".repeat(fetch::MAX))) }))
+        .route("/oembed", get(|q: axum::extract::RawQuery| async move { let ok = q.0.is_some_and(|q| q.contains("v%3DdQw4w9WgXcQ")); if ok { Json(serde_json::json!({"title":"A video","author_name":"A channel","thumbnail_url":"https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"})).into_response() } else { (StatusCode::BAD_REQUEST, "Bad Request").into_response() } }))
         .route("/slow", get(|| async { tokio::time::sleep(std::time::Duration::from_secs(7)).await; axum::response::Html("late") }))
         .route("/embed", get(|| async { axum::response::Html("<link rel='alternate' type='application/json+oembed' href='/json'><title>Fallback</title>") }))
         .route("/r1", get(|| async { (StatusCode::FOUND, [("location", "/r2")]) }))
@@ -30,6 +34,7 @@ async fn fake_sites_redirect_budget_and_discovery() {
         ("/redirect", "Local news"),
         ("/embed", "oEmbed title"),
         ("/r1", "Fallback"),
+        ("/long", "Long page"),
     ] {
         let u = security::target(&format!("http://public.test{path}"))
             .unwrap_or_else(|_| unreachable!());
@@ -38,10 +43,27 @@ async fn fake_sites_redirect_budget_and_discovery() {
             Some(title)
         );
     }
-    for path in ["/private", "/loop", "/large", "/slow"] {
+    for path in ["/private", "/loop", "/large", "/late-meta", "/slow"] {
         let u = security::target(&format!("http://public.test{path}"))
             .unwrap_or_else(|_| unreachable!());
         assert!(network.preview(&u).await.is_err());
+    }
+    for (link, state, title) in [
+        ("https://youtu.be/dQw4w9WgXcQ?t=5", "ready", "A video"),
+        (
+            "https://www.youtube.com/watch?v=xxxxxxxxxxx",
+            "unavailable",
+            "",
+        ),
+    ] {
+        let u = security::target(link).unwrap_or_else(|_| unreachable!());
+        let answer = network.preview(&u).await.unwrap_or_else(|_| unreachable!());
+        let post = answer.post.as_ref().map(serde_json::to_value);
+        let post = post.and_then(Result::ok).unwrap_or_default();
+        assert_eq!(
+            (post["state"].as_str(), answer.title.as_str()),
+            (Some(state), title)
+        );
     }
     task.abort();
 }

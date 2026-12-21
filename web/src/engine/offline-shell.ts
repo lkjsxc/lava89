@@ -8,7 +8,12 @@ const CHECK_INTERVAL_MS = 5 * 60_000;
 const CHECK_THROTTLE_MS = 60_000;
 const RELOAD_IDLE_MS = 5_000;
 
-export function installShell(hasDraft: () => boolean, notice: () => void, ready: Readiness): void {
+/** `notice(reload)` offers a confirmed update to a running session; only the reader's press reloads it. */
+export function installShell(
+  hasDraft: () => boolean,
+  notice: (reload: () => void) => void,
+  ready: Readiness,
+): void {
   if (!('serviceWorker' in navigator) || !globalThis.isSecureContext) return;
   const workers = navigator.serviceWorker;
   let controller = bootController;
@@ -34,17 +39,26 @@ export function installShell(hasDraft: () => boolean, notice: () => void, ready:
   const apply = (): void => {
     clearTimeout(wake);
     if (!pending || !active() || reloading || workers.controller !== controller) return;
-    const draft = hasDraft();
-    if (draft && !notified) {
+    // A running session keeps its document (owner Post 346460: unexpected reloads while reading). The handoff
+    // still serves its assets, and the next launch or reload opens the new release; the notice offers it now.
+    if (ready.get()) {
+      if (notified) return;
       notified = true;
-      notice();
+      const to = pending;
+      notice(() => {
+        reloading = true;
+        reloadPage('shell-update', to);
+      });
+      return;
     }
+    // An engine that never became ready has nothing to lose, and the update may repair it: reload once idle.
     const editing = document.activeElement?.matches(
       'textarea, input:not([type="checkbox"], [type="radio"], [type="button"]), [contenteditable="true"]',
     );
+    const busy = hasDraft() || editing;
     const remaining = RELOAD_IDLE_MS - (performance.now() - lastActivity);
-    if (draft || editing || remaining > 0) {
-      wake = setTimeout(apply, draft || editing ? RELOAD_IDLE_MS : remaining);
+    if (busy || remaining > 0) {
+      wake = setTimeout(apply, busy ? RELOAD_IDLE_MS : remaining);
       return;
     }
     reloading = true;

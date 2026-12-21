@@ -1,6 +1,13 @@
-use lava89_protocol::external_post::XStatus;
-use std::sync::Mutex;
+use super::{
+    Preview, cache,
+    fetch::{Body, MAX, Network},
+    x_oembed, x_post,
+};
+use lava89_protocol::external_post::{RESPONSE_LIMIT, State, XStatus};
+use std::{sync::Mutex, time::Duration};
 use url::Url;
+
+const SYNDICATION_DEADLINE: Duration = Duration::from_millis(3500);
 
 #[derive(Default)]
 pub struct Rate(Mutex<(u64, u8)>);
@@ -83,6 +90,50 @@ fn widget_token(id: &str) -> Option<String> {
             .filter_map(|digit| char::from_digit(digit, 36))
             .collect(),
     )
+}
+
+/// Widget JSON first, then official oEmbed, within the caller's deadline and one shared byte budget.
+pub(super) async fn preview(network: &Network, status: &XStatus<'_>) -> Preview {
+    let mut budget = MAX;
+    let mut redirects = 0;
+    let mut post = None;
+    if network.syndication_rate.admit(cache::now() / 60)
+        && let Some(endpoint) = syndication(status)
+        && let Ok(Ok((_, _, bytes))) = tokio::time::timeout(
+            SYNDICATION_DEADLINE,
+            network.get(endpoint, &mut budget, &mut redirects, Body::Provider),
+        )
+        .await
+    {
+        post = x_post::syndication(status, &bytes);
+    }
+    if post.is_none()
+        && let Some(endpoint) = oembed(status)
+        && let Ok((_, _, bytes)) = network
+            .get(endpoint, &mut budget, &mut redirects, Body::Provider)
+            .await
+    {
+        post = x_oembed::parse(status, &bytes);
+    }
+    let mut post = post.unwrap_or_else(|| status.state(State::Unavailable));
+    let answer = x_post::preview(post.clone());
+    // Bound serialized JSON too, including JSON escapes and cache bookkeeping.
+    if serde_json::to_vec(&answer).is_ok_and(|bytes| bytes.len() <= RESPONSE_LIMIT - 128) {
+        return answer;
+    }
+    post.state = match post.state {
+        State::Ready(mut data) | State::Partial(mut data) => {
+            data.quote = None;
+            State::Partial(data)
+        }
+        state => state,
+    };
+    let answer = x_post::preview(post);
+    if serde_json::to_vec(&answer).is_ok_and(|bytes| bytes.len() <= RESPONSE_LIMIT - 128) {
+        answer
+    } else {
+        x_post::preview(status.state(State::Unavailable))
+    }
 }
 
 #[cfg(test)]

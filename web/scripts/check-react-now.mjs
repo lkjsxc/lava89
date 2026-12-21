@@ -147,7 +147,7 @@ async function runMode(browser, name, dist, width, theme) {
       await expect.pressed(repost(note), true);
       if (name === 'candidate') {
         await expect.busy(repost(note), true);
-        assert.match(await row(note).locator('.repost-count').textContent(), /^1\+?$/);
+        assert.match(await row(note).locator('.a-repost > span').textContent(), /^1\+?$/);
         settle(await first(note, 6, 'repost menu'), true);
         await expect.busy(repost(note), false);
         await expect.pressed(repost(note), true);
@@ -243,7 +243,7 @@ async function runMode(browser, name, dist, width, theme) {
       await settledLayout();
       await tap(repost(refuse));
       await refusal(6, repost(refuse), menu('Repost'), 'refused repost');
-      assert.equal(await row(refuse).locator('.repost-count').count(), 0);
+      assert.equal(await row(refuse).locator('.a-repost > span').textContent(), '');
       // Two refusal toasts, in whatever words the strings use now (lava89-words renames them).
       const toasts = await page.evaluate(() => window.reactToasts);
       assert.equal(toasts.length, 2, JSON.stringify(toasts));

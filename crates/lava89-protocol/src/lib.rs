@@ -42,6 +42,7 @@ mod public_chat_metadata;
 pub mod reactions;
 pub mod relay_url;
 pub mod tags;
+pub mod youtube;
 
 pub use blossom::{
     BlossomAuthInput, BlossomBlobDescriptor, blossom_upload_auth_event, blossom_upload_endpoint,

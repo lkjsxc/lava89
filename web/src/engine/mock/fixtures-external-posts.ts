@@ -39,3 +39,27 @@ export const externalPostFixtures = {
   unavailable: { ...base, state: 'unavailable' },
   restricted: { ...base, state: 'restricted' },
 } as const satisfies Record<ExternalPost['state'], ExternalPost>;
+
+/** A YouTube video as the preview host answers it (oEmbed): title, channel and a poster in the video's frame. */
+export function youtubeFixture(
+  url: string,
+  short: boolean,
+  state: ExternalPost['state'],
+): ExternalPost {
+  if (state !== 'ready') return { provider: 'youtube', url, state } as ExternalPost;
+  const [w, h] = short ? [270, 480] : [480, 270];
+  const title = short
+    ? 'A minute by the river at dawn'
+    : '川沿いの朝 — fog lifting over the water (4K walk, no talking)';
+  return {
+    provider: 'youtube',
+    url,
+    state,
+    content: {
+      url,
+      author: { name: 'Komorebi Walks', url: 'https://www.youtube.com/@komorebi' },
+      text: [{ kind: 'text', text: title }],
+      media: [{ kind: 'video', url: photo(w, h, 200), width: w, height: h, alt: title }],
+    },
+  };
+}
