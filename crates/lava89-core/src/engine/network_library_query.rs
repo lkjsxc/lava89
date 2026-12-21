@@ -81,6 +81,9 @@ impl LibraryNetwork {
         if !self.subs.values().any(|s| s.detailed) {
             return;
         }
+        // The scheduler also disconnects idle sockets after their last page
+        // or failed authentication. Preserve that terminal result first.
+        self.settle_pages();
         let lost: Vec<_> = self
             .net
             .effects
@@ -93,7 +96,9 @@ impl LibraryNetwork {
         for url in lost {
             self.query_disconnected(&url);
         }
+    }
 
+    fn settle_pages(&mut self) {
         if !self
             .net
             .requests

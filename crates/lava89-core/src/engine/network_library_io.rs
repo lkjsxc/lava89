@@ -70,6 +70,20 @@ impl LibraryNetwork {
         {
             return;
         }
+        // End each detailed envelope at its own EOSE. Keep the page evidence
+        // for siblings, but retire the wire before it can demand a signature.
+        if let RelayMessage::Eose(wire) = &frame {
+            for r in self.net.requests.values_mut().filter(|r| {
+                r.relay == relay
+                    && r.sent
+                    && r.wire_id == *wire
+                    && r.members
+                        .iter()
+                        .any(|id| self.subs.get(id).is_some_and(|s| s.detailed))
+            }) {
+                r.live = false;
+            }
+        }
         if let RelayMessage::Closed {
             subscription_id,
             message,

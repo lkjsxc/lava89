@@ -44,8 +44,10 @@ impl Network {
         });
         for id in ids {
             let r = &self.requests[&id];
-            // Defer count buckets until the initial deadline, even across retries.
-            if (counts_filter(&r.filter) || r.filter.kinds.as_deref() == Some(&[5]))
+            // App count buckets wait for the view's initial reads. A direct
+            // library filter has no parent view and would wait on itself.
+            if r.purpose != "library"
+                && (counts_filter(&r.filter) || r.filter.kinds.as_deref() == Some(&[5]))
                 && self.requests.values().any(|q| {
                     q.relay == r.relay
                         && q.priority <= 1
