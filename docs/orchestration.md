@@ -131,13 +131,14 @@ configured/discovery capacity. Profile batches cannot absorb owner refreshes.
 
 ### Reconnect scheduling
 
-Read retries keep exponential backoff. Eight interleaved slots spread adjacent
-relay URLs over the existing subsecond jitter window. Foreground wake and
-pending posts keep their earlier connection deadlines. On a recovered socket,
-a previously answered account watch can wait up to one second before becoming
-eligible again. First answers, verification retries and watches shared with a
-view or an edit bypass that delay. The scheduler uses existing turns and checks
-current ownership each time. Quiet turns skip ranking when no read can send.
+A lone relay keeps its existing retry timing. Eight interleaved slots spread
+adjacent relay URLs over the subsecond jitter window after exponential backoff.
+Foreground wake and pending posts keep their earlier connection deadlines.
+After a reconnect, previously answered account watches may wait up to one
+second before becoming eligible again. First answers, verification retries
+and watches shared with a view or an edit bypass that delay. The scheduler
+uses existing turns and checks current ownership each time. Quiet turns skip
+ranking when no read can send.
 
 The engine scheduler owner checks aggregate socket opens and frames in short
 windows after a simultaneous disconnect, including relays with equal event

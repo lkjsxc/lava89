@@ -33,9 +33,13 @@ impl Network {
     // Equal traffic (including zero on a failed handshake) is common after a
     // shared outage. Interleave adjacent URLs across eight 125 ms slots within
     // the existing subsecond jitter budget. The host clock varies each retry.
-    fn reconnect_offset(&self, relay: &str, now: u64) -> u64 {
-        let rank = self.relays.keys().position(|url| url == relay).unwrap_or(0);
-        (rank as u64 * 5 % 8) * 125 + now % 121
+    fn reconnect_offset(&self, relay: &str, now: u64) -> Option<u64> {
+        // A lone route has no peers to stagger. Keep its watchdog deadline.
+        if self.relays.len() == 1 {
+            return None;
+        }
+        let rank = self.relays.keys().position(|url| url == relay)?;
+        Some((rank as u64 * 5 % 8) * 125 + now % 121)
     }
 
     /// Record the open before the Worker tick stages any waiting outbox notes.
@@ -46,7 +50,7 @@ impl Network {
             r.discovery_after = if r.failures == 0 {
                 0
             } else {
-                now.saturating_add(offset)
+                now.saturating_add(offset.unwrap_or(0))
             };
             r.wake_probe = None;
             r.wake_rtt = None;
@@ -89,6 +93,7 @@ impl Network {
             r.connected_since = None;
             r.last_error = Some("connection-lost".into());
             r.failures = r.failures.saturating_add(1);
+            let offset = offset.unwrap_or(r.received % 997);
             r.retry_at = now.saturating_add((1000u64 << r.failures.min(6)) + offset);
             if posting {
                 r.retry_at = r.retry_at.min(now + 1_500);
