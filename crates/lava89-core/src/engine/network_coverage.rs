@@ -86,6 +86,7 @@ mod tests {
             members: BTreeSet::from(["profile".into()]),
             role: "primary",
             read_slot: false,
+            auth_failure: None,
             verification_retry: false,
             sent: false,
             eose: true,

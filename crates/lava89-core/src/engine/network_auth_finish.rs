@@ -1,7 +1,23 @@
 //! Resume or fail only the authenticated owner's blocked work.
 use super::*;
+
+#[derive(Clone)]
+pub(in crate::engine::network) enum Failure {
+    Failed,
+    Timeout,
+    Rejected(String),
+}
+
 impl Network {
-    pub(super) fn auth_finished(&mut self, relay: &str, accepted: bool, message: &str, now: u64) {
+    pub(super) fn auth_finished(&mut self, relay: &str, result: Result<(), Failure>, now: u64) {
+        let accepted = result.is_ok();
+        // Keep existing diagnostics and publication messages separate from query causes.
+        let message = match &result {
+            Ok(()) => "",
+            Err(Failure::Failed) => "authentication-failed",
+            Err(Failure::Timeout) => "authentication-timeout",
+            Err(Failure::Rejected(text)) => text.as_str(),
+        };
         let Some(r) = self.relays.get_mut(relay) else {
             return;
         };
@@ -40,6 +56,9 @@ impl Network {
             q.sent = false;
             q.eose = false;
             q.complete = !accepted;
+            if q.purpose == "library" {
+                q.auth_failure = result.as_ref().err().cloned().map(Box::new);
+            }
             q.ready_at = now;
             if accepted {
                 r.auth.blocked.remove(&id);
@@ -83,7 +102,7 @@ impl Network {
             if !self.auth_needed(&job.relay, &job.event.pubkey, now) {
                 self.auth_cancel(&job);
             } else if now >= job.deadline {
-                self.auth_finished(&job.relay, false, "authentication-timeout", now);
+                self.auth_finished(&job.relay, Err(Failure::Timeout), now);
             }
         }
         for r in self.relays.values_mut() {
@@ -97,6 +116,9 @@ impl Network {
                     && now >= q.deadline
                 {
                     q.complete = true;
+                    if q.purpose == "library" {
+                        q.auth_failure = Some(Box::new(Failure::Timeout));
+                    }
                     self.profiles_changed = true;
                 }
             }

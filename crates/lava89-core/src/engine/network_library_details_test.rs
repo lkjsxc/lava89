@@ -68,9 +68,10 @@ fn library_auth_requires_demand_and_ignores_stale_signatures() {
     let unsigned = serde_json::from_value(first["event"].clone()).expect("event");
     let signed = json!(accounts.sign(&unsigned).expect("sign").expect("signature"));
     lib.message(RELAY, r#"["AUTH","challenge-b"]"#, NOW + 6);
+    assert!(lib.output().is_empty(), "old signing call is still open");
+    lib.auth_reply(RELAY, token, &signed, NOW + 7);
     let second = lib.output().pop().expect("replacement job");
     assert_eq!(second["event"]["tags"][1][1], "challenge-b");
-    lib.auth_reply(RELAY, token, &signed, NOW + 7);
     let replacement = second["token"]
         .as_str()
         .expect("token")
@@ -81,7 +82,7 @@ fn library_auth_requires_demand_and_ignores_stale_signatures() {
     assert!(
         lib.output()
             .iter()
-            .any(|m| m["result"]["reason"] == "authentication-failed")
+            .any(|m| m["result"] == json!({"url":RELAY,"status":"closed","cause":"auth-failed"}))
     );
     assert_eq!(lib.snapshot(), "[]");
 }
@@ -159,9 +160,59 @@ fn reconfigure_only_interrupts_unanswered_relays_and_bounds_reasons() {
     assert_eq!(
         results,
         [
-            json!({"url":RELAY,"status":"closed","reason":"界".repeat(512)}),
-            json!({"url":second,"status":"disconnected"}),
+            json!({"url":RELAY,"status":"closed","cause":"refused","reason":"界".repeat(512)}),
+            json!({"url":second,"status":"disconnected","cause":"reconfigured"}),
         ]
     );
     assert!(lib.net.requests.is_empty());
 }
+
+#[test]
+fn unanswered_read_has_no_receipt_until_disconnect_or_caller_deadline() {
+    let mut lib = start();
+    lib.query("q".into(), vec![json!({"kinds":[1]})], NOW + 2)
+        .expect("query");
+    lib.tick(NOW + 100);
+    assert!(lib.output().is_empty());
+    lib.disconnected(RELAY, NOW + 101);
+    assert_eq!(
+        lib.output()[0]["result"],
+        json!({"url":RELAY,"status":"disconnected","cause":"connection-lost"})
+    );
+}
+
+#[test]
+fn full_relay_page_reports_truncation_at_eose() {
+    let mut lib = start();
+    lib.query("q".into(), vec![json!({"kinds":[1],"limit":1})], NOW + 2)
+        .expect("query");
+    let wire = frames(&mut lib)
+        .into_iter()
+        .find(|f| f[0] == "REQ")
+        .expect("request");
+    let event = finalize_event(
+        &EventTemplate {
+            pubkey: None,
+            created_at: 1,
+            kind: 1,
+            tags: vec![],
+            content: "one".into(),
+        },
+        &generate_secret_key(),
+    )
+    .expect("event");
+    lib.message(
+        RELAY,
+        &json!(["EVENT", wire[1], event]).to_string(),
+        NOW + 3,
+    );
+    assert_eq!(lib.output(), [json!({"t":"event","sub":"q","event":event})]);
+    lib.message(RELAY, &json!(["EOSE", wire[1]]).to_string(), NOW + 4);
+    assert_eq!(
+        lib.output()[0]["result"],
+        json!({"url":RELAY,"status":"truncated","cause":"page-full"})
+    );
+}
+
+#[path = "network_library_signing_test.rs"]
+mod signing;

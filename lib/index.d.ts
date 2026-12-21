@@ -51,10 +51,15 @@ export interface DetailedQueryOptions extends QueryOptions {
 }
 export type QueryRelayResult = {
   url: string;
-  /** A full relay page or local cap is conservatively marked truncated. */
-  status: 'eose' | 'closed' | 'timeout' | 'disconnected' | 'truncated';
+  /** Untrusted relay text for display only. */
   reason?: string;
-};
+} & (
+  | { status: 'eose'; cause?: never }
+  | { status: 'truncated'; cause: 'page-full' | 'event-cap' }
+  | { status: 'disconnected'; cause: 'connection-lost' | 'reconfigured' }
+  | { status: 'timeout'; cause: 'no-answer' | 'auth-pending' }
+  | { status: 'closed'; cause: 'auth-required' | 'auth-failed' | 'auth-timeout' | 'auth-rejected' | 'refused' }
+);
 export interface QueryResult {
   events: NostrEvent[];
   relays: QueryRelayResult[];

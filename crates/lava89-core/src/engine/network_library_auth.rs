@@ -36,7 +36,14 @@ impl LibraryNetwork {
         let Some(key) = self.auth_key.as_deref() else {
             return;
         };
-        while let Some(job) = self.net.next_auth(self.auth_key.as_slice(), Some(key), now) {
+        let job = if self.signing.is_none() {
+            self.net.next_auth(self.auth_key.as_slice(), Some(key), now)
+        } else {
+            None
+        };
+        self.update_waits();
+        if let Some(job) = job {
+            self.signing = Some((job.relay.clone(), job.token()));
             self.output.push(json!({"t":"auth","relay":job.relay,
                 "token":job.token().to_string(),"event":job.event}));
         }
@@ -53,17 +60,61 @@ impl LibraryNetwork {
         }
     }
 
+    // Report both the active call and reads queued behind it. Once signed,
+    // an unanswered AUTH or retried REQ is waiting on the relay again.
+    fn update_waits(&mut self) {
+        let Some(key) = self.auth_key.as_deref() else {
+            return;
+        };
+        let mut waiting = BTreeSet::new();
+        for (url, r) in &self.net.relays {
+            for id in r.auth.signing_reads(key) {
+                let Some(q) = self.net.requests.get(id) else {
+                    continue;
+                };
+                if q.complete || !auth::request_needs(&q.filter, key, Some(key)) {
+                    continue;
+                }
+                for sub in &q.members {
+                    if self.subs.get(sub).is_some_and(|s| s.detailed) {
+                        waiting.insert((sub.clone(), url.clone()));
+                    }
+                }
+            }
+        }
+        for (sub, relay) in waiting.difference(&self.waiting) {
+            self.output
+                .push(json!({"t":"relay-wait","sub":sub,"relay":relay}));
+        }
+        for (sub, relay) in self.waiting.difference(&waiting) {
+            if self.subs.contains_key(sub) {
+                self.output
+                    .push(json!({"t":"relay-resume","sub":sub,"relay":relay}));
+            }
+        }
+        self.waiting = waiting;
+    }
+
     pub fn auth_reply(&mut self, relay: &str, token: u64, value: &Value, now: u64) {
-        let Some(job) = self
+        if !self
+            .signing
+            .as_ref()
+            .is_some_and(|(url, id)| url == relay && *id == token)
+        {
+            return;
+        }
+        // A stale reply releases only its own physical slot. The socket's
+        // generation still controls whether the signature can be used.
+        self.signing = None;
+        if let Some(job) = self
             .net
             .relays
             .get(relay)
             .and_then(|r| r.auth.unsigned_job(token))
-        else {
-            return;
-        };
-        let event = parse_nostr_event_value(value, None).map_err(|_| "authentication-failed");
-        self.net.auth_signed(&job, event, now);
+        {
+            let event = parse_nostr_event_value(value, None).map_err(|_| "authentication-failed");
+            self.net.auth_signed(&job, event, now);
+        }
         self.tick(now);
     }
 }

@@ -205,6 +205,7 @@ impl Network {
                         members,
                         role: role.unwrap_or("primary"),
                         read_slot,
+                        auth_failure: None,
                         verification_retry: previous.is_some_and(|r| r.verification_retry),
                         sent: false,
                         eose: exhausted,

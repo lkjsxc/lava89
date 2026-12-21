@@ -36,7 +36,7 @@ impl LibraryNetwork {
     // request into an empty EOSE when setRelays replaces the live subscriptions.
     pub(super) fn end_queries(&mut self) {
         for url in self.net.relay_order.clone() {
-            self.query_disconnected(&url);
+            self.query_disconnected(&url, "reconfigured");
         }
         self.subs.retain(|_, s| !s.detailed);
     }
@@ -52,9 +52,20 @@ impl LibraryNetwork {
             .collect()
     }
 
-    fn terminal(&mut self, sub: &str, url: &str, status: &str, reason: Option<&str>) {
+    fn terminal(
+        &mut self,
+        sub: &str,
+        url: &str,
+        status: &str,
+        cause: Option<&str>,
+        reason: Option<&str>,
+    ) {
         self.remove_requests(sub, Some(url));
         let mut result = json!({"url":url,"status":status});
+        self.waiting.remove(&(sub.to_owned(), url.to_owned()));
+        if let Some(cause) = cause {
+            result["cause"] = cause.into();
+        }
         if let Some(text) = reason {
             result["reason"] = Value::String(text.chars().take(512).collect());
         }
@@ -62,18 +73,23 @@ impl LibraryNetwork {
             .push(json!({"t":"relay","sub":sub,"result":result}));
     }
 
-    fn query_disconnected(&mut self, url: &str) {
+    fn query_disconnected(&mut self, url: &str, cause: &str) {
         for sub in self.owners(url, None) {
-            self.terminal(&sub, url, "disconnected", None);
+            self.terminal(&sub, url, "disconnected", Some(cause), None);
         }
     }
 
     pub(super) fn query_closed(&mut self, relay: &str, wire: &str, reason: &str) {
         for sub in self.owners(relay, Some(wire)) {
-            if reason.starts_with("auth-required:") && self.can_auth_read(relay, wire) {
-                continue;
-            }
-            self.terminal(&sub, relay, "closed", Some(reason));
+            let cause = if reason.starts_with("auth-required:") {
+                if self.can_auth_read(relay, wire) {
+                    continue;
+                }
+                "auth-required"
+            } else {
+                "refused"
+            };
+            self.terminal(&sub, relay, "closed", Some(cause), Some(reason));
         }
     }
 
@@ -94,7 +110,7 @@ impl LibraryNetwork {
             })
             .collect();
         for url in lost {
-            self.query_disconnected(&url);
+            self.query_disconnected(&url, "connection-lost");
         }
     }
 
@@ -112,7 +128,7 @@ impl LibraryNetwork {
         #[derive(Default)]
         struct Progress {
             pending: bool,
-            failed: bool,
+            failed: Option<(&'static str, Option<String>)>,
             full: bool,
         }
         let mut groups = BTreeMap::new();
@@ -125,26 +141,31 @@ impl LibraryNetwork {
                     .entry((sub, &r.relay))
                     .or_insert_with(Progress::default);
                 group.pending |= !r.page_eose;
-                group.failed |= r.complete && !r.page_eose;
+                if r.complete && !r.page_eose {
+                    group.failed = Some(match r.auth_failure.as_deref() {
+                        Some(auth::Failure::Failed) => ("auth-failed", None),
+                        Some(auth::Failure::Timeout) => ("auth-timeout", None),
+                        Some(auth::Failure::Rejected(text)) => {
+                            ("auth-rejected", Some(text.clone()))
+                        }
+                        None => ("auth-required", None),
+                    });
+                }
                 group.full |= r.received.len() >= r.page_limit;
             }
         }
         let done: Vec<_> = groups
             .into_iter()
-            .filter(|(_, g)| g.failed || !g.pending)
+            .filter(|(_, g)| g.failed.is_some() || !g.pending)
             .map(|((s, u), g)| (s.clone(), u.clone(), g))
             .collect();
         for (sub, url, g) in done {
-            if g.failed {
-                let reason = self.net.relays.get(&url).and_then(|r| r.last_error.clone());
-                self.terminal(
-                    &sub,
-                    &url,
-                    "closed",
-                    reason.as_deref().or(Some("authentication-failed")),
-                );
+            if let Some((cause, reason)) = g.failed {
+                self.terminal(&sub, &url, "closed", Some(cause), reason.as_deref());
+            } else if g.full {
+                self.terminal(&sub, &url, "truncated", Some("page-full"), None);
             } else {
-                self.terminal(&sub, &url, if g.full { "truncated" } else { "eose" }, None);
+                self.terminal(&sub, &url, "eose", None, None);
             }
         }
     }
