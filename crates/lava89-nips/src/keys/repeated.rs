@@ -3,10 +3,6 @@ use super::public_comb::PublicComb;
 use crate::{Error, Result};
 use k256::schnorr::{Signature, VerifyingKey};
 
-// Per verifier, retain at most 64 public identifiers, eight 256-point author
-// tables, and one shared generator table. The Worker releases all on teardown.
-const TRACKED: usize = 64;
-const TABLES: usize = 8;
 const PROMOTE: u8 = 6;
 
 struct Author {
@@ -16,32 +12,78 @@ struct Author {
 }
 
 /// Public BIP-340 verification state for one incoming event stream.
-#[derive(Default)]
 pub struct VerificationCache {
     generator: Option<PublicComb>,
     authors: Vec<Author>,
-    clock: u8,
+    tracked: usize,
+    tables: usize,
+    clock: usize,
+}
+
+impl Default for VerificationCache {
+    fn default() -> Self {
+        Self::with_byte_budget(Self::DEFAULT_BYTES)
+    }
 }
 
 impl VerificationCache {
+    /// Retained heap budget for a default relay ingestion engine.
+    pub const DEFAULT_BYTES: usize = 512 * 1024;
+    /// Cap linear lookup work even for callers requesting an oversized cache.
+    pub const MAX_BYTES: usize = 8 * 1024 * 1024;
+
+    /// Budget retained heap storage, including spare identifier slots and the
+    /// shared generator. Small budgets fall back to ordinary verification.
+    /// Fixed object headers and temporary verification scratch are separate.
+    pub fn with_byte_budget(bytes: usize) -> Self {
+        let bytes = bytes.min(Self::MAX_BYTES);
+        // Reserve a small fraction for identifiers. This keeps several
+        // candidates per table without linear scans of a full table's slack.
+        let identifiers = bytes / 64;
+        let tables = ((bytes - identifiers) / PublicComb::BYTES).saturating_sub(1);
+        let tracked = identifiers / size_of::<Author>();
+        Self {
+            generator: None,
+            authors: Vec::new(),
+            tracked,
+            tables,
+            clock: 0,
+        }
+    }
+
     fn record(&mut self, bytes: &[u8; 32], index: Option<usize>, key: Option<VerifyingKey>) {
-        self.clock = self.clock.wrapping_add(1);
+        if self.tables == 0 {
+            return;
+        }
+        self.clock += 1;
         // Age popularity so a new feed can displace previously frequent authors.
-        if self.clock == 0 {
+        if self.clock >= (self.tables * usize::from(PROMOTE)).max(256) {
+            self.clock = 0;
             for author in &mut self.authors {
                 author.hits /= 2;
             }
         }
         let Some(index) = index else {
-            if self.authors.len() == TRACKED
-                && let Some((victim, _)) = self
+            if self.authors.len() == self.tracked {
+                let Some((victim, _)) = self
                     .authors
                     .iter()
                     .enumerate()
                     .filter(|(_, author)| author.table.is_none())
                     .min_by_key(|(_, author)| author.hits)
-            {
+                else {
+                    return;
+                };
                 self.authors.swap_remove(victim);
+            } else if self.authors.len() == self.authors.capacity() {
+                let additional = self
+                    .authors
+                    .len()
+                    .max(1)
+                    .min(self.tracked - self.authors.len());
+                if self.authors.try_reserve_exact(additional).is_err() {
+                    return;
+                }
             }
             self.authors.push(Author {
                 bytes: *bytes,
@@ -60,7 +102,7 @@ impl VerificationCache {
             .iter()
             .enumerate()
             .filter(|(_, author)| author.table.is_some());
-        if hot.clone().count() == TABLES {
+        if hot.clone().count() == self.tables {
             let Some((victim, _)) = hot
                 .min_by_key(|(_, author)| author.hits)
                 .filter(|(_, author)| hits > author.hits.saturating_add(1))
@@ -90,50 +132,5 @@ impl VerificationCache {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn new_authors_displace_old_tables_within_the_point_budget() -> Result<()> {
-        let mut cache = VerificationCache::default();
-        let key = k256::schnorr::SigningKey::from_bytes(&[1; 32]).map_err(|_| Error::Key)?;
-        // Eviction operates on public identifiers and counts. Reuse a point to
-        // exercise that policy without generating a large set of signatures.
-        for epoch in 0..3 {
-            for author in 0..72 {
-                let bytes = [epoch * 72 + author; 32];
-                for _ in 0..12 {
-                    let index = cache.authors.iter().position(|entry| entry.bytes == bytes);
-                    let cold = index.is_none_or(|i| cache.authors[i].table.is_none());
-                    cache.record(&bytes, index, cold.then_some(*key.verifying_key()));
-                    assert!(cache.authors.len() <= TRACKED);
-                    assert!(
-                        cache
-                            .authors
-                            .iter()
-                            .filter(|entry| entry.table.is_some())
-                            .count()
-                            <= TABLES
-                    );
-                }
-            }
-        }
-        assert_eq!(cache.authors.len(), TRACKED);
-        assert_eq!(
-            cache
-                .authors
-                .iter()
-                .filter(|entry| entry.table.is_some())
-                .count(),
-            TABLES
-        );
-        assert!(
-            cache
-                .authors
-                .iter()
-                .filter(|entry| entry.table.is_some())
-                .all(|entry| entry.bytes[0] >= 144)
-        );
-        Ok(())
-    }
-}
+#[path = "repeated_test.rs"]
+mod tests;

@@ -20,6 +20,12 @@ pub enum VerificationResult {
 pub struct EventVerifier(lava89_nips::keys::VerificationCache);
 
 impl EventVerifier {
+    pub fn with_byte_budget(bytes: usize) -> Self {
+        Self(lava89_nips::keys::VerificationCache::with_byte_budget(
+            bytes,
+        ))
+    }
+
     pub fn verify(&mut self, event: &NostrEvent) -> VerificationResult {
         owned_result(event, self.verify_ref(event))
     }

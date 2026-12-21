@@ -65,12 +65,19 @@ verdicts against the previous JSON value representation.
 
 ## Repeated authors
 
-The signature verifier counts successful checks for up to 64 public keys per
-relay ingestion engine. Six successful checks qualify an author for one of eight tables. Once
-full, the cache replaces its least-used table when a candidate leads by two
-checks. Counts halve every 256 successful checks. A Worker restart clears
-the cache. Each table contains 256 affine public points, with one additional
-generator table initialized on first use. Table construction is synchronous.
+Each relay ingestion engine budgets 512 KiB by default for verification.
+`VerificationCache::with_byte_budget` reserves 1/64 for successful authors
+and the rest for whole tables of 256 affine public points, including one
+shared generator. A small budget disables caching. The 8 MiB ceiling also
+bounds lookup work. This limits retained heap allocations, excluding the
+fixed cache object, allocator overhead and temporary arithmetic scratch.
+Accounts and signature acceptance are independent of cache capacity.
+
+Six successful checks qualify an author. A candidate must lead the least
+popular table by two checks to replace it. Counts halve after the larger of
+256 checks or six per available author table. One-off authors can displace
+other candidates without evicting hot tables. Tables are built synchronously
+on demand and released at Worker teardown.
 
 The ordinary verifier checks a new author. On a table hit, k256 parses the
 signature and an eight-tooth fixed-base comb calculates both public scalar
