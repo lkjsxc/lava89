@@ -30,9 +30,24 @@ impl Network {
         self.tick_with_store(now, store);
     }
 
+    // Equal traffic (including zero on a failed handshake) is common after a
+    // shared outage. Interleave adjacent URLs across eight 125 ms slots within
+    // the existing subsecond jitter budget. The host clock varies each retry.
+    fn reconnect_offset(&self, relay: &str, now: u64) -> u64 {
+        let rank = self.relays.keys().position(|url| url == relay).unwrap_or(0);
+        (rank as u64 * 5 % 8) * 125 + now % 121
+    }
+
     /// Record the open before the Worker tick stages any waiting outbox notes.
     pub fn relay_opened(&mut self, relay: &str, now: u64) {
+        let offset = self.reconnect_offset(relay, now);
         if let Some(r) = self.relays.get_mut(relay) {
+            // A foreground wake can bypass socket backoff on every route.
+            r.discovery_after = if r.failures == 0 {
+                0
+            } else {
+                now.saturating_add(offset)
+            };
             r.wake_probe = None;
             r.wake_rtt = None;
             r.read_rtt = None;
@@ -62,6 +77,7 @@ impl Network {
                     && p.recovery.get(relay) != Some(&note_recovery::Recovery::Retried)
                     && p.pending_on(relay, now)
             });
+        let offset = self.reconnect_offset(relay, now);
         if let Some(r) = self.relays.get_mut(relay) {
             r.upgrade_failed |= r.connecting;
             r.note_read_pending = false;
@@ -73,7 +89,7 @@ impl Network {
             r.connected_since = None;
             r.last_error = Some("connection-lost".into());
             r.failures = r.failures.saturating_add(1);
-            r.retry_at = now + 1000 * (1u64 << r.failures.min(6)) + (r.received % 997);
+            r.retry_at = now.saturating_add((1000u64 << r.failures.min(6)) + offset);
             if posting {
                 r.retry_at = r.retry_at.min(now + 1_500);
             }
@@ -189,3 +205,7 @@ impl Network {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "network_reconnect_test.rs"]
+mod reconnect_tests;

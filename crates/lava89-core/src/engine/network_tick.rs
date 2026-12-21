@@ -14,6 +14,46 @@ impl Network {
         self.drive_connections(now);
         self.send_pending(now);
         self.close_silent_wires(now);
+        self.dispatch_reads(now, store);
+        self.settle(now);
+        if self.care.is_some() && !store.is_some_and(|s| s.pressure_admission_paused()) {
+            self.schedule_care(now);
+        }
+    }
+
+    fn ready_to_send(&self, r: &Request, now: u64) -> bool {
+        if r.sent
+            || r.complete
+            || r.eose
+            || now < r.ready_at
+            || (r.verification_retry && self.verifying)
+        {
+            return false;
+        }
+        let Some(relay) = self.relays.get(&r.relay) else {
+            return false;
+        };
+        if !relay.online || now < relay.cooldown_until {
+            return false;
+        }
+        // Test current ownership at dispatch. Joining a watch for a visible
+        // read or edit must immediately bypass the background replay delay.
+        if now < relay.discovery_after
+            && r.page_eose
+            && !r.verification_retry
+            && r.members.len() == 1
+            && r.members.contains("~account-discovery")
+        {
+            return false;
+        }
+        now >= relay.next_req_at || r.purpose == "library" || visible_profile(r)
+    }
+
+    fn dispatch_reads(&mut self, now: u64, store: Option<&crate::store::Store>) {
+        // Quiet turns and verification slices commonly have no work to rank.
+        if !self.requests.values().any(|r| self.ready_to_send(r, now)) {
+            return;
+        }
         let mut counts = self.delivery_check_counts();
         let mut wires = BTreeSet::new();
         for r in self.requests.values().filter(|r| r.sent) {
@@ -44,6 +84,9 @@ impl Network {
         });
         for id in ids {
             let r = &self.requests[&id];
+            if !self.ready_to_send(r, now) {
+                continue;
+            }
             // App count buckets wait for the view's initial reads. A direct
             // library filter has no parent view and would wait on itself.
             if r.purpose != "library"
@@ -56,22 +99,6 @@ impl Network {
                         && now < q.initial_deadline
                         && q.shares_view(r)
                 })
-            {
-                continue;
-            }
-            if now < r.ready_at
-                || (r.verification_retry && self.verifying)
-                || r.sent
-                || r.complete
-                || r.eose
-                || !self.relays.get(&r.relay).is_some_and(|s| s.online)
-            {
-                continue;
-            }
-            if now < self.relays[&r.relay].cooldown_until
-                || (r.purpose != "library"
-                    && !visible_profile(r)
-                    && now < self.relays[&r.relay].next_req_at)
             {
                 continue;
             }
@@ -190,10 +217,6 @@ impl Network {
                 *count += 1;
             }
             self.send_group(&id, now, store);
-        }
-        self.settle(now);
-        if self.care.is_some() && !store.is_some_and(|s| s.pressure_admission_paused()) {
-            self.schedule_care(now);
         }
     }
 }

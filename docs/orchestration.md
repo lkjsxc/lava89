@@ -129,6 +129,21 @@ owner discovery does not repeatedly preempt feeds. Hiding releases discovery;
 removing an account releases its wants. Routes remain bounded to existing
 configured/discovery capacity. Profile batches cannot absorb owner refreshes.
 
+### Reconnect scheduling
+
+Read retries keep exponential backoff. Eight interleaved slots spread adjacent
+relay URLs over the existing subsecond jitter window. Foreground wake and
+pending posts keep their earlier connection deadlines. On a recovered socket,
+a previously answered account watch can wait up to one second before becoming
+eligible again. First answers, verification retries and watches shared with a
+view or an edit bypass that delay. The scheduler uses existing turns and checks
+current ownership each time. Quiet turns skip ranking when no read can send.
+
+The engine scheduler owner checks aggregate socket opens and frames in short
+windows after a simultaneous disconnect, including relays with equal event
+counts. Per-relay spacing alone can still synchronize the whole set. Check
+verified catch-up and fresh delivery after idle on the same fixture.
+
 ## Stats and protocol
 
 Existing per-relay event, duplicate, byte, subscription and latency observations

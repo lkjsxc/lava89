@@ -18,6 +18,7 @@ pub struct Relay {
     pub(in crate::engine) note_read_pending: bool,
     pub last_rx: u64,
     pub retry_at: u64,
+    pub(in crate::engine) discovery_after: u64, // Answered account watches on this socket only.
     pub(in crate::engine) wake_probe: Option<super::wake::Probe>,
     // One timestamp and round-trip measurement per source on this connection.
     pub(in crate::engine) wake_rtt: Option<(u64, u64)>,
