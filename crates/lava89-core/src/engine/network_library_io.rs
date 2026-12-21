@@ -70,11 +70,21 @@ impl LibraryNetwork {
         {
             return;
         }
+        if let RelayMessage::Closed {
+            subscription_id,
+            message,
+        } = &frame
+        {
+            self.query_closed(relay, subscription_id, message);
+        }
         if let RelayMessage::Ok {
             event_id,
             accepted,
             message,
         } = &frame
+            && !(!accepted
+                && message.starts_with("auth-required:")
+                && self.can_auth_write(relay, event_id))
             && self
                 .net
                 .publications
@@ -150,6 +160,8 @@ impl LibraryNetwork {
         // No app account, outbox, hydration or relay discovery.
         self.net.tick(now);
         self.net.drain_output();
+        self.settle_queries();
+        self.drive_auth(now);
         self.emit_eose();
         let finished: Vec<_> = self
             .posts

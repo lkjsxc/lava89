@@ -2,7 +2,11 @@
 use super::*;
 use crate::engine::signer_orchestration::SignerWork;
 use std::cmp::Reverse;
-pub(super) fn request_needs(filter: &NostrFilter, account: &str, active: Option<&str>) -> bool {
+pub(in crate::engine::network) fn request_needs(
+    filter: &NostrFilter,
+    account: &str,
+    active: Option<&str>,
+) -> bool {
     if filter
         .kinds
         .as_ref()

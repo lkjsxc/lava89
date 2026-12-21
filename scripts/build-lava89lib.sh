@@ -10,8 +10,12 @@ fi
 LAVA89_ENGINE_LIBRARY=1 sh scripts/engine-package.sh
 out=lib/dist
 mkdir -p "$out"
+sh scripts/package-library-tiles.sh
 cp lib/index.js lib/index.d.ts lib/package.json lib/README.md lib/CHANGELOG.md "$out/"
 cp tmp/engine-library-dist/* "$out/"
 mkdir -p "$out/example"
 cp lib/example/* "$out/example/"
 node scripts/library-notices.mjs "$out/THIRD_PARTY_NOTICES.txt"
+# npm preserves file permissions. Match the same archive across checkout umasks.
+chmod 644 "$out"/*.js "$out"/*.ts "$out"/*.md "$out"/*.wasm "$out"/package.json \
+  "$out"/LICENSE "$out"/NOTICE "$out"/THIRD_PARTY_NOTICES.txt "$out"/example/* "$out"/tiles/*

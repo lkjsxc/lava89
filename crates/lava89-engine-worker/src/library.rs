@@ -114,6 +114,21 @@ impl LibraryHandle {
                 Some("relays") => serde_json::from_value(msg["relays"].clone())
                     .map_err(|_| "invalid-relays")
                     .and_then(|urls| h.core.configure(urls, now())),
+                Some("auth-init") => h
+                    .core
+                    .enable_auth(msg["pubkey"].as_str().unwrap_or(""), now()),
+                Some("auth-reply") => {
+                    if let (Some(relay), Some(token)) = (
+                        msg["relay"].as_str(),
+                        msg["token"].as_str().and_then(|s| s.parse().ok()),
+                    ) {
+                        h.core.auth_reply(relay, token, &msg["event"], now());
+                    }
+                    Ok(())
+                }
+                Some("query") => serde_json::from_value(msg["filters"].clone())
+                    .map_err(|_| "invalid-filter")
+                    .and_then(|filters| h.core.query(sub.into(), filters, now())),
                 Some("subscribe") => serde_json::from_value(msg["filters"].clone())
                     .map_err(|_| "invalid-filter")
                     .and_then(|filters| h.core.subscribe(sub.into(), filters, now())),
@@ -126,10 +141,10 @@ impl LibraryHandle {
             };
             if let Err(code) = result {
                 h.emit(json!({"t":"error","req":req,"sub":sub,"message":code}));
-            } else if msg["t"] == "subscribe" {
-                h.emit(json!({"t":"subscribed","sub":sub}));
+            } else if msg["t"] == "subscribe" || msg["t"] == "query" {
+                h.emit(json!({"t":"subscribed","sub":sub,"relays":h.core.relay_urls()}));
             } else if msg["t"] == "relays" {
-                h.emit(json!({"t":"configured","req":req}));
+                h.emit(json!({"t":"configured","req":req,"relays":h.core.relay_urls()}));
             }
         }
         pump(&self.host);

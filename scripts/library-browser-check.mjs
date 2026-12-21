@@ -1,3 +1,4 @@
+import { checkDetails } from "./library-browser-details.mjs";
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -146,6 +147,8 @@ try {
         return { rejected: await rejected, resources: resourceCounts() };
       }, first.url);
       assert.deepEqual(earlyClose,{rejected:true,resources:{workers:0,timers:0}});
+      await checkDetails(page, a, signer);
+      console.log("ok lava89lib " + name + " per-relay outcomes, caps, demand-bound AUTH and reconnect");
       assert.deepEqual(errors, []);
       console.log('ok lava89lib ' + name + ' read/live/EOSE/reconnect/sign/OK/reject/isolate/reload/timeout/close');
     } finally {

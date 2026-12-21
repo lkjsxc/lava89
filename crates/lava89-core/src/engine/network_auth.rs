@@ -8,7 +8,7 @@ mod finish;
 mod policy;
 #[path = "network_auth_recover.rs"]
 mod recover;
-use policy::request_needs;
+pub(super) use policy::request_needs;
 /// One host signing job; no private key or persisted authentication state.
 #[derive(Clone)]
 pub struct AuthRequest {
@@ -36,6 +36,10 @@ pub(in crate::engine) struct Authentication {
     pub(super) writes: BTreeSet<String>, // <= 64 pending publication IDs.
 }
 impl Authentication {
+    pub(super) fn unsigned_job(&self, token: u64) -> Option<AuthRequest> {
+        let (job, signed) = self.pending.as_ref()?;
+        (signed.is_none() && job.token() == token).then(|| job.clone())
+    }
     pub(super) fn disconnect(&mut self) {
         let refreshed = std::mem::take(&mut self.refreshed);
         self.reset();

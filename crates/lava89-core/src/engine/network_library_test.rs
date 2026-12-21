@@ -230,3 +230,6 @@ fn timer_resume_probes_and_replays_a_stale_library_socket() {
         "a recovered subscription reports EOSE once"
     );
 }
+
+#[path = "network_library_details_test.rs"]
+mod details;

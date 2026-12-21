@@ -15,6 +15,7 @@ struct Subscription {
     filters: Vec<NostrFilter>,
     seen: BTreeSet<String>,
     eose: bool,
+    detailed: bool,
 }
 struct Post {
     req: String,
@@ -23,6 +24,7 @@ struct Post {
 }
 pub struct LibraryNetwork {
     net: Network,
+    auth_key: Option<String>,
     store: Store,
     verifier: EventVerifier,
     subs: BTreeMap<String, Subscription>,
@@ -33,6 +35,7 @@ impl Default for LibraryNetwork {
     fn default() -> Self {
         Self {
             net: Network::default(),
+            auth_key: None,
             store: Store::new(2048),
             verifier: EventVerifier::default(),
             subs: BTreeMap::new(),
@@ -46,10 +49,11 @@ impl LibraryNetwork {
         if urls.len() > 24 || urls.iter().any(|u| normalize_relay_url(u).is_none()) {
             return Err("invalid-relays");
         }
+        self.end_queries();
         // Close owned envelopes before removing transports.
         let subs: Vec<_> = self.subs.keys().cloned().collect();
         for sub in &subs {
-            self.remove_requests(sub);
+            self.remove_requests(sub, None);
         }
         self.net.configure(urls, now);
         self.net.library_idle_until = now.saturating_add(IDLE_LEASE_MS);
@@ -111,6 +115,7 @@ impl LibraryNetwork {
                 filters,
                 seen,
                 eose: false,
+                detailed: false,
             },
         );
         self.add_requests(&sub, now);
@@ -171,25 +176,11 @@ impl LibraryNetwork {
             }
         }
     }
-    fn remove_requests(&mut self, sub: &str) {
-        let wires: BTreeSet<_> = self
-            .net
-            .requests
-            .values()
-            .filter(|r| r.members.contains(sub) && r.sent)
-            .map(|r| (r.relay.clone(), r.wire_id.clone()))
-            .collect();
-        self.net.requests.retain(|_, r| !r.members.contains(sub));
-        self.net.reported.remove(sub);
-        for (relay, wire) in wires {
-            self.net.close_group(&relay, &wire);
-        }
-    }
     pub fn unsubscribe(&mut self, sub: &str, now: u64) {
         if self.subs.remove(sub).is_some() {
             self.net.library_idle_until = now.saturating_add(IDLE_LEASE_MS);
         }
-        self.remove_requests(sub);
+        self.remove_requests(sub, None);
         self.tick(now);
     }
     pub fn restore(&mut self, raw: &str) {
@@ -237,6 +228,10 @@ impl LibraryNetwork {
 mod cache_tests;
 #[path = "network_library_io.rs"]
 mod io;
+#[path = "network_library_query.rs"]
+mod query;
+#[path = "network_library_auth.rs"]
+mod signing;
 #[cfg(test)]
 #[path = "network_library_test.rs"]
 mod tests;

@@ -28,6 +28,8 @@ export interface ClientOptions {
   relays: readonly string[];
   storage?: Storage;
   signer?: Signer;
+  /** Explicit NIP-42 identity for auth-required reads and same-author writes. */
+  auth?: { pubkey: string; signEvent: Signer['signEvent'] };
   onStorageError?(error: Error): void;
 }
 export interface SubscribeOptions {
@@ -43,6 +45,20 @@ export interface QueryOptions {
   /** Maximum total time, in milliseconds, including startup. Default 10000. */
   timeout?: number;
 }
+export interface DetailedQueryOptions extends QueryOptions {
+  /** Stop after this many unique verified events, including cached events (1..4096). */
+  maxEvents?: number;
+}
+export type QueryRelayResult = {
+  url: string;
+  /** A full relay page or local cap is conservatively marked truncated. */
+  status: 'eose' | 'closed' | 'timeout' | 'disconnected' | 'truncated';
+  reason?: string;
+};
+export interface QueryResult {
+  events: NostrEvent[];
+  relays: QueryRelayResult[];
+}
 export interface RelayResult {
   url: string;
   ok: boolean;
@@ -56,6 +72,7 @@ export interface Client {
   readonly ready: Promise<void>;
   subscribe(filters: Filter | readonly Filter[], options: SubscribeOptions): Subscription;
   query(filters: Filter | readonly Filter[], options?: QueryOptions): Promise<NostrEvent[]>;
+  queryDetailed(filters: Filter | readonly Filter[], options?: DetailedQueryOptions): Promise<QueryResult>;
   publish(event: NostrEvent | EventTemplate): Promise<PublishResult>;
   setRelays(relays: readonly string[]): Promise<void>;
   close(): Promise<void>;
