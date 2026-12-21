@@ -140,6 +140,20 @@ The client aborts the signal when a job becomes obsolete or the client
 closes or fails. Late replies are ignored. If a signer ignores cancellation,
 further AUTH calls wait for it to settle.
 
+### Signer consent
+
+Each `signEvent` outcome maps to one user choice. A signed event signs in.
+`null` means "refuse this relay": the client will not ask it again, and a
+new client starts over. A throw means "not now" or "the signer said no";
+the relay can ask on a later read. Ask before calling an external signer so
+the user sees which relay is asking.
+
+An aborted `signal` means the library no longer needs the signature. It
+cannot close a window owned by an extension or remote signer, so tell the
+user that window may still be open. Settle your promise promptly, for
+example with a Stop waiting button, because an open call holds the only
+signing slot. A late result is discarded.
+
 ### Detailed query causes
 
 Each normalized relay gets one result. Both query forms count unique verified events
@@ -175,8 +189,9 @@ Worker and configured WebSocket endpoints in your CSP.
 - **Plain ESM**: serve the installed package directory with JavaScript and
   application/wasm MIME types and import its index.js via a relative URL.
 
-The example directory is a minimal plain ESM app. Serve the installed package
-root and open its example/index.html.
+The example directory is a plain ESM app with a signer consent card and a
+relay ledger for `queryDetailed`. Serve the installed package root and open
+its example/index.html.
 
 ## Limits
 

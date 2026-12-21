@@ -6,15 +6,44 @@ Record changes to the standalone lava89lib package.
 
 ## Unreleased
 
-- Allow per-client resource budgets for public verification tables, reads,
-  deduplication, cache storage, publication and relay capacity.
-- Both query methods accept `maxEvents`. The shared collection budget replaces
-  the fixed 4096-event cutoff. Old IDs age out of live deduplication one at a time.
+Planned as 0.4.0. Not tagged or published.
+
+- Reads: `queryDetailed(filters, { timeout?, maxEvents? })` returns one
+  `{ url, status, cause?, reason? }` per normalized relay, so a timeout cannot
+  look like a verified empty answer. `reason` is untrusted relay text for
+  display only and never drives classification.
+- Reads: both query methods accept `maxEvents`. A shared collection budget
+  replaces the fixed 4096-event cutoff.
+- Relay authentication: opt-in NIP-42 through
+  `auth: { pubkey, signEvent(event, { signal }) }`. Only eligible reads and
+  same-author writes refused with `auth-required:` prompt; a challenge alone
+  never does. One signing call per client, with a 60-second deadline.
+- Relay authentication: resolving `null` declines that normalized relay for the
+  client, across reconnects and `setRelays`. Throws, rejections and invalid
+  signatures report `auth-failed` and can retry on a new challenge.
+- Relay authentication: the client aborts the signal when a request becomes
+  obsolete, closes or fails. A canceled call keeps the signing slot until it
+  settles. Up to 256 refusals are kept in memory, never in snapshots.
+- Limits: optional per-client `budgets` for verification tables, reads,
+  deduplication, cache, snapshots, refusals, publication, relays and pending
+  requests. A rejected `setRelays` leaves live routes intact. Old IDs age out
+  of live deduplication one at a time.
+- A Worker `messageerror` now fails the client in the tested Chromium too;
+  it ignored the `onmessageerror` property used before.
+- Example: a signer consent card (Sign in, Not now, Refuse this relay), Stop
+  waiting while an external signer window is open, a notice when the library
+  withdraws a request, and a relay ledger explaining each status and cause.
 
 ## Contents
 
+- 0.3.0
 - 0.2.1
 - 0.2.0
+
+## 0.3.0
+
+- Adds `lava89lib/tiles` with layout helpers and TypeScript declarations
+  from lava89-tiles 0.1.0. Existing Nostr imports are unchanged.
 
 ## 0.2.1
 
