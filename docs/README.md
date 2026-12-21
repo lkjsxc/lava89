@@ -147,7 +147,7 @@ Engine (`crates/`):
 - [Private list query ownership and hydration](private-list-scope.md)
 - [Specified private-message interface wiring](frontend-dm.md)
 - [Encrypted local keys and session access](keys.md)
-- [Account snapshot persistence and schema fence](account-persistence.md)
+- [Account persistence](account-persistence.md) and [device budget](account-budget.md)
 - [Account production verification](engine-account-verification.md): maintained command, source binding and fixture corrections.
 - [Account availability verification](engine-availability-verification.md): fixed boot failure, retained client state and current evidence.
 - [Engine capabilities awaiting interface specifications](interface-needs.md)

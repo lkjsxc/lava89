@@ -56,10 +56,8 @@ impl Accounts {
         if signer == "extension" && self.has_local_key(&pubkey) && !replace {
             return Err("account-replacement");
         }
-        if !self.entries.iter().any(|a| a.pubkey == pubkey) && self.entries.len() >= 32 {
-            return Err("too-large");
-        }
-        if let Some(old) = self.entries.iter_mut().find(|a| a.pubkey == pubkey) {
+        let entry = if let Some(mut old) = self.entries.iter().find(|a| a.pubkey == pubkey).cloned()
+        {
             if signer != "none" {
                 old.renew_authority()?;
                 old.signer = signer.into();
@@ -71,20 +69,20 @@ impl Accounts {
             if !relay_hints.is_empty() {
                 old.relay_hints = relay_hints;
             }
+            old
         } else {
-            self.entries.push(Account {
+            Account {
                 authority: 0,
-                pubkey: pubkey.clone(),
+                pubkey,
                 signer: signer.into(),
                 secret,
                 relay_hints,
                 remote: None,
                 encrypted_key: None,
                 unlocked_key: None,
-            });
-        }
-        self.active = Some(pubkey);
-        Ok(())
+            }
+        };
+        self.admit(entry)
     }
     pub fn add_remote(
         &mut self,
@@ -105,26 +103,20 @@ impl Accounts {
         if self.has_local_key(&pubkey) && !replace {
             return Err("account-replacement");
         }
-        if self.entries.len() >= 32 && !self.entries.iter().any(|a| a.pubkey == pubkey) {
-            return Err("too-large");
-        }
         let authority = self
             .entries
             .iter()
             .find(|a| a.pubkey == pubkey)
             .map_or(Ok(0), |a| a.authority.checked_add(1).ok_or("internal"))?;
-        self.entries.retain(|a| a.pubkey != pubkey);
-        self.entries.push(Account {
+        self.admit(Account {
             authority,
-            pubkey: pubkey.clone(),
+            pubkey,
             signer: "remote".into(),
             secret: None,
             relay_hints: vec![],
             remote: Some(session),
             encrypted_key: None,
             unlocked_key: None,
-        });
-        self.active = Some(pubkey);
-        Ok(())
+        })
     }
 }

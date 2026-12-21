@@ -84,7 +84,7 @@ per tag and 32768 fields in total. Excess is rejected, never silently
 truncated. Payload limits also apply before parsing.
 
 There are at most two asynchronous list effects, one per account. Local mute
-policy has a bounded synchronous pass over at most 32 accounts. All external
+policy makes one pass over admitted accounts. All external
 private crypto shares the existing eight-call Worker gate and the bounded
 main-thread executor. An extension request has a 60-second queue and
 execution budget. The whole list job has a 90-second lifetime.

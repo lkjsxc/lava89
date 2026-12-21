@@ -7,7 +7,7 @@ requests, cancellation, refusal and explicit retry.
 
 ## Core decisions
 
-`dm::signers::Gate` owns at most 32 available account entries, eight external
+`dm::signers::Gate` tracks the admitted device accounts, eight external
 crypto calls and two receive jobs. Only one receive job and one active external
 crypto call may belong to an account. Different accounts can progress together.
 Queued calls have opaque, monotonically allocated identities; they do not hold

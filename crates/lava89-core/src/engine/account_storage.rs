@@ -93,7 +93,7 @@ pub fn load(value: Read<'_>, revision: Read<'_>) -> Result<Loaded, Failure> {
         Read::Failed => return Err(Failure::Unavailable),
     };
     let mut seen = std::collections::BTreeSet::new();
-    if accounts.entries.len() > 32
+    if !accounts.within_budget()
         || accounts
             .entries
             .iter()

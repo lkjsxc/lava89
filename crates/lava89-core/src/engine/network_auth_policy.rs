@@ -26,11 +26,11 @@ pub(in crate::engine::network) fn request_needs(
 }
 impl Network {
     /// The host refreshes this immediately after every account commit, before replies.
-    /// Only currently usable signers belong here; at most 32 public identifiers.
+    /// Only currently usable signers belong here; bounded by device admission.
     pub fn set_auth_accounts(&mut self, accounts: &[String], active: Option<&str>, now: u64) {
         self.auth_signers = accounts
             .iter()
-            .take(32)
+            .take(crate::engine::accounts::DEVICE_SLOTS)
             .filter(|a| lava89_protocol::is_pubkey(a))
             .cloned()
             .collect();
@@ -102,7 +102,7 @@ impl Network {
                 let challenge = r.auth.challenge.as_ref()?;
                 accounts
                     .iter()
-                    .take(32)
+                    .take(crate::engine::accounts::DEVICE_SLOTS)
                     .filter(|account| !r.auth.tried.contains(*account))
                     .filter_map(|account| {
                         self.auth_work(url, account, now)

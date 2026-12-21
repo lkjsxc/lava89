@@ -135,7 +135,7 @@ Notes, reactions, names and bios use signed emoji tags. The picker preserves set
 ## Accounts, routing and publication
 Typed or pasted profile references are link-only by default; the composer sends a recipient tag only on explicit selection.
 Thread recipients remain independent.
-Account writes compare durable revisions; strict boot and schema fencing preserve rows across Worker graphs. Protocol13 separately reports account-load
+[Budgeted account writes](account-budget.md) compare durable revisions. Schema fencing protects stored rows. Protocol 13 reports account-load
 failure, retains client accounts and uses existing feed error wording. [Completed production proof](engine-availability-verification.md).
 Read-only/external accounts cannot export keys; Debug redacts secrets. Signing is owner-bound via [bounded NIP-46](bunker-auth.md#ownership-and-lifetime).
 [Layout sync](sync.md) protects held dividers and binds each content digest to its signed revision across relay reads and writes.

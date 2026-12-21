@@ -1,4 +1,5 @@
 //! One external private signer call per account; revocation consumes old identities.
+use crate::engine::accounts::DEVICE_SLOTS;
 use std::collections::{BTreeMap, BTreeSet};
 #[path = "signers_types.rs"]
 mod types;
@@ -6,7 +7,7 @@ use types::{Account, Call};
 pub use types::{Failure, Lease, Read};
 #[derive(Default)]
 pub struct Gate {
-    accounts: BTreeMap<String, Account>, // <=32 usable accounts
+    accounts: BTreeMap<String, Account>, // usable device accounts
     calls: BTreeMap<u64, Call>,          // <=8 queued/running external operations
     serial: u64,
 }
@@ -16,11 +17,11 @@ impl Gate {
         Ok(self.serial)
     }
     pub fn sync(&mut self, available: &BTreeMap<String, (u64, bool)>, clients: &BTreeSet<u64>) {
-        let kept: BTreeSet<_> = available.keys().take(32).cloned().collect();
+        let kept: BTreeSet<_> = available.keys().take(DEVICE_SLOTS).cloned().collect();
         self.accounts.retain(|key, a| {
             kept.contains(key) && available.get(key).is_some_and(|(n, _)| *n == a.epoch)
         });
-        for (key, (epoch, visible)) in available.iter().take(32) {
+        for (key, (epoch, visible)) in available.iter().take(DEVICE_SLOTS) {
             let a = self.accounts.entry(key.clone()).or_insert(Account {
                 epoch: *epoch,
                 visible: *visible,

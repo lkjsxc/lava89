@@ -32,30 +32,18 @@ impl Accounts {
         let encrypted = nip49::EncryptedKey::parse(encoded).map_err(code)?;
         let key = encrypted.decrypt(password).map_err(code)?;
         let pubkey = key.public_key();
-        if self.entries.len() >= 32 && !self.entries.iter().any(|a| a.pubkey == pubkey) {
-            return Err("too-large");
-        }
-        let encoded = encrypted.encode().map_err(code)?;
-        if let Some(account) = self.entries.iter_mut().find(|a| a.pubkey == pubkey) {
-            account.renew_authority()?;
-            account.signer = "local".into();
-            account.secret = None;
-            account.remote = None;
-            account.encrypted_key = Some(encoded);
-            account.unlocked_key = Some(key);
-        } else {
-            self.entries.push(Account {
-                authority: 0,
-                pubkey: pubkey.clone(),
-                signer: "local".into(),
-                relay_hints: vec![],
-                secret: None,
-                remote: None,
-                encrypted_key: Some(encoded),
-                unlocked_key: Some(key),
-            });
-        }
-        self.active = Some(pubkey);
+        let old = self.entries.iter().find(|a| a.pubkey == pubkey);
+        let authority = old.map_or(Ok(0), |a| a.authority.checked_add(1).ok_or("internal"))?;
+        self.admit(Account {
+            authority,
+            pubkey,
+            signer: "local".into(),
+            relay_hints: old.map(|a| a.relay_hints.clone()).unwrap_or_default(),
+            secret: None,
+            remote: None,
+            encrypted_key: Some(encrypted.encode().map_err(code)?),
+            unlocked_key: Some(key),
+        })?;
         self.pairing = None;
         Ok(())
     }

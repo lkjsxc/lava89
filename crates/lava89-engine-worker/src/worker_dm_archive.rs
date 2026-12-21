@@ -3,7 +3,7 @@ use super::*;
 
 #[derive(Default)]
 pub(super) struct State {
-    pub(super) cutoffs: BTreeMap<String, u64>, // <=32 accounts with visible archive views
+    pub(super) cutoffs: BTreeMap<String, u64>, // device accounts with visible archive views
     pub(super) errors: BTreeMap<String, &'static str>,
     pub(super) failures: BTreeMap<String, usize>,
 }

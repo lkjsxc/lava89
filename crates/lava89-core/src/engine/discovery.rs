@@ -1,4 +1,4 @@
-//! Six independent records per device account and route; at most 32 accounts.
+//! Six independent records per device account and route in the device budget.
 use super::{
     Engine,
     protocol::{Query, Source},
@@ -12,7 +12,7 @@ impl Engine {
         self.discover_accounts(account.into_iter().collect(), relays, now);
     }
     /// Cached records never suppress refresh. Removed accounts release their wants.
-    /// Up to 32 device accounts, 16 discovery hints and 24 configured routes.
+    /// Budgeted device accounts, up to 16 discovery hints and 24 configured routes.
     pub fn discover_accounts(
         &mut self,
         mut accounts: Vec<String>,
@@ -21,7 +21,7 @@ impl Engine {
     ) {
         accounts.sort();
         accounts.dedup();
-        accounts.truncate(32);
+        accounts.truncate(super::accounts::DEVICE_SLOTS);
         relays.sort();
         relays.dedup();
         relays.truncate(16);
@@ -83,7 +83,7 @@ impl Engine {
         }
         self.replan(now);
     }
-    /// One public head per saved account (at most 32), shared with visible views.
+    /// One public head per saved account, shared with visible views.
     /// Hidden pages release the heads; account removal drops their ownership.
     pub(super) fn notification_wants(&self) -> Vec<(String, NostrFilter, Query)> {
         if self.network.optimizer.hidden {

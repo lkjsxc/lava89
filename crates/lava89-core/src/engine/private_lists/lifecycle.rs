@@ -1,4 +1,5 @@
 use super::*;
+use crate::engine::accounts::DEVICE_SLOTS;
 impl Reads {
     /// Retire revoked/replaced entries before the host can emit an account acknowledgement.
     pub fn sync(
@@ -9,9 +10,9 @@ impl Reads {
         now: u64,
     ) -> Vec<String> {
         let mut changed = false;
-        let kept: BTreeSet<_> = available.keys().take(32).cloned().collect();
+        let kept: BTreeSet<_> = available.keys().take(DEVICE_SLOTS).cloned().collect();
         self.access.retain(|account, _| kept.contains(account));
-        for (account, access) in available.into_iter().take(32) {
+        for (account, access) in available.into_iter().take(DEVICE_SLOTS) {
             if self
                 .access
                 .get(&account)
