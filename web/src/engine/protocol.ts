@@ -70,8 +70,9 @@ export type * from './follow-care-types.ts';
 
 /** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads;
  * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities; 37 the `badges` source.
- * 38 adds `follow-packs` and `follow.many` (follow-pack-types.ts). */
-export const PROTOCOL_VERSION = 38;
+ * 38 adds `follow-packs` and `follow.many` (follow-pack-types.ts).
+ * 39 asks more relays in follow list recovery and lets `follow.many` name people without a pack. */
+export const PROTOCOL_VERSION = 39;
 /** The `emoji` source's row bound (docs/emoji-sets.md): a snapshot this long may be cut, so the picker says so. */
 export const EMOJI_ROWS = 4096;
 /** The distinct sets the `emoji` source reads from the owner's list, in its order; `SubState.limited` says it names more. */
@@ -218,6 +219,7 @@ export type Query = {
     readonly relays?: readonly string[];
     readonly events?: boolean;
     readonly manifests?: boolean;
+    readonly finite?: boolean;
   };
   readonly customFeed?: CustomFeed;
   /** Opt in to account-scoped external private-list reads; separate from DM consent. */

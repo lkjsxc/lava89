@@ -200,6 +200,9 @@ pub struct AppletRead {
     pub events: bool,
     #[serde(default)]
     pub manifests: bool,
+    /// A one-shot read: each filter's `limit` also bounds its cached events.
+    #[serde(default)]
+    pub finite: bool,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RelayEntry {
