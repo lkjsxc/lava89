@@ -41,7 +41,7 @@ the existing transport contract does not need to change with the crate name.
    A reader's command advances the next Worker turn to 25 ms and keeps relay
    follow-up at 25-100 ms for five seconds. Runnable verification yields for
    4 ms between slices. With no command, relay frames and follow-up work share
-   background turns 250 ms to 1 s apart and plans are 2 s apart
+   background turns 250 ms to 1 s apart and automatic plans are at least 2 s apart
    ([idle reader](long-session-resources.md)). A settled host checks relay,
    expiry and persistence deadlines every 500 ms.
 6. The Worker persists committed event batches and dispatches results by client.

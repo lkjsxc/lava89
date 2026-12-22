@@ -140,10 +140,21 @@ and watches shared with a view or an edit bypass that delay. The scheduler
 uses existing turns and checks current ownership each time. Quiet turns skip
 ranking when no read can send.
 
+Plans select current windows. Draw once after updating history bounds.
+An automatic plan near a background redraw with visible views can yield
+until 250 ms past its two-second interval, or 500 ms when Global has
+the next turn. Commands and delivery changes bypass the delay.
+When Home and Global both need a background redraw,
+Home draws first. Global stays dirty for a turn at least 250 ms later.
+A returning reader or the next full redraw can resume it immediately.
+Recheck visibility on that turn. No extra timer or list of views is kept.
+
 The engine scheduler owner checks aggregate socket opens and frames in short
 windows after a simultaneous disconnect, including relays with equal event
 counts. Per-relay spacing alone can still synchronize the whole set. Check
 verified catch-up and fresh delivery after idle on the same fixture.
+Compare Home and Global duplicates with Fresh messages and CPU in that interval.
+Check inactive mentions with kind 42 on one route to exclude Global.
 
 ## Stats and protocol
 

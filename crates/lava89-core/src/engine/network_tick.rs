@@ -120,7 +120,7 @@ impl Network {
                     && self
                         .requests
                         .values()
-                        .any(|q| q.sent && q.relay == r.relay && notification_watch(q))
+                        .any(|q| q.sent && q.relay == r.relay && has_notification_watch(q))
                 {
                     continue;
                 }
