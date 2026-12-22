@@ -13,6 +13,7 @@ import { emojiCustomShots } from './shots-emoji-custom.ts';
 import { emojiTabShots } from './shots-emoji-tab.ts';
 import { genericShots } from './shots-generic.ts';
 import { keysShots } from './shots-keys.ts';
+import { limitShots } from './shots-limits.ts';
 import { looksShots } from './shots-looks.ts';
 import { profileEditShots } from './shots-profile-edit.ts';
 import { createShotWriter } from './shots-provenance.ts';
@@ -151,6 +152,7 @@ try {
         await emojiCustomShots(scene);
         await emojiCollisionShots(scene);
         await emojiTabShots(scene, launch, lang);
+        await limitShots(scene);
         await keysShots(scene, launch, lang);
         await dmShots(scene, launch(lang === 'ja' ? '設定' : 'Settings', 'settings'), lang);
         await accountFailureShots.run(scene, lang, tag);

@@ -1,7 +1,7 @@
 // What the picker's grid holds: frequently used, then the custom emoji tab (the reader's own list and each set it
 // names, or one line on how to get some), then the Unicode categories; or, once something is typed, everything that
 // matches it, best first, custom and standard emoji under their own headings for a reader who has custom ones. Tested.
-import type { EmojiRow, PatchOp, Row } from '../engine/protocol.ts';
+import { EMOJI_ROWS, type EmojiRow, type PatchOp, type Row } from '../engine/protocol.ts';
 import {
   customBonus,
   fold,
@@ -13,7 +13,7 @@ import {
 } from '../shared/emoji-find.ts';
 import { COMMON } from '../shared/emoji-table.ts';
 import type { Picked } from '../shared/emoji-used.ts';
-import { type Key, t } from '../shared/i18n.ts';
+import { getLang, type Key, t } from '../shared/i18n.ts';
 import type { Section } from './emoji-grid.ts';
 import type { Item } from './emoji-preview.ts';
 
@@ -81,6 +81,22 @@ function collisionLabels(items: readonly Item[]): Item[] {
   });
 }
 
+/** At the engine's row bound the list may be cut: one line says what the grid and search can reach. */
+const bounded = (custom: readonly EmojiRow[]): Section[] =>
+  custom.length >= EMOJI_ROWS
+    ? [
+        {
+          id: 'custom:bound',
+          cat: CUSTOM,
+          label: '',
+          items: [],
+          note: t('emoji.customBound', {
+            count: new Intl.NumberFormat(getLang()).format(EMOJI_ROWS),
+          }),
+        },
+      ]
+    : [];
+
 export function emojiSections(
   custom: readonly EmojiRow[],
   table: readonly Glyph[] | undefined,
@@ -138,17 +154,18 @@ export function emojiSections(
         : [];
     if (!mine.length) return [{ id: 'found', label: '', items: [...raw, ...found] }];
     const matches = collisionLabels(found.filter((it) => !it.glyph));
-    const groups: Section[] = [
+    const mineFound: Section[] = [
       { id: 'found:custom', cat: CUSTOM, label: t('emoji.custom'), items: matches },
-      {
-        id: 'found:standard',
-        label: t('emoji.standard'),
-        items: [...raw, ...found.filter((it) => it.glyph)],
-      },
+      ...bounded(custom),
     ];
+    const standard: Section = {
+      id: 'found:standard',
+      label: t('emoji.standard'),
+      items: [...raw, ...found.filter((it) => it.glyph)],
+    };
     // Elsewhere the heading of the best match comes first, so Enter and Down take what they always took.
     const lead = !raw.length && ((customFirst && matches.length > 0) || !found[0]?.glyph);
-    return lead ? groups : groups.reverse();
+    return lead ? [...mineFound, standard] : [standard, ...mineFound];
   }
   return [
     {
@@ -179,6 +196,7 @@ export function emojiSections(
             note: t('emoji.customHelp'),
           },
         ]),
+    ...bounded(custom),
     ...(table
       ? CAT_ICONS.map((_, c) => ({
           id: `cat:${c}`,

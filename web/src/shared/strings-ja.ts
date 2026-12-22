@@ -547,6 +547,9 @@ export const ja: Record<keyof typeof en, string> = {
   'zap.done': '{amount} sats をザップしました',
   'zap.anonymous': '匿名',
   'zap.receipts': 'ザップ',
+  'zap.receipts.older': '以前のザップを表示',
+  'zap.receipts.loading': '以前のザップを読み込み中…',
+  'zap.receipts.failed': '以前のザップを読み込めませんでした。もう一度試す',
   'zap.approve': '署名アプリでザップを承認してください。',
   'act.bookmark': 'ブックマーク',
   'act.unbookmark': 'ブックマークを外す',
@@ -982,6 +985,8 @@ export const ja: Record<keyof typeof en, string> = {
   'emoji.mine': 'マイ絵文字',
   'emoji.custom': 'カスタム絵文字',
   'emoji.customHelp': '設定の「カスタム絵文字」で絵文字やセットを追加できます。',
+  'emoji.customBound':
+    'ここに入るのはカスタム絵文字の最初の {count}個までです。検索もこの中から探します。',
   'view.emojis': 'カスタム絵文字',
   'view.emojis.hint': '自分のセット、保存したセット、フォロー中の人のセット',
   'ecat.find': 'セットを検索、またはアドレスを貼り付け',

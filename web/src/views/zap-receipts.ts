@@ -1,4 +1,4 @@
-import type { Author, ZapReceipt, ZapTarget } from '../engine/protocol.ts';
+import type { Author, ZapReceipt, ZapReceiptCursor, ZapTarget } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
@@ -13,6 +13,9 @@ export function zapAuthor(pubkey: string, author?: Author): Author {
 export const zapSats = (amountMsat: string | number): string =>
   new Intl.NumberFormat(getLang(), { maximumFractionDigits: 3 }).format(Number(amountMsat) / 1000);
 
+/** Rows per request, newest first; Show older zaps asks for the next page before the oldest shown row. */
+export const ZAP_RECEIPT_PAGE = 32;
+
 export function createZapReceiptList(
   env: ViewEnv,
   target: ZapTarget,
@@ -21,8 +24,15 @@ export function createZapReceiptList(
 ) {
   const node = h('ul', { class: 'zap-receipts', 'aria-label': t('zap.receipts'), hidden: true });
   const total = h('div', { class: 'zap-line muted' });
-  const root = h('div', { hidden: true }, total, node);
+  const older = h('button', { class: 'lnk zap-older', type: 'button', hidden: true });
+  const root = h('div', { hidden: true }, total, node, older);
   let rows: readonly ZapReceipt[] = [];
+  // Pages the reader asked for below the live head page; kept until the list is cleared.
+  let past: readonly ZapReceipt[] = [];
+  let next: ZapReceiptCursor | null = null;
+  let pastNext: ZapReceiptCursor | null | undefined;
+  let paging: 'idle' | 'loading' | 'failed' = 'idle';
+  let pageRequest: { close(): void } | undefined;
   let amountMsat = '0';
   let local: DisplayReceipt | undefined;
   let localExpiry = 0;
@@ -33,12 +43,26 @@ export function createZapReceiptList(
   function draw(): void {
     if (local && (rows.some((row) => row.id === local?.id) || Date.now() >= localExpiry))
       local = undefined;
-    const ordered = [...rows, ...(local ? [local] : [])].sort(
+    const byId = new Map<string, DisplayReceipt>();
+    for (const row of [...rows, ...past, ...(local ? [local] : [])])
+      if (!byId.has(row.id)) byId.set(row.id, row);
+    const ordered = [...byId.values()].sort(
       (a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id),
     );
-    const next = JSON.stringify([ordered, amountMsat, local?.id]);
-    if (next === signature) return;
-    signature = next;
+    // The head page refreshes; once older pages are loaded their own cursor continues the list.
+    const cursor = pastNext === undefined ? next : pastNext;
+    older.hidden = !cursor || ordered.length === 0;
+    older.disabled = paging === 'loading';
+    older.textContent = t(
+      paging === 'loading'
+        ? 'zap.receipts.loading'
+        : paging === 'failed'
+          ? 'zap.receipts.failed'
+          : 'zap.receipts.older',
+    );
+    const drawn = JSON.stringify([ordered, amountMsat, local?.id, older.hidden, paging]);
+    if (drawn === signature) return;
+    signature = drawn;
     node.replaceChildren(...ordered.map((row) => zapReceiptRow(row, env)));
     node.hidden = ordered.length === 0;
     root.hidden = node.hidden;
@@ -47,23 +71,33 @@ export function createZapReceiptList(
       amount: zapSats(Number(amountMsat) + Number(local?.amountMsat ?? 0)),
     })}`;
   }
-  function pause(): void {
+  function stopHead(): void {
     generation++;
     clearTimeout(timer);
     request?.close();
     request = undefined;
   }
+  /** Hidden or closed: no relay work continues, including an older page the reader asked for. */
+  function pause(): void {
+    stopHead();
+    if (!pageRequest) return;
+    pageRequest.close();
+    pageRequest = undefined;
+    paging = 'idle';
+    draw();
+  }
   function start(): void {
-    pause();
+    stopHead();
     if (!env.visible.get()) return;
     const token = generation;
     const { hashes } = expected();
     request = env.engine.zaps?.receipts(
-      { target, limit: 32, ...(hashes.length ? { paymentHashes: hashes } : {}) },
+      { target, limit: ZAP_RECEIPT_PAGE, ...(hashes.length ? { paymentHashes: hashes } : {}) },
       (view) => {
         if (token !== generation) return;
         if (view.page) {
           rows = view.page.rows;
+          next = view.page.more ? view.page.cursor : null;
           amountMsat = view.page.total.amountMsat;
           draw();
           accept(view.page.matching ?? rows);
@@ -73,6 +107,29 @@ export function createZapReceiptList(
       },
     );
   }
+  older.addEventListener('click', () => {
+    const before = pastNext === undefined ? next : pastNext;
+    if (!before || paging === 'loading') return;
+    paging = 'loading';
+    draw();
+    const handle = env.engine.zaps?.receipts(
+      { target, before, limit: ZAP_RECEIPT_PAGE },
+      (view) => {
+        if (view.phase === 'loading' || paging !== 'loading') return;
+        pageRequest = undefined;
+        if (!view.page) {
+          paging = 'failed';
+        } else {
+          paging = 'idle';
+          past = [...past, ...view.page.rows];
+          pastNext = view.page.more ? view.page.cursor : null;
+        }
+        draw();
+      },
+    );
+    if (!handle) (paging = 'failed'), draw();
+    else if (paging === 'loading') pageRequest = handle;
+  });
   return {
     node: root,
     local(id: string, amount: number, comment: string) {
@@ -92,7 +149,13 @@ export function createZapReceiptList(
     pause,
     clear() {
       signature = '';
+      pageRequest?.close();
+      pageRequest = undefined;
       rows = [];
+      past = [];
+      next = null;
+      pastNext = undefined;
+      paging = 'idle';
       local = undefined;
       amountMsat = '0';
       draw();

@@ -174,7 +174,7 @@ fn reference_and_row_budgets_bound_the_current_list_without_a_global_catalog() {
         &maker,
         40,
         30030,
-        (0..450)
+        (0..4200)
             .map(|n| emoji(&format!("many{n}"), "https://images.test/x.png"))
             .chain([tag(&["d", "many"])])
             .collect(),
@@ -192,7 +192,7 @@ fn reference_and_row_budgets_bound_the_current_list_without_a_global_catalog() {
             .as_array()
             .expect("rows")
             .len(),
-        400
+        4096
     );
     assert_eq!(rows(&mut engine, Some(&list.pubkey))["atBottom"], false);
 }

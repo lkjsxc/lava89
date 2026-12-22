@@ -757,7 +757,9 @@ explains how built-in hints coexist with Vimium.
   receipt for this request turns the line indigo, "Zapped 500 sats". The note's
   count rises in its own tab and the Zap tab stays open. The foot lists the
   reader's zaps first, newest first within each group, with face, name, amount
-  and comment. A hidden payer says Anonymous. The slot is indigo on a note the
+  and comment. A hidden payer says Anonymous. It shows the newest 32; a quiet
+  Show older zaps link under them adds the next 32 until none are left, and a
+  failed page says so on the same link, which tries again. The slot is indigo on a note the
   reader has zapped. The plus mark still means incomplete evidence.
 - Reload keeps the tab, amount and comment. An unexpired unpaid invoice that
   was offered for manual payment can be opened or copied again. Otherwise the

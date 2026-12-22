@@ -536,6 +536,9 @@ export const en = {
   'zap.done': 'Zapped {amount} sats',
   'zap.anonymous': 'Anonymous',
   'zap.receipts': 'Zaps',
+  'zap.receipts.older': 'Show older zaps',
+  'zap.receipts.loading': 'Loading older zaps…',
+  'zap.receipts.failed': 'Couldn’t load older zaps. Try again',
   'zap.approve': 'Approve the zap in your signer.',
   'act.bookmark': 'Bookmark',
   'act.unbookmark': 'Remove bookmark',
@@ -967,6 +970,8 @@ export const en = {
   'emoji.mine': 'My emoji',
   'emoji.custom': 'Custom emoji',
   'emoji.customHelp': 'Add emoji and sets in Settings → Custom emoji.',
+  'emoji.customBound':
+    'Only your first {count} custom emoji fit here, and search looks through these.',
   'view.emojis': 'Custom emoji',
   'view.emojis.hint': 'Custom emoji sets: yours, saved and from people you follow',
   'ecat.find': 'Search sets, or paste an address',

@@ -91,17 +91,24 @@ fn management_keeps_direct_order_and_missing_set_membership_with_author_identity
 fn management_direct_rows_and_set_references_stay_bounded() {
     let mut engine = Engine::new();
     let author = event(2, 1, 1, "", vec![]).pubkey;
-    let tags = (0..500)
+    let tags = (0..4200)
         .map(|i| emoji(&format!("e{i}")))
         .chain((0..50).map(|i| vec!["a".into(), format!("30030:{author}:set{i}")]))
         .collect();
     let list = event(1, 10030, 10, "", tags);
     engine.store.insert(list.clone(), None);
+    // Settings pages this list; one 800-row window holds only direct rows, which come first.
     let rows = view(&mut engine, &list.pubkey);
-    assert_eq!(
-        rows.iter().filter(|row| row["kind"] == "emoji").count(),
-        400
-    );
+    assert_eq!(rows.len(), 800);
+    assert!(rows.iter().all(|row| row["kind"] == "emoji"));
+    let few = (0..3)
+        .map(|i| emoji(&format!("f{i}")))
+        .chain((0..50).map(|i| vec!["a".into(), format!("30030:{author}:set{i}")]))
+        .collect();
+    let list = event(3, 10030, 10, "", few);
+    engine.store.insert(list.clone(), None);
+    let rows = view(&mut engine, &list.pubkey);
+    assert_eq!(rows.iter().filter(|row| row["kind"] == "emoji").count(), 3);
     assert_eq!(
         rows.iter().filter(|row| row["kind"] == "emojiSet").count(),
         32

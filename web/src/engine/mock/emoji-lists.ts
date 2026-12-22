@@ -1,18 +1,21 @@
 // Account-owned fixtures for custom emoji management. Real validation and publishing live in Core.
 import { bech32 } from '@scure/base';
-import type {
-  Action,
-  Emoji,
-  EmojiEdit,
-  EmojiRow,
-  EmojiSetRow,
-  EmojiUsage,
-  Failure,
-  ToEngine,
+import {
+  type Action,
+  EMOJI_ROWS,
+  type Emoji,
+  type EmojiEdit,
+  type EmojiRow,
+  type EmojiSetRow,
+  type EmojiUsage,
+  type Failure,
+  type ToEngine,
 } from '../protocol.ts';
+import { emojiTile } from './art.ts';
 import { changeEmojiCatalog, emojiCatalog } from './emoji-catalog.ts';
 import type { Core } from './engine.ts';
 import { byPubkey, EMOJI, EMOJI_SETS, emojiKey, SELF } from './people.ts';
+import { hasVolume } from './volume.ts';
 import type { World } from './world.ts';
 
 type List = { own: Emoji[]; sets: string[]; id?: string };
@@ -124,8 +127,23 @@ export function emojiRows(
         }),
       );
     }),
-  ].slice(0, 432);
+    ...(hasVolume(world) && !managed ? volumeRows() : []),
+  ].slice(0, managed ? 432 : EMOJI_ROWS);
 }
+const VOLUME_SET = `30030:${'9'.repeat(64)}:big`;
+/** One large published set, past the engine's picker bound, cut as the engine cuts it. */
+const volumeRows = (): EmojiRow[] =>
+  Array.from({ length: 4200 }, (_, i): EmojiRow => {
+    const url = emojiTile(String.fromCodePoint(0x4e00 + i), (i * 37) % 360);
+    return {
+      kind: 'emoji',
+      key: emojiKey(VOLUME_SET, `big${i}`, url),
+      code: `big${i}`,
+      url,
+      source: VOLUME_SET,
+      set: 'Big set',
+    };
+  });
 export function editEmojiList(core: Core, action: EmojiEdit): Failure['code'] | undefined {
   if (action.as !== core.me()) return 'read-only';
   const list = listOf(core.world, action.as);
