@@ -8,6 +8,7 @@ mod filters;
 mod routes;
 
 pub use build::PlanContext;
+pub(crate) use routes::MAX_RELAYS;
 
 pub use build::plan;
 
