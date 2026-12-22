@@ -1,7 +1,7 @@
 {
   "name": "lava89lib",
-  "version": "0.4.0",
-  "description": "Browser Nostr client library backed by the lava89 Rust/Wasm engine",
+  "version": "0.5.0",
+  "description": "Nostr client for web pages: verified live reads and NIP-07 posting across relays, in a Web Worker",
   "license": "Apache-2.0",
   "author": "lkjsxc",
   "repository": { "type": "git", "url": "git+https://github.com/lkjsxc/lava89lib.git" },
@@ -21,5 +21,5 @@
   "files": ["index.js", "index.d.ts", "nip19.js", "nip19.d.ts", "worker.js", "lava89_engine.js", "lava89_engine_bg.wasm", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "README.md", "CHANGELOG.md", "example", "tiles"],
   "scripts": { "build": "cd .. && sh scripts/build-lava89lib.sh" },
   "publishConfig": { "access": "public" },
-  "keywords": ["nostr", "wasm", "web-worker", "nip-07"]
+  "keywords": ["nostr", "nostr-client", "relay", "browser", "wasm", "web-worker", "nip-07", "nip-19"]
 }
