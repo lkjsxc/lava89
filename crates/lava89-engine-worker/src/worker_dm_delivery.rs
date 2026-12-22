@@ -117,7 +117,8 @@ pub(super) fn output(host: &Rc<RefCell<Host>>, output: &Output) -> bool {
     let dm_delivery = send.message.then(|| send.progress.snapshot());
     if accepted && lifetime::check(&h, send.client, &send.account, send.epoch).is_ok() {
         if let Some(rumor) = send.rumor {
-            let _ = h.dm.inbox.insert(&send.account, rumor);
+            let (inbox, readers) = h.dm.reading();
+            let _ = inbox.insert_reading(&send.account, rumor, readers);
         }
         h.wake();
         for event in send.cache {

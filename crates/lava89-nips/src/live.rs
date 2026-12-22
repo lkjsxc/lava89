@@ -2,7 +2,6 @@
 //! Pure tag reading; no clock. Freshness policy belongs to the caller.
 use crate::{address::Coordinate, event::Tag, keys, unhex};
 use sha2::{Digest, Sha256};
-
 /// Addressable live activity (a stream, a space, a meeting).
 pub const ACTIVITY: u16 = 30311;
 /// Live chat message pointing at an activity with an `a` tag.
@@ -12,7 +11,6 @@ pub const PARTICIPANTS: usize = 64;
 /// Most hashtags kept.
 pub const TOPICS: usize = 8;
 const TEXT: usize = 2000;
-
 /// What the activity says about itself, not whether it is really on air.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
@@ -36,7 +34,6 @@ impl Status {
         }
     }
 }
-
 /// One `p` tag: a person taking part, with an optional role such as Host or Speaker.
 /// The publisher writes these; they are its claims until `proof` verifies (NIP-53).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -67,7 +64,6 @@ impl Participant {
         keys::verify(&key, &digest, &signature).is_ok()
     }
 }
-
 /// The fields of a kind 30311 event a client draws. URLs are `https:` only.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Activity {
@@ -110,7 +106,6 @@ impl Activity {
         self.participants.iter().find(|p| p.is_host())
     }
 }
-
 fn first<'a>(tags: &'a [Tag], name: &str) -> Option<&'a str> {
     tags.iter()
         .find(|t| t.first().is_some_and(|n| n == name))
@@ -135,7 +130,6 @@ pub fn https(value: &str) -> Option<String> {
         && !value.chars().any(|c| c.is_whitespace() || c.is_control()))
     .then(|| parsed.to_string())
 }
-
 /// Read a kind 30311 event's tags. Returns None without a `d` tag.
 pub fn parse(tags: &[Tag]) -> Option<Activity> {
     let identifier = first(tags, "d")?.to_owned();
@@ -197,7 +191,6 @@ pub fn parse(tags: &[Tag]) -> Option<Activity> {
     }
     Some(a)
 }
-
 /// A kind 30311 coordinate in one spelling (lowercase key), or None for anything else.
 pub fn canonical(value: &str) -> Option<String> {
     let c = Coordinate::parse(value)
@@ -234,6 +227,20 @@ pub fn chat_tags(coordinate: &str, relay: Option<&str>) -> Vec<Tag> {
         relay.unwrap_or("").into(),
         "root".into(),
     ]]
+}
+
+/// Count distinct valid keys outside the host, even beyond the role projection.
+/// Borrow only the current event's tags. No extra participant records survive.
+pub fn other_participants(tags: &[Tag], host: &str) -> usize {
+    let mut keys: Vec<_> = tags
+        .iter()
+        .filter(|t| t.first().is_some_and(|name| name == "p"))
+        .filter_map(|t| t.get(1))
+        .filter(|key| key.as_str() != host && unhex::<32>(key).is_ok())
+        .collect();
+    keys.sort_unstable();
+    keys.dedup();
+    keys.len()
 }
 
 #[cfg(test)]

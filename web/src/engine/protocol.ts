@@ -1210,6 +1210,8 @@ export type PatchOp =
 
 /** How a subscription is doing, for honest empty and loading states. */
 export type SubState = {
+  /** On emoji, the owner list names more distinct sets than the engine can read. */
+  readonly limited?: boolean;
   readonly customFeedNotices?: readonly string[];
   /** Events that never became a trustworthy row in this list, per cause; `count` only for observed, exact totals. */
   readonly unshown?: readonly {
@@ -2342,6 +2344,8 @@ export type DmQuery = {
   readonly participants?: readonly Pubkey[];
   readonly conversation?: string;
   readonly before?: string;
+  /** Timestamp of before, for an exclusive (time, id) boundary if its body was evicted. */
+  readonly beforeAt?: Millis;
   readonly limit?: number;
 };
 export type DmDraft = {

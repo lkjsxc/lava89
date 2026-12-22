@@ -26,7 +26,7 @@ The engine translates its branches into shared wants (Q1) and filters retained
 events by the same expression. Has and the filter bar are device-local.
 
 Expressions allow 16 KiB of JSON, eight levels, 64 nodes, 16 base wants, 600
-authors in one selector and eight explicit relays in one selector. Feed
+authors in one selector and the planner's 20 distinct explicit relays per feed. Feed
 expressions may use public follow-set people and public interest tags. Custom
 tag mappings, labels, DVMs, web-of-trust scores, followers and follows-of-follows
 are deferred. List contents are read with the same view lifecycle as other

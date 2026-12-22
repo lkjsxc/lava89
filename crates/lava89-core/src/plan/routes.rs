@@ -7,7 +7,7 @@ use super::build::{PER_AUTHOR, PlanContext};
 use super::{Want, WantId};
 
 /// Most distinct relays one plan may touch.
-const MAX_RELAYS: usize = 20;
+pub(crate) const MAX_RELAYS: usize = 20;
 
 pub(super) fn author_routes(
     wants: &[(WantId, Want)],

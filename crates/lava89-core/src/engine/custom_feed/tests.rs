@@ -153,7 +153,9 @@ fn rejects_exact_size_depth_node_want_author_and_relay_limits() {
         Value::Array(root)
     };
     let mut relays = vec![json!("relay")];
-    relays.extend((0..9).map(|number| json!(format!("wss://r{number}.example/"))));
+    relays.extend(
+        (0..=crate::plan::MAX_RELAYS).map(|number| json!(format!("wss://r{number}.example/"))),
+    );
     let mut follows = event(1000, 1, 3, vec![]);
     follows.tags.extend((2..=602).map(|i| tag("p", &key(i))));
     store.insert_deferred(follows, None);
@@ -204,4 +206,24 @@ fn published_feed_round_trips_through_a_kind_31890_address()
         (catalog::KIND, key(1), "follows".into())
     );
     Ok(())
+}
+
+#[test]
+fn explicit_routes_share_the_planner_budget_across_branches() {
+    let store = Store::new(4096);
+    let mut routes = vec![json!("relay")];
+    routes.extend((0..crate::plan::MAX_RELAYS).map(|i| json!(format!("wss://r{i}.example/"))));
+    routes.push(json!("wss://r0.example"));
+    let feed = json!(["union", routes, ["relay", "wss://r0.example/"]]);
+    assert!(feed.to_string().len() <= super::MAX_BYTES);
+    let plan = compile(&store, &query(feed));
+    assert_eq!(plan.error, None);
+    assert_eq!(
+        plan.branches[0].relays.as_ref().map(Vec::len),
+        Some(crate::plan::MAX_RELAYS)
+    );
+    let overflow = json!(["union", routes, ["relay", "wss://extra.example/"]]);
+    let plan = compile(&store, &query(overflow));
+    assert_eq!(plan.error, Some("relays"));
+    assert!(plan.branches.is_empty());
 }

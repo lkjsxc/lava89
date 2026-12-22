@@ -58,3 +58,58 @@ it('acknowledges cached history from the Seen request without marking newer arri
     x.dispose();
   }
 });
+
+it.each([false, true])(
+  'pages past 8000 and holds the mounted page on arrivals (archive %s)',
+  async (archive) => {
+    const x = dmEnv({}, 26);
+    let anchor = '';
+    const stream = createDmStream({
+      env: x.env,
+      account: PUBKEY,
+      peers: [OTHER],
+      anchor: () => anchor,
+      ...(archive ? { archive: { conversation: ROOM } } : {}),
+      changed() {},
+    });
+    const id = (i: number) => i.toString(16).padStart(64, '0');
+    const page = (n: number) =>
+      Array.from({ length: 100 }, (_, i) => message({ id: id(n - i), at: 1000, legacy: archive }));
+    try {
+      await tick();
+      const head = x.sent.find((m) => m.t === 'dm.open');
+      if (head?.t !== 'dm.open') throw new Error('missing private head');
+      for (let n = 8200; n > 0; n -= 100) {
+        if (n !== 8200) {
+          anchor = id(n + 50);
+          stream.more();
+          expect(x.sent.filter((m) => m.t === 'dm.open').at(-1)).toMatchObject({
+            t: 'dm.open',
+            query: { before: id(n + 1), beforeAt: 1000 },
+          });
+        }
+        x.answer({ conversation: ROOM, messages: page(n), more: n > 100 });
+        expect(stream.rows().length).toBeLessThanOrEqual(8000);
+        expect(stream.rows().at(-1)?.id).toBe(id(n - 99));
+        if (anchor) expect(stream.known(anchor)).toBeDefined();
+      }
+      anchor = id(51);
+      x.answer({ conversation: ROOM, messages: page(8300), more: true }, head.sub);
+      expect(stream.rows()).toHaveLength(8000);
+      expect(stream.rows()[0]?.id).toBe(id(8300));
+      expect(
+        stream
+          .rows()
+          .slice(-100)
+          .map((m) => m.id),
+      ).toEqual(page(100).map((m) => m.id));
+      anchor = id(8300);
+      x.answer({ conversation: ROOM, messages: page(8400), more: true }, head.sub);
+      expect(stream.known(anchor)).toBeDefined();
+      expect(stream.snapshot()?.more).toBe(true);
+    } finally {
+      stream.dispose();
+      x.dispose();
+    }
+  },
+);

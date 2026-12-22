@@ -9,7 +9,7 @@ function readLists(): Record<string, WriteRelayList> {
     : {};
 }
 
-/** Bounded to the 32 device accounts. Only public, resolved write routes are kept here. */
+/** Bounded to the engine's admitted accounts. Only public, resolved write routes are kept here. */
 export function writeRelayCache() {
   return {
     get: (account: string): WriteRelayList | undefined => readLists()[account],
@@ -17,7 +17,7 @@ export function writeRelayCache() {
       const lists = readLists();
       const next: Record<string, WriteRelayList> = {};
       let changed = false;
-      for (const { author, writeRelays } of accounts.slice(0, 32)) {
+      for (const { author, writeRelays } of accounts) {
         const account = author.pubkey;
         const old = lists[account];
         const newer =

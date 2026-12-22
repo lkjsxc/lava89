@@ -109,12 +109,8 @@ impl Inbox {
             .into_iter()
             .filter(|message| query.conversation.as_ref() == Some(&message.conversation))
             .collect();
-        let start = query
-            .before
-            .as_ref()
-            .and_then(|id| messages.iter().position(|message| &message.id == id))
-            .map_or(0, |index| index + 1);
-        let limit = query.limit.unwrap_or(100).clamp(1, 200);
+        let (_, start) = query.page_start(messages.iter().copied());
+        let limit = query.page_size();
         snapshot.more |= messages.len() > start + limit;
         snapshot.messages = messages
             .into_iter()

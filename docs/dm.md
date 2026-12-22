@@ -1,5 +1,4 @@
 # Direct message engine
-
 ## Purpose
 
 Describe the private-message engine, its implemented interface and its remaining
@@ -16,7 +15,8 @@ adds the read-only NIP-04 archive query.
 and limit. `participants` opens a new canonical member set without making the
 interface hash it. The engine's key is SHA-256 of sorted member public keys
 joined with colons and is stable across wrapped and older messages. `before`
-is a returned message ID; limits are clamped to 1..200. `dm.more` requests
+is a returned message ID. Optional [beforeAt](engine-proposals/2026-12-22-dm-cursor.md)
+preserves the boundary if the body has left the inbox. Limits are clamped to 1..200. `dm.more` requests
 older encrypted relay pages. `dm.visible`, `dm.close`, detach and page hints
 release unused network wants.
 
@@ -159,8 +159,6 @@ four queued/running writes, eight external crypto requests, 8000 decrypted
 account/message pairs per live inbox and archive, 20000 attempted envelope/account pairs and 4096
 account/conversation read markers. Draft and editor bounds are documented in
 their linked contracts. Public network connection limits continue to apply.
-The encrypted event cache retains the existing 16000/4000 memory and 20000
-physical-event limits.
 
 ## Remaining limits
 

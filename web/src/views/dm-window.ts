@@ -131,6 +131,7 @@ export function createDmWindow(o: {
       for (const key of folded) if (!live.has(key)) folded.delete(key);
       render();
     },
+    anchor: (): string | undefined => rows[start]?.id,
     node: (id: string) => nodes.get(id)?.el,
     selected: () => rows.find((m) => m.id === selected),
     mount(id: string): boolean {

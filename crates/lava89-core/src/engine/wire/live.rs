@@ -50,6 +50,7 @@ pub(super) fn row(e: &Engine, l: &live::Listed, account: Option<&str>) -> Value 
             live::Host::Claimed(_) => "claimed",
         },
         "people": people,
+        "participantCount": lava89_nips::live::other_participants(&ev.tags, host),
         "topics": a.topics,
         "own": account.is_some_and(|me| l.owned_by(me)),
     });

@@ -20,7 +20,7 @@ const MAX_DEPTH: usize = 8;
 const MAX_NODES: usize = 64;
 const MAX_WANTS: usize = 16;
 const MAX_AUTHORS: usize = 600;
-const MAX_RELAYS: usize = 8;
+use crate::plan::MAX_RELAYS;
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct Branch {
@@ -121,6 +121,19 @@ pub(super) fn compile(store: &Store, query: &Query) -> Plan {
             if builder.plan.branches.len() + builder.plan.lists.len() > MAX_WANTS {
                 return Plan {
                     error: Some("wants"),
+                    ..Plan::default()
+                };
+            }
+            // A union cannot multiply the socket budget by the number of branches.
+            let routes: BTreeSet<_> = builder
+                .plan
+                .branches
+                .iter()
+                .flat_map(|branch| branch.relays.iter().flatten())
+                .collect();
+            if routes.len() > MAX_RELAYS {
+                return Plan {
+                    error: Some("relays"),
                     ..Plan::default()
                 };
             }

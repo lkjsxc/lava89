@@ -5,6 +5,7 @@ mod discovery;
 mod entries;
 #[path = "emoji_limits.rs"]
 mod limits;
+pub(super) use limits::sets_limited;
 #[path = "emoji_management.rs"]
 mod management;
 use super::{Engine, protocol::Query};

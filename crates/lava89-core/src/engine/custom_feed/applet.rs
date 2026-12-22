@@ -1,7 +1,10 @@
 //! Applet subscriptions enter the same read planner as custom feeds.
-use super::{Branch, MAX_BYTES, MAX_RELAYS, Plan};
+use super::{Branch, MAX_BYTES, Plan};
 use crate::engine::protocol::AppletRead;
 use lava89_protocol::{NostrEvent, parse_filter_value};
+
+// Sandbox overrides have their own admission policy, independent of user feeds.
+const MAX_RELAYS: usize = 8;
 
 pub(in crate::engine) fn public_kind(kind: u64) -> bool {
     crate::kinds::policy(kind).public_reference && !matches!(kind, 30024 | 10050 | 10051)

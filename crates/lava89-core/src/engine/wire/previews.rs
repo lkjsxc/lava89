@@ -17,6 +17,7 @@ impl Session {
         {
             let mut output =
                 self.update_visibility(sub.clone(), invalid_deliveries, unavailable_reposts);
+            self.emoji_state(Some(&sub), &mut output, engine);
             self.pins_state(Some(&sub), &mut output, engine);
             self.badges_state(Some(&sub), &mut output, engine);
             self.visibility_state(&mut output);
@@ -35,6 +36,7 @@ impl Session {
             self.search_after(context, &mut output, engine);
         }
         self.notification_state(sub.as_deref(), &mut output, engine);
+        self.emoji_state(sub.as_deref(), &mut output, engine);
         self.pins_state(sub.as_deref(), &mut output, engine);
         self.badges_state(sub.as_deref(), &mut output, engine);
         self.visibility_state(&mut output);

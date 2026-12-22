@@ -56,22 +56,20 @@ function publicFace(value: Account): Account {
 }
 
 export function rememberAccounts(accounts: readonly Account[]): void {
-  kv.set('account:faces', accounts.slice(0, 32).map(publicFace));
+  kv.set('account:faces', accounts.map(publicFace));
 }
 export function rememberedAccounts(pubkey: string): Account[] {
   const values = kv.get('account:faces');
   if (!Array.isArray(values)) return rememberedFace(pubkey);
-  const result = values
-    .slice(0, 32)
-    .filter(
-      (a): a is Account =>
-        a &&
-        typeof a === 'object' &&
-        typeof a.author?.pubkey === 'string' &&
-        typeof a.author?.name === 'string' &&
-        typeof a.author?.npub === 'string' &&
-        ['local', 'extension', 'remote', 'none'].includes(a.signer),
-    );
+  const result = values.filter(
+    (a): a is Account =>
+      a &&
+      typeof a === 'object' &&
+      typeof a.author?.pubkey === 'string' &&
+      typeof a.author?.name === 'string' &&
+      typeof a.author?.npub === 'string' &&
+      ['local', 'extension', 'remote', 'none'].includes(a.signer),
+  );
   const faces = result.map(publicFace);
   if (JSON.stringify(values) !== JSON.stringify(faces)) kv.set('account:faces', faces);
   return faces.some((a) => a.author.pubkey === pubkey) ? faces : rememberedFace(pubkey);
