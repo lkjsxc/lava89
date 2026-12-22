@@ -14,6 +14,7 @@ pub(super) const PROFILE_ADDRESS_OWNER: &str = "~profile-address:";
 #[derive(Clone, Copy, Default)]
 pub(super) struct Pace {
     background: bool,
+    global_pending: bool,
     pub(super) due: bool,
     last: u64,
     deferred: Option<bool>,

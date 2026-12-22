@@ -136,3 +136,59 @@ fn relay_answer_and_due_plan_draw_the_same_window_once() {
         .count();
     assert_eq!(draws, 1);
 }
+
+#[test]
+fn concurrent_background_feeds_share_batches_without_starving_global() {
+    let mut engine = Engine::new();
+    let now = 1_800_000_000_000;
+    for (sub, source) in [("global", Source::Global), ("home", Source::Home)] {
+        engine.input(
+            Input::Open {
+                sub: sub.into(),
+                query: Query {
+                    source,
+                    ..Default::default()
+                },
+            },
+            now,
+        );
+    }
+    engine.tick(now);
+    engine.drain();
+    engine.set_background(true);
+    let draws = |engine: &mut Engine, at| {
+        engine.tick(at);
+        engine
+            .drain()
+            .into_iter()
+            .filter_map(|out| match out {
+                Output::Fresh { sub, .. } => Some(sub),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    engine.network.profiles_changed = true;
+    assert_eq!(draws(&mut engine, now + 1000), ["home"]);
+    assert!(draws(&mut engine, now + 1004).is_empty());
+    assert_eq!(draws(&mut engine, now + 1250), ["global"]);
+
+    // A hidden view cannot escape on the pending turn.
+    engine.network.profiles_changed = true;
+    assert_eq!(draws(&mut engine, now + 2000), ["home"]);
+    engine.views.get_mut("global").expect("open").visible = false;
+    assert!(draws(&mut engine, now + 2250).is_empty());
+    engine.views.get_mut("global").expect("open").visible = true;
+
+    // A throttled timer can miss the intermediate turn.
+    engine.network.profiles_changed = true;
+    assert_eq!(draws(&mut engine, now + 3000), ["home"]);
+    engine.network.profiles_changed = true;
+    let mut both = draws(&mut engine, now + 4000);
+    both.sort();
+    assert_eq!(both, ["global", "home"]);
+
+    engine.network.profiles_changed = true;
+    assert_eq!(draws(&mut engine, now + 5000), ["home"]);
+    engine.set_background(false);
+    assert_eq!(draws(&mut engine, now + 5025), ["global"]);
+}

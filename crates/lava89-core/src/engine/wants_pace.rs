@@ -4,7 +4,7 @@ use super::super::Engine;
 const BACKGROUND_REPLAN_MS: u64 = 2000;
 /// One ordinary background turn. Keep automatic plans apart from redraws
 /// without starving them on sparse ticks or when a tab is throttled.
-const PLAN_YIELD_MS: u64 = 250;
+const BACKGROUND_TURN_MS: u64 = 250;
 /// Longest a plan waits for a signed post to be written to a relay.
 const SEND_FIRST_MS: u64 = 3000;
 /// Spacing of the renders new events cause, so a burst of arrivals is shown in one batch.
@@ -59,6 +59,32 @@ impl Engine {
         now.saturating_sub(self.last_flush) >= every
     }
 
+    /// When the same arrivals dirty both feeds, keep Home and its first
+    /// preview on time. Global stays dirty for the next background turn.
+    /// No view IDs survive the turn. Recheck visibility when drawing.
+    pub(in crate::engine) fn global_draw_due(&mut self, now: u64, flush: bool) -> bool {
+        let pending = self.pace.global_pending;
+        if pending
+            && !flush
+            && self.pace.background
+            && now.saturating_sub(self.last_flush) < BACKGROUND_TURN_MS
+        {
+            return false;
+        }
+        let dirty = |source| {
+            self.views
+                .values()
+                .any(|v| v.visible && v.dirty && v.query.source == source)
+        };
+        use crate::engine::protocol::Source;
+        self.pace.global_pending = flush
+            && !pending
+            && self.pace.background
+            && dirty(Source::Home)
+            && dirty(Source::Global);
+        (flush || pending) && !self.pace.global_pending
+    }
+
     fn plan_when_due(&mut self, now: u64) {
         if !self.pace.due {
             return;
@@ -71,8 +97,8 @@ impl Engine {
             // A two-second plan tends to coincide with every other one-second
             // redraw. Leave the plan due for a later turn, even if verification
             // wakes us again immediately after the draw.
-            if elapsed < BACKGROUND_REPLAN_MS + PLAN_YIELD_MS
-                && (self.flush_due(now) || now.saturating_sub(self.last_flush) < PLAN_YIELD_MS)
+            if elapsed < BACKGROUND_REPLAN_MS + BACKGROUND_TURN_MS
+                && (self.flush_due(now) || now.saturating_sub(self.last_flush) < BACKGROUND_TURN_MS)
                 && self.views.values().any(|v| v.visible)
             {
                 return;
@@ -126,7 +152,7 @@ mod tests {
         assert_eq!(engine.pace.last, now);
         engine.tick(due + 4);
         assert_eq!(engine.pace.last, now);
-        let resumed = due + PLAN_YIELD_MS;
+        let resumed = due + BACKGROUND_TURN_MS;
         engine.tick(resumed);
         assert_eq!(engine.pace.last, resumed);
 

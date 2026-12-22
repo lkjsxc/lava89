@@ -207,23 +207,27 @@ impl Engine {
         }
         self.expire_signing(now);
         observe(TickPhase::Plan);
+        let global = self.global_draw_due(now, flush);
         if flush {
             self.last_flush = now;
         }
-        if flush || new_preview_note {
+        if flush || global || new_preview_note {
             let subs: Vec<_> = self
                 .views
                 .iter()
                 .filter(|(_, v)| {
                     v.visible
                         && v.dirty
-                        && (flush
-                            || v.rows.is_empty()
-                                && v.time_window.is_none()
-                                && matches!(
-                                    v.query.source,
-                                    protocol::Source::Home | protocol::Source::TheirHome
-                                ))
+                        && match v.query.source {
+                            protocol::Source::Global => global,
+                            protocol::Source::Home | protocol::Source::TheirHome => {
+                                flush
+                                    || new_preview_note
+                                        && v.rows.is_empty()
+                                        && v.time_window.is_none()
+                            }
+                            _ => flush,
+                        }
                 })
                 .map(|(id, _)| id.clone())
                 .collect();

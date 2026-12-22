@@ -140,14 +140,13 @@ and watches shared with a view or an edit bypass that delay. The scheduler
 uses existing turns and checks current ownership each time. Quiet turns skip
 ranking when no read can send.
 
-A read plan selects current windows without drawing them. The turn draws
-once after updating history bounds, even when a relay answer arrives with
-new notes. The first Home preview can still draw between batches.
-
-With visible views, an automatic plan due at or just after a background
-redraw can yield until 250 ms past its two-second interval. It stays
-pending for the next eligible turn. Commands and publication changes
-bypass the delay.
+Plans select current windows. Draw once after updating history bounds.
+An automatic plan near a background redraw with visible views can yield
+until 250 ms past its two-second interval. Commands and delivery changes
+bypass the delay. When Home and Global both need a background redraw,
+Home draws first. Global stays dirty for a turn at least 250 ms later.
+A returning reader or the next full redraw can resume it immediately.
+Recheck visibility on that turn. No extra timer or list of views is kept.
 
 The engine scheduler owner checks aggregate socket opens and frames in short
 windows after a simultaneous disconnect, including relays with equal event
