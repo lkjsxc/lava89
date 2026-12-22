@@ -53,6 +53,7 @@
 .lpeople { display: inline-flex; flex: none; margin-left: 6px; }
 .lpeople > * + * { margin-left: -5px; }
 .lpeople .av { box-shadow: 0 0 0 1.5px var(--bg); border-radius: 50%; }
+.lpeople > .lmore { align-self: center; margin-left: 5px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .lsummary { display: -webkit-box; overflow: hidden; margin: 1px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .lsayslot { padding: 0 14px 10px; }
 .lsay { display: flex; align-items: flex-end; gap: 8px; }

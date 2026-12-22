@@ -1,6 +1,6 @@
 import { kv } from '../../shared/storage.ts';
 import type { Action, Author, CustomFeed, PublishedCustomFeed, Query } from '../protocol.ts';
-import { byRef, isMockProfileRef } from './people.ts';
+import { byHandle, byRef, isMockProfileRef } from './people.ts';
 import type { Entry } from './query.ts';
 import { mockTabLink } from './tab-link.ts';
 import type { MNote, World } from './world.ts';
@@ -8,10 +8,27 @@ import type { MNote, World } from './world.ts';
 const KEY = 'mock-custom-feeds';
 type MockFeed = PublishedCustomFeed & { id: string; author: Author; at: number };
 
-const stored = (): MockFeed[] => {
+/** Reached only by its address (the `custom-relays` scene): 21 relay rules, past the feed's 20 planner routes. */
+export const MANY_RELAYS_FEED = `naddr1${'q'.repeat(60)}manyrelays`;
+const fixtures = (): MockFeed[] => [
+  {
+    title: 'Many relays',
+    json: JSON.stringify([
+      'union',
+      ...Array.from({ length: 21 }, (_, i) => ['relay', `wss://r${i}.example/`]),
+    ]),
+    identifier: 'many-relays',
+    address: MANY_RELAYS_FEED,
+    id: '7'.repeat(64),
+    author: byHandle('sam').author,
+    at: 1_700_000_000_000,
+  },
+];
+const saved = (): MockFeed[] => {
   const value = kv.get(KEY);
   return Array.isArray(value) ? value : [];
 };
+const stored = (): MockFeed[] => [...saved(), ...fixtures()];
 
 const mockFeedAddress = (reference: string): string | undefined => {
   const feed = stored().find((feed) => feed.address === reference);
@@ -44,7 +61,7 @@ export function mockPublishFeed(
 ): string {
   const id = crypto.randomUUID().replaceAll('-', '').repeat(2);
   const address = `naddr1${id}`;
-  const next = stored().filter(
+  const next = saved().filter(
     (feed) => feed.identifier !== identifier || feed.author.pubkey !== author.pubkey,
   );
   kv.set(
@@ -138,4 +155,19 @@ export function mockCustomMatch(world: World, query: Query, note: MNote): boolea
     }
   };
   return test(query.customFeed) === true;
+}
+
+/** As the planner refuses it (`relays`): more distinct explicit relays across the whole feed than its 20 routes. */
+export function mockCustomNotices(query: Query): { customFeedNotices?: string[] } {
+  if (query.source !== 'custom') return {};
+  const relays = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (!Array.isArray(value)) return;
+    if (value[0] === 'relay')
+      for (const url of value.slice(1))
+        if (typeof url === 'string') relays.add(url.trim().toLowerCase().replace(/\/+$/, ''));
+    for (const child of value.slice(1)) walk(child);
+  };
+  walk(query.customFeed);
+  return relays.size > 20 ? { customFeedNotices: ['relays'] } : {};
 }

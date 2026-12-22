@@ -1,7 +1,13 @@
 // What the picker's grid holds: frequently used, then the custom emoji tab (the reader's own list and each set it
 // names, or one line on how to get some), then the Unicode categories; or, once something is typed, everything that
 // matches it, best first, custom and standard emoji under their own headings for a reader who has custom ones. Tested.
-import { EMOJI_ROWS, type EmojiRow, type PatchOp, type Row } from '../engine/protocol.ts';
+import {
+  EMOJI_ROWS,
+  EMOJI_SETS,
+  type EmojiRow,
+  type PatchOp,
+  type Row,
+} from '../engine/protocol.ts';
 import {
   customBonus,
   fold,
@@ -81,21 +87,24 @@ function collisionLabels(items: readonly Item[]): Item[] {
   });
 }
 
-/** At the engine's row bound the list may be cut: one line says what the grid and search can reach. */
-const bounded = (custom: readonly EmojiRow[]): Section[] =>
-  custom.length >= EMOJI_ROWS
-    ? [
-        {
-          id: 'custom:bound',
-          cat: CUSTOM,
-          label: '',
-          items: [],
-          note: t('emoji.customBound', {
-            count: new Intl.NumberFormat(getLang()).format(EMOJI_ROWS),
-          }),
-        },
-      ]
-    : [];
+/** Where the engine stopped short, one quiet line each, so a cut list is never silent: the owner list names more sets
+ * than are read (SubState.limited, whatever the row count), and the row bound may have cut the rows. */
+function bounded(custom: readonly EmojiRow[], limited: boolean): Section[] {
+  const count = (n: number): string => new Intl.NumberFormat(getLang()).format(n);
+  const note = (id: string, text: string): Section => ({
+    id,
+    cat: CUSTOM,
+    label: '',
+    items: [],
+    note: text,
+  });
+  return [
+    ...(limited ? [note('custom:sets', t('emoji.setsLimited', { count: count(EMOJI_SETS) }))] : []),
+    ...(custom.length >= EMOJI_ROWS
+      ? [note('custom:bound', t('emoji.customBound', { count: count(EMOJI_ROWS) }))]
+      : []),
+  ];
+}
 
 export function emojiSections(
   custom: readonly EmojiRow[],
@@ -104,6 +113,8 @@ export function emojiSections(
   typed: string,
   /** The search began in the custom tab: its matches lead, unless an emoji itself was typed. */
   customFirst = false,
+  /** The engine's SubState.limited: the reader's list names more sets than it reads. */
+  limited = false,
 ): Section[] {
   const by = table ? lookup(table) : undefined;
   const mine: Item[] = [];
@@ -156,7 +167,7 @@ export function emojiSections(
     const matches = collisionLabels(found.filter((it) => !it.glyph));
     const mineFound: Section[] = [
       { id: 'found:custom', cat: CUSTOM, label: t('emoji.custom'), items: matches },
-      ...bounded(custom),
+      ...bounded(custom, limited),
     ];
     const standard: Section = {
       id: 'found:standard',
@@ -196,7 +207,7 @@ export function emojiSections(
             note: t('emoji.customHelp'),
           },
         ]),
-    ...bounded(custom),
+    ...bounded(custom, limited),
     ...(table
       ? CAT_ICONS.map((_, c) => ({
           id: `cat:${c}`,

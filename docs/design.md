@@ -948,7 +948,8 @@ explains how built-in hints coexist with Vimium.
   any press and offers Open elsewhere and the copy. No playback address, or an ended stream without a recording, says
   that and offers Open elsewhere. An address that is not a public web address (a local or private host) is never
   played; the stage says so and offers Open elsewhere.
-- Under the stage: the title, the Live mark with the facts, the host and up to six others, then the summary. The tile
+- Under the stage: the title, the Live mark with the facts, the host and up to six others, then the summary. When the
+  stream names more people than the faces show, a muted "+N" follows them (LiveRow.participantCount less the faces). The tile
   menu copies the stream's naddr or playback address and opens it elsewhere. When the engine stops sending the
   stream (deleted, expired, or muted for this account), the stage, facts and chat field go and one line says the
   stream is no longer shown.

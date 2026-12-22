@@ -17,6 +17,8 @@ type Spec = {
   readonly viewers?: number;
   readonly topics?: readonly string[];
   readonly people?: readonly string[];
+  /** Distinct named participants besides the host, as the engine counts them beyond the six faces. */
+  readonly participants?: number;
   readonly summary?: string;
   readonly hue?: number;
   readonly recording?: boolean;
@@ -34,7 +36,8 @@ const SPECS: readonly Spec[] = [
     startsIn: -95,
     viewers: 128,
     topics: ['music', 'lofi'],
-    people: ['taro', 'mio'],
+    people: ['taro', 'mio', 'kenji', 'lena', 'sakura', 'yuki'],
+    participants: 47,
     hue: 200,
     summary: 'Slow beats for a slow morning. Requests in chat.',
   },
@@ -130,6 +133,7 @@ function row(w: World, s: Spec): LiveRow {
     hostProof: s.via?.proof ?? 'publisher',
     ...(s.via ? { publisher: byHandle(s.via.handle).author } : {}),
     people: (s.people ?? []).map((p) => byHandle(p).author),
+    ...(s.people?.length ? { participantCount: s.participants ?? s.people.length } : {}),
     topics: s.topics ?? [],
     own: false,
   };

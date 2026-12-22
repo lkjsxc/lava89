@@ -27,7 +27,7 @@ import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
 import { createTrendingMock } from './trending.ts';
-import { setVolume } from './volume.ts';
+import { setManySets, setVolume } from './volume.ts';
 import { createWalletMock } from './wallet.ts';
 import { createZapMock } from './zaps.ts';
 export type MockEngine = {
@@ -167,6 +167,7 @@ export function createMockEngine(
         world.linkPreviews = config.linkPreviews !== false;
         world.customEmoji = config.mock?.emoji !== 'none';
         setVolume(world, config.mock?.volume === true);
+        setManySets(world, config.mock?.emoji === 'many-sets');
         core.clientTag = config.clientTag !== false;
         [core.slow, core.followCare] = [config.mock?.slow, config.mock?.followCare];
         zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);
@@ -224,7 +225,7 @@ export function createMockEngine(
             phase: done ? 'done' : 'cache',
             relaysAsked: done ? 0 : 6,
             relaysAnswered: 0,
-            ...evidenceOf(s.query),
+            ...evidenceOf(s.query, world),
           },
         });
         if (!done)
@@ -237,7 +238,7 @@ export function createMockEngine(
                 sub: s.id,
                 state: {
                   phase: 'live',
-                  ...evidenceOf(s.query),
+                  ...evidenceOf(s.query, world),
                   relaysAsked: 6,
                   relaysAnswered: 5,
                   lastArrival: world.notes[0]?.at,

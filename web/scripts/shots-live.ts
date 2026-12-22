@@ -16,6 +16,8 @@ export async function liveShots(scene: Scene, launch: Launch, lang: 'ja' | 'en')
   await scene('stream', '/', async (page) => {
     await open(0)(page);
     await page.locator('.view[data-kind="stream"]:visible .lchat').first().waitFor();
+    // Six faces, then the rest the engine counted (participantCount 47 in the mock).
+    await page.locator('.view[data-kind="stream"]:visible .lpeople .lmore').waitFor();
   });
   await scene('stream-claimed', '/', async (page) => {
     await open(1)(page);

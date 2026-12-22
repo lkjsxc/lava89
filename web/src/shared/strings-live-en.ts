@@ -46,6 +46,7 @@ export const liveEn = {
   'live.missing': 'This stream is not on your read relays.',
   'live.gone':
     'This stream is no longer shown. It may have been deleted, or you mute its publisher or host.',
+  'live.morePeople': '{n} more people take part in this stream',
   'live.publisher': 'published by {name}',
   'live.host.claimed':
     'Named as host by whoever published this stream. The host has not confirmed it with a signature.',
