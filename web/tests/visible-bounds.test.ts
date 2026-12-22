@@ -38,3 +38,12 @@ it('says plainly when the list reaches the engine bound, in the tab and in searc
     'ここに入るのはカスタム絵文字の最初の 4,096個までです。検索もこの中から探します。',
   );
 });
+
+it('names no fixed account count when the device account budget is full', async () => {
+  const { t } = await import('../src/shared/i18n.ts');
+  for (const lang of ['en', 'ja'] as const) {
+    setLang(lang);
+    // The engine admits accounts by a byte budget (docs/account-budget.md), not by a count.
+    expect(t('account.fail.full')).not.toMatch(/\d/);
+  }
+});

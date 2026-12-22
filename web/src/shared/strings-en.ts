@@ -1451,7 +1451,8 @@ export const en = {
   'account.fail.remote':
     'The signer app refused or did not answer. Check the address and approve the connection there.',
   'account.fail.rejected': 'That is not an nsec, an ncryptsec, an npub or a bunker address.',
-  'account.fail.full': 'This device already holds 32 accounts. Remove one first.',
+  'account.fail.full':
+    'This device has no room for another account. Remove one first; accounts with long relay lists take more room.',
   'compose.as': 'Posting as {name}',
   'set.accounts': 'Account: Accounts and sign-in',
   'set.accounts.d': 'Accounts are added, switched and removed in the Accounts tab.',

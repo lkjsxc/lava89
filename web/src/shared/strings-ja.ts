@@ -1475,7 +1475,7 @@ export const ja: Record<keyof typeof en, string> = {
     '署名アプリが断ったか、応答がありません。アドレスを確かめて、署名アプリで接続を許可してください。',
   'account.fail.rejected': 'nsec・ncryptsec・npub・bunker アドレスのいずれでもありません。',
   'account.fail.full':
-    'この端末にはすでに32個のアカウントがあります。先にどれかを削除してください。',
+    'この端末にはこれ以上アカウントを保存できません。先にどれかを削除してください。リレーの一覧が長いアカウントほど多くの容量を使います。',
   'compose.as': '{name}として投稿',
   'set.accounts': 'アカウント: アカウントとログイン',
   'set.accounts.d': 'アカウントの追加・切り替え・削除は「アカウント」タブで行います。',
