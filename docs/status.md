@@ -25,7 +25,7 @@ Local rows update immediately after verification; Saved counts only accepting re
 The [layout model](workspace.md) lives in `tiles/`. Gestures save on release. Other tabs and late relay replies check the saved tree and signed revision.
 [Private sync](sync.md) journals local edit generations and signed proposals. Clock can adopt later Timer revisions after an empty or failed launch read.
 ## Visible reference reads (2026-12-02)
-[Reconnects](orchestration.md#reconnect-scheduling) stagger retries and account replays. Idle opens wake once. Wake probes and post checks stay prompt.
+[Reconnects](orchestration.md#reconnect-scheduling) stagger retries. [Notification watches](notification-delivery.md) limit replays on busy relays.
 Hint admission preserves unrelated readers. Cancelled handshakes rest for two seconds. Bounded NIP-11 results survive reader churn.
 Stats explains insecure relay refusals on HTTPS. Posts, reactions and visible opens probe the port. A new port resumes an unanswered extension note once.
 When all pages hide, views release reads. A returning signer can reuse a write connection within its handshake or silence deadline and two minutes from hide.

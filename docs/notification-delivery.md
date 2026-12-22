@@ -29,8 +29,19 @@ retain their existing bounds.
 After EOSE, heads owned only by saved-account watches yield to initial account
 record discovery. Any visible co-owner retains the view priority. This avoids
 many saved accounts starving their profile, follow, mute and relay records on
-a single-slot relay. Existing connection, subscription, fanout and rotation
-bounds remain in force; no periodic polling or extra timer is introduced.
+a single-slot relay.
+
+The notification filter includes channel messages (kind 42), so it can rotate
+a full relay slot. With several accounts, reopening each watch every second
+replays the same recent mentions inside its two-second cursor overlap. An
+answered background watch waits five seconds from its last send to displace
+a wire while another background watch holds a slot. A lone watch can still
+reclaim its slot from discovery. Free slots, first pages, verification retries
+and visible co-owners keep their usual scheduling. No new timer is needed.
+
+The engine scheduler owner checks duplicate notification frames after catch-up
+as well as peak traffic during reconnect. Use disjoint follow histories with
+mentions and check distinct rows on the Worker port as well as store totals.
 
 ## Inbox permissions
 

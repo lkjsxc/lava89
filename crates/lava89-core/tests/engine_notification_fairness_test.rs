@@ -117,3 +117,80 @@ fn notification_watches_leave_initial_account_discovery_a_turn_on_one_slot() {
         );
     }
 }
+
+#[test]
+fn answered_notification_watches_share_a_busy_slot_without_constant_replay() {
+    use engine_read_union_support::{Want, setup};
+    use lava89_core::{
+        engine::{
+            protocol::{Query, Source},
+            query,
+        },
+        store::Store,
+    };
+
+    let store = Store::new(100);
+    let watches: Vec<Want> = (1..=4)
+        .map(|i| {
+            let account = event(i, 1, 1, vec![]).pubkey;
+            let q = Query {
+                source: Source::Notifications,
+                account: Some(account.clone()),
+                ..Default::default()
+            };
+            (
+                format!("~notifications:{account}"),
+                query::filter(&store, &q),
+                q,
+            )
+        })
+        .collect();
+    for promotion in ["none", "visible", "free"] {
+        let mut n = setup(1, 1);
+        n.plan(watches.clone(), &store, NOW);
+        n.connected(R, NOW + 1);
+        let mut hits = BTreeMap::<String, Vec<u64>>::new();
+        let mut first = String::new();
+        // The last watch stays live until displaced, then rests for one second.
+        for elapsed in (1..=7_001).step_by(100) {
+            if elapsed == 2_001 {
+                let mut wants = watches.clone();
+                if promotion == "visible" {
+                    let (_, filter, query) = watches
+                        .iter()
+                        .find(|(_, _, q)| q.account.as_ref() == Some(&first))
+                        .expect("first owner");
+                    wants.push(("inbox".into(), filter.clone(), query.clone()));
+                    n.focused_sub = Some("inbox".into());
+                } else if promotion == "free" {
+                    wants.retain(|(_, _, q)| q.account.as_ref() == Some(&first));
+                }
+                n.plan(wants, &store, NOW + elapsed);
+            }
+            n.tick(NOW + elapsed);
+            for frame in frames(&mut n).into_iter().filter(|f| f[0] == "REQ") {
+                let key = frame[2]["#p"][0].as_str().expect("owner").to_owned();
+                if first.is_empty() {
+                    first.clone_from(&key);
+                }
+                hits.entry(key).or_default().push(elapsed);
+                n.message(R, &json!(["EOSE", frame[1]]).to_string(), NOW + elapsed + 1);
+            }
+            if elapsed == 501 {
+                assert_eq!(hits.len(), 4, "every first answer gets a turn");
+            }
+            if elapsed == 1_901 {
+                assert_eq!(hits.values().map(Vec::len).sum::<usize>(), 4, "no churn");
+            }
+            if elapsed == 2_201 && promotion != "none" {
+                assert_eq!(hits[&first].len(), 2, "resume promptly on {promotion}");
+            }
+        }
+        if promotion == "none" {
+            for times in hits.values() {
+                assert_eq!(times.len(), 2, "each watch gets a later turn");
+                assert!(times[1] - times[0] >= 5_000);
+            }
+        }
+    }
+}
