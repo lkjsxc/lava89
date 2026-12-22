@@ -176,3 +176,33 @@ fn finished_scope_tracks_decrypted_and_previewed_mutes_without_a_new_public_list
         json!({"kind":"revoked"})
     );
 }
+
+#[test]
+fn open_relays_outside_the_settings_are_asked_after_the_readers_own() {
+    let private = "wss://localhost/";
+    let mut e = engine(&[A, B, private]);
+    // First by name, but not the reader's own: it comes second.
+    e.network.configured_reads.remove(A);
+    e.network.configured_reads.remove(private);
+    let start = start(&mut e);
+    let planned = &start[0]["update"]["planned"];
+    assert_eq!(planned["selectedRelays"], 2);
+    assert_eq!(planned["outsideRelays"], 1);
+    assert_eq!(planned["skipped"]["unconfigured"], 1);
+    let wires = requests(&mut e);
+    assert!(wires[B].ends_with("-0") && wires[A].ends_with("-1"));
+    let event = list(900, 2);
+    row(&mut e, A, &wires[A], &event);
+    eose(&mut e, A, &wires[A]);
+    eose(&mut e, B, &wires[B]);
+    e.tick(NOW + 2);
+    let result = poll(&mut e, NOW + 10);
+    assert_eq!(observation(&result, A)["outside"], true);
+    assert_eq!(observation(&result, A)["snapshot"], event.id);
+    assert_eq!(observation(&result, B)["outside"], false);
+    // Losing the socket keeps what was read; turning out to be private does not.
+    e.network.relays.remove(A);
+    assert!(e.poll_follow_care(NOW + 11).is_empty());
+    e.network.configured_reads.insert(A.into(), false);
+    assert_eq!(poll(&mut e, NOW + 12)[0]["update"]["kind"], "revoked");
+}

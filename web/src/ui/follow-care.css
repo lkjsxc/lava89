@@ -21,6 +21,7 @@
 .fc-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc-what { color: var(--muted); text-align: end; }
 .fc-detail { grid-column: 1 / -1; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.fc-more > summary { padding: 8px 0; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .fc-people { border-top: 1px solid var(--line); }
 .fc-people > .person { padding-inline: 0; }
 .fc-copies { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }

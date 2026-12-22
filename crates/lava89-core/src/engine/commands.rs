@@ -21,7 +21,8 @@ impl Engine {
                 | Action::FollowMany(_)
                 | Action::Mute { .. }
                 | Action::MutePrepared { .. }
-        ) {
+        ) || matches!(&action, Action::Publish { kind, .. } if kind == "applet:3")
+        {
             // A list edit reads the account's list from its relays first (channel_pending.rs).
             if !is_pubkey(&account) {
                 self.error(Some(req), "invalid-account");
@@ -154,6 +155,9 @@ mod finish;
 
 #[path = "commands_edit_list.rs"]
 mod edit_list;
+
+#[path = "commands_applet.rs"]
+mod applet;
 
 #[path = "commands_build.rs"]
 mod build;

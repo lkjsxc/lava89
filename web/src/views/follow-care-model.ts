@@ -14,6 +14,8 @@ export type CareList = FollowCareSnapshot & { readonly members: string[]; comple
 export type CareRelay = {
   readonly url: string;
   status: FollowCareObservation['status'];
+  /** Not one of the reader's own relays. */
+  outside?: boolean;
   list?: CareList;
 };
 export type CareRead = {
@@ -44,7 +46,9 @@ export function applyCare(read: CareRead, state: FollowCareState): void {
     read.base = u.cohortBase;
     read.progress = u.planned;
   } else if (u.kind === 'relayProgress') {
-    relayOf(read, u.observation.relay).status = u.observation.status;
+    const relay = relayOf(read, u.observation.relay);
+    relay.status = u.observation.status;
+    relay.outside = u.observation.outside;
   } else if (u.kind === 'recoveryChunk') {
     const owner = u.relay === null ? undefined : relayOf(read, u.relay);
     let list = owner ? owner.list : read.device;
@@ -107,7 +111,7 @@ export type Candidate = {
 };
 
 /** Every person only relay copies name, most copies first, then the newest copy, then key. Bounded by the
- * Worker's output (at most six relays, 4096 keys each). */
+ * Worker's output (at most twenty relays, 4096 keys each). */
 export function candidates(read: CareRead): Candidate[] {
   const device = deviceList(read);
   if (!device) return [];
@@ -135,7 +139,7 @@ export function candidates(read: CareRead): Candidate[] {
     );
 }
 
-/** Relays the Worker did not ask, by reason, with the eligible ones beyond its six. Zero for a cache read. */
+/** Relays the Worker did not ask, by reason, with the eligible ones beyond its twenty. Zero for a cache read. */
 export function skipped(progress: FollowCareProgress | undefined) {
   const s = progress?.skipped;
   return {
@@ -144,5 +148,17 @@ export function skipped(progress: FollowCareProgress | undefined) {
     disabled: s?.disabled ?? 0,
     unconfigured: s?.unconfigured ?? 0,
     omitted: progress?.omitted ?? 0,
+  };
+}
+
+/** Of the reader's own relays and of the others already open, how many were asked. The Worker asks its own first. */
+export function asked(p: FollowCareProgress) {
+  const s = skipped(p);
+  const eligible = p.eligibleRelays - (p.outsideRelays ?? 0);
+  const own = Math.min(p.sentFilters, eligible);
+  return {
+    own,
+    total: eligible + s.offline + s.blocked + s.disabled,
+    outside: p.sentFilters - own,
   };
 }

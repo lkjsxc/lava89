@@ -9,11 +9,17 @@ const DAY_S = 86_400;
 const DEVICE = 'c3'.repeat(32);
 const OLDER = 'b7'.repeat(32);
 const key = (handle: string): string => byHandle(handle).author.pubkey;
-const progress = (sent: number, terminal: number, verified: number): FollowCareProgress => ({
-  eligibleRelays: 4,
+const progress = (
+  sent: number,
+  terminal: number,
+  verified: number,
+  outside = 0,
+): FollowCareProgress => ({
+  eligibleRelays: 4 + outside,
   skipped: { offline: 1, blocked: 1, disabled: 0, unconfigured: 3 },
-  selectedRelays: 4,
-  scheduledFilters: 4,
+  selectedRelays: 4 + outside,
+  outsideRelays: outside,
+  scheduledFilters: 4 + outside,
   sentFilters: sent,
   terminalFilters: terminal,
   verifiedFilters: verified,
@@ -55,6 +61,11 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
       send({ kind: 'finished', outcome: { kind: 'failed', error }, progress: NONE });
       return true;
     }
+    // Relays open for other people's notes; the first still has the older copy.
+    const others = Array.from(
+      { length: core.followCare === 'many' ? 8 : 0 },
+      (_, i) => `wss://outbox${i + 1}.example.com`,
+    );
     const probe = msg.query.mode === 'probe';
     const nowS = Math.floor(asOfMs / 1000);
     const device = [...core.world.state.following];
@@ -91,7 +102,7 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
       kind: 'started',
       account: me,
       cohortBase: { kind: 'held', id: DEVICE, createdAtS: deviceAtS },
-      planned: probe ? progress(0, 0, 0) : NONE,
+      planned: probe ? progress(0, 0, 0, others.length) : NONE,
     });
     list(DEVICE, deviceAtS, device, null);
     if (!probe) {
@@ -109,6 +120,7 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
         kind: 'relayProgress',
         observation: {
           relay,
+          outside: others.includes(relay),
           status: { kind },
           snapshot:
             kind !== 'eoseVerified' ? null : relay !== same ? OLDER : newer ? NEWER : DEVICE,
@@ -116,10 +128,15 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
         },
       });
     at(250, () => {
-      for (const relay of [same, old, empty, silent]) seen(relay, 'sent');
+      for (const relay of [same, old, empty, silent, ...others]) seen(relay, 'sent');
     });
     at(900, () => (seen(same, 'eoseVerified'), seen(old, 'verifying')));
-    at(1500, () => (seen(old, 'eoseVerified'), seen(empty, 'eoseNoMatching')));
+    at(1500, () => {
+      seen(old, 'eoseVerified');
+      seen(empty, 'eoseNoMatching');
+      for (const relay of others)
+        seen(relay, relay === others[0] ? 'eoseVerified' : 'eoseNoMatching');
+    });
     at(4000, () => {
       send({
         kind: 'relayProgress',
@@ -133,7 +150,17 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
       if (newer) list(NEWER, nowS - DAY_S, [...device, key('priya')], same);
       else list(DEVICE, deviceAtS, device, same);
       list(OLDER, nowS - 41 * DAY_S, older, old);
-      send({ kind: 'finished', outcome: { kind: 'partial' }, progress: progress(4, 4, 2) });
+      if (others[0]) list(OLDER, nowS - 41 * DAY_S, older, others[0]);
+      send({
+        kind: 'finished',
+        outcome: { kind: 'partial' },
+        progress: progress(
+          4 + others.length,
+          4 + others.length,
+          others.length ? 3 : 2,
+          others.length,
+        ),
+      });
       req = undefined;
     });
     return true;

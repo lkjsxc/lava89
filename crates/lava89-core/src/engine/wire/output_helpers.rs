@@ -107,6 +107,7 @@ impl Session {
             | "profile-edit-pending"
             | "stale-profile"
             | "follow-list-newer"
+            | "follow-list-smaller"
             | "rsvp-pending"
             | "stale-rsvp" => "rejected",
             "signed-out"

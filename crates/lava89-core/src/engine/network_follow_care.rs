@@ -13,36 +13,51 @@ impl Network {
             && self.stats_relay_label(relay) == relay
     }
 
-    pub(in crate::engine) fn care_permitted(&self, relay: &str) -> bool {
-        self.configured_reads.get(relay) == Some(&true)
-            && self.has_reader(relay)
-            && self.care_public(relay)
+    /// A public relay outside the reader's settings that lava89 already reads
+    /// other people's notes from. Never one the reader switched off.
+    pub(in crate::engine) fn care_outside(&self, relay: &str) -> bool {
+        relay.len() <= 255
+            && !self.configured_reads.contains_key(relay)
+            && self.known.get(relay).is_none_or(|r| r.read)
+            && !self.transport_blocked(relay)
+            && self.stats_relay_label(relay) == relay
     }
 
+    pub(in crate::engine) fn care_permitted(&self, relay: &str) -> bool {
+        self.has_reader(relay)
+            && match self.configured_reads.get(relay) {
+                Some(on) => *on && self.care_public(relay),
+                None => self.care_outside(relay),
+            }
+    }
+
+    /// The reader's own relays first, then others already open, best first.
     pub(in crate::engine) fn care_routes(&self, now: u64) -> (Vec<String>, Skipped) {
         // Count the union once. Disabled and deferred settings can lack a socket.
-        let mut skipped = Skipped {
-            unconfigured: self
-                .relays
-                .keys()
-                .filter(|url| !self.configured_reads.contains_key(*url))
-                .count() as u16,
-            ..Default::default()
-        };
+        let mut skipped = Skipped::default();
         let mut routes = vec![];
+        for (url, r) in &self.relays {
+            if self.configured_reads.contains_key(url) {
+                continue;
+            } else if r.online && !r.publish_only && self.care_outside(url) {
+                routes.push((true, std::cmp::Reverse(r.quality_weight(now)), url.clone()));
+            } else {
+                skipped.unconfigured += 1;
+            }
+        }
         for (url, enabled) in &self.configured_reads {
             if !enabled {
                 skipped.disabled += 1;
             } else if !self.care_public(url) {
                 skipped.blocked += 1;
             } else if let Some(r) = self.relays.get(url).filter(|r| r.online && !r.publish_only) {
-                routes.push((std::cmp::Reverse(r.quality_weight(now)), url.clone()));
+                routes.push((false, std::cmp::Reverse(r.quality_weight(now)), url.clone()));
             } else {
                 skipped.offline += 1;
             }
         }
         routes.sort_unstable();
-        (routes.into_iter().map(|(_, url)| url).collect(), skipped)
+        (routes.into_iter().map(|(_, _, url)| url).collect(), skipped)
     }
 
     pub(in crate::engine) fn care_spare(&self, relay: &str, now: u64) -> bool {

@@ -17,7 +17,7 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.again': 'もう一度聞く',
   'fc.stop': '中止',
   'fc.ask.note':
-    'つながっている読み込みリレー（最大6件）に、リストの控えを一度だけ問い合わせます。署名も保存もしません。',
+    'つながっているリレー（自分のリレーから順に最大20件）に、リストの控えを一度だけ問い合わせます。署名も保存もしません。',
   'fc.asking': '{count}件のリレーに問い合わせています…',
   'fc.asking.one': '1件のリレーに問い合わせています…',
   'fc.relays': 'リレーの控え · {clock}',
@@ -26,6 +26,10 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.newer': 'この端末より新しい',
   'fc.tie': '同じ時刻に署名された別のリスト',
   'fc.notIn': 'いまのリストにない人 {count}',
+  'fc.outside': 'リレー一覧にない',
+  'fc.answered': '{total}件中{count}件のリレーが応答',
+  'fc.more': '同じリスト・リストなし・応答なしのリレー ほか{count}件',
+  'fc.more.one': '同じリスト・リストなし・応答なしのリレー ほか1件',
   'fc.status.queued': '順番待ち',
   'fc.status.sent': '問い合わせ中',
   'fc.status.verifying': '署名を確認中',
@@ -43,18 +47,26 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.reason.excessRows': '別々のリストがいくつも届いた',
   'fc.reason.policyChanged': 'リレーの設定が変わった',
   'fc.asked': '{total}件のリレーのうち{asked}件に問い合わせました。',
+  'fc.asked.more':
+    '自分のリレー{total}件のうち{asked}件と、ほかに接続中の{count}件に問い合わせました。',
   'fc.notAsked': '問い合わせていないもの：{list}。',
   'fc.skip.offline': 'オフライン {count}',
   'fc.skip.blocked': '非公開または認証が必要 {count}',
   'fc.skip.disabled': '読み込みオフ {count}',
   'fc.skip.unconfigured': 'リレー一覧にない {count}',
-  'fc.skip.omitted': '7件目以降 {count}',
+  'fc.skip.omitted': '21件目以降 {count}',
   'fc.and': '・',
   'fc.others': 'ほかのリレーには、別の控えがあるかもしれません。',
-  'fc.noRelay': '問い合わせられる読み込みリレーにつながっていません。',
+  'fc.noRelay': '問い合わせられるリレーにつながっていません。',
   'fc.lost': 'リレーの控えにだけいる人 · {count}',
-  'fc.lost.note':
-    'いまのリストにはいない人です。またフォローしたい人だけフォローしてください。フォローするたびに、更新したリストを公開します。',
+  'fc.lost.note': 'いまのリストにはいない人です。自分でフォローを外した人も含まれます。',
+  'fc.followAll': '{count}人をまとめて再フォロー',
+  'fc.followAll.one': 'この人を再フォロー',
+  'fc.followAll.note':
+    'リストは{from}人から{to}人になります。署名は一度だけで、誰も外しません。下から選んで一人ずつフォローすることもできます。',
+  'fc.following': 'フォローしています…',
+  'fc.followed': '{count}人をリストに戻しました。',
+  'fc.followed.one': '1人をリストに戻しました。',
   'fc.lost.none': 'これらの控えにいる人は、全員いまのリストにいます。',
   'fc.lost.noBase':
     'この端末にリストがないので比べられません。ここからフォローすると、リレーの控えを置き換えるおそれがあります。ホームを開いてから、もう一度聞いてください。',
@@ -80,4 +92,5 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.failed': '確認できませんでした。',
   'reason.follow-list-newer':
     'この端末より新しいフォローリストがリレーにあるため、何も変更していません。',
+  'reason.follow-list-smaller': 'フォローリストから人が減ってしまうため、公開しませんでした。',
 };

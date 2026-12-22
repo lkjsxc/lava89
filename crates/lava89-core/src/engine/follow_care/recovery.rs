@@ -1,5 +1,10 @@
 use super::*;
 
+/// Relays asked in one probe. A lost list often survives only on a relay the
+/// reader does not use, so relays already open for other people are asked too.
+const RELAYS: usize = 20;
+const WIRES: usize = 6;
+
 impl Engine {
     pub(super) fn begin_recovery(&mut self, mut owner: Owner, probe: bool, out: &mut Vec<Output>) {
         let Some((account, _)) = self.care.account.clone() else {
@@ -23,11 +28,17 @@ impl Engine {
         } else {
             Default::default()
         };
-        let selected = routes.len().min(6);
+        let selected = routes.len().min(RELAYS);
+        let outside: Vec<_> = routes
+            .iter()
+            .filter(|url| self.network.care_outside(url))
+            .cloned()
+            .collect();
         owner.progress = Progress {
             eligible_relays: routes.len() as u16,
             skipped,
             selected_relays: selected as u16,
+            outside_relays: outside.len() as u16,
             scheduled_filters: selected as u32,
             omitted: (routes.len() - selected) as u32,
             ..Default::default()
@@ -66,7 +77,7 @@ impl Engine {
             .ok()
             .and_then(|c| c.as_ref())
             .map(Candidate::stamp);
-        self.retain_scope(&owner, policy, base);
+        self.retain_scope(&owner, policy, base, outside.clone());
         if selected == 0 {
             return;
         }
@@ -75,6 +86,7 @@ impl Engine {
             .take(selected)
             .enumerate()
             .map(|(index, relay)| Attempt {
+                outside: outside.contains(&relay),
                 relay,
                 wire: format!("fc-{}-{index}", owner.generation),
                 dispatch: Dispatch::Waiting,
@@ -168,7 +180,7 @@ impl Network {
         {
             return;
         }
-        let free = 2usize.saturating_sub(p.wires().count());
+        let free = WIRES.saturating_sub(p.wires().count());
         let next: Vec<_> = p
             .attempts
             .iter()

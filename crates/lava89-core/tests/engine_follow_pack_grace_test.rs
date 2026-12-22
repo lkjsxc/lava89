@@ -35,8 +35,8 @@ fn setup() -> (Engine, Queue, FollowSelection, Query) {
         vec![vec!["d".into(), "pack".into()], p(3), p(4)],
     );
     let selection = FollowSelection {
-        address: format!("39089:{}:pack", pk(3)),
-        revision: pack.id.clone(),
+        address: Some(format!("39089:{}:pack", pk(3))),
+        revision: Some(pack.id.clone()),
         pubkeys: vec![pk(3)],
     };
     e.store.insert(pack, None);

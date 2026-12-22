@@ -116,15 +116,15 @@ fn current_revision_owns_the_entire_batch_even_with_a_narrow_hydration_window() 
     );
     assert_eq!(selected, new);
     let mut selection = FollowSelection {
-        address,
-        revision: before.id,
+        address: Some(address),
+        revision: Some(before.id),
         pubkeys: old,
     };
     assert_eq!(
         e.check_follow_selection(&pk(1), &selection),
         Err("stale-list")
     );
-    selection.revision = after.id.clone();
+    selection.revision = Some(after.id.clone());
     assert_eq!(
         e.check_follow_selection(&pk(1), &selection),
         Err("stale-list")

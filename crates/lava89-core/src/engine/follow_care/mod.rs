@@ -44,12 +44,14 @@ struct Port {
 }
 
 // One control envelope per attached owner, including after completion. No
-// members, relay names, muted keys or running jobs survive in this lease:
-// only the compared base and the verified relay copies' stamps (at most twelve).
+// members, muted keys or running jobs survive in this lease: only the compared
+// base, the verified relay copies' stamps (at most forty) and the asked relays
+// outside the settings, whose copies must go if one turns out to be private.
 struct Scope {
     policy: Option<[u8; 32]>,
     control: State,
     base: Option<Stamp>,
+    outside: Vec<String>,
     fences: Vec<Stamp>,
 }
 
@@ -76,7 +78,7 @@ pub(super) struct Probe {
     owner: Owner,
     account: String,
     cache_rejected: bool,
-    // Fixed on admission, at most six. No event bodies or Store pins.
+    // Fixed on admission, at most twenty. No event bodies or Store pins.
     attempts: Vec<Attempt>,
 }
 
@@ -89,6 +91,7 @@ enum Dispatch {
 
 struct Attempt {
     relay: String,
+    outside: bool,
     wire: String,
     dispatch: Dispatch,
     ended: bool,

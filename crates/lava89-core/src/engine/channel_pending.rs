@@ -20,6 +20,7 @@ impl Pending {
     pub(super) fn kind(&self) -> u64 {
         match self.action {
             Action::Petname { .. } | Action::Follow { .. } | Action::FollowMany(_) => 3,
+            Action::Publish { .. } => 3, // Only a whole follow list made by an applet waits here.
             Action::Mute { .. } | Action::MutePrepared { .. } => 10000,
             Action::Pin { .. } => 10001,
             _ => 10005,

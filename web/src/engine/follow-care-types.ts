@@ -47,6 +47,8 @@ export type FollowCareSnapshot = {
 };
 export type FollowCareObservation = {
   readonly relay: string;
+  /** 39: not among the reader's relay settings. */
+  readonly outside?: boolean;
   readonly status:
     | { readonly kind: 'queued' | 'sent' | 'verifying' | 'eoseVerified' | 'eoseNoMatching' }
     | { readonly kind: 'partial'; readonly reason: FollowCareReason };
@@ -62,6 +64,8 @@ export type FollowCareProgress = {
     readonly unconfigured: number;
   };
   readonly selectedRelays: number;
+  /** 39: of the eligible, open relays outside the reader's settings; asked after the reader's own. */
+  readonly outsideRelays?: number;
   readonly scheduledFilters: number;
   readonly sentFilters: number;
   readonly terminalFilters: number;

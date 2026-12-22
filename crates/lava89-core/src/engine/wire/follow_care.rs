@@ -134,6 +134,8 @@ pub enum Evidence {
 #[serde(rename_all = "camelCase")]
 pub struct Observation {
     pub relay: String,
+    /// Not among the reader's relay settings.
+    pub outside: bool,
     pub status: Status,
     pub snapshot: Option<String>,
     pub verified_count: u16,
@@ -172,6 +174,8 @@ pub struct Progress {
     pub eligible_relays: u16,
     pub skipped: Skipped,
     pub selected_relays: u16,
+    /// Of the eligible, those outside the reader's relay settings; asked last.
+    pub outside_relays: u16,
     pub scheduled_filters: u32,
     pub sent_filters: u32,
     pub terminal_filters: u32,

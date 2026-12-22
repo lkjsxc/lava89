@@ -60,12 +60,7 @@ impl Engine {
                 } else if kind == "calendar-rsvp" {
                     rsvp_base = Some(rsvp::prepare(&self.store, account, &mut e)?);
                 } else if let Some(kind) = kind.strip_prefix("applet:") {
-                    e.kind = kind.parse::<u64>().map_err(|_| "unsupported-publication")?;
-                    if !crate::engine::custom_feed::applet::publishable(e.kind)
-                        || e.tags.iter().any(|tag| tag.is_empty() || tag.len() > 32)
-                    {
-                        return Err("unsupported-publication");
-                    }
+                    profile_base = self.applet_event(&mut e, kind)?;
                 } else if kind != "note" {
                     let parent = target
                         .as_deref()

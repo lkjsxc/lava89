@@ -15,7 +15,7 @@ export const followCareEn = {
   'fc.again': 'Ask again',
   'fc.stop': 'Stop',
   'fc.ask.note':
-    'Asks up to six connected relays you read from for their copy of your list, once. Nothing is signed or saved.',
+    'Asks up to 20 connected relays, yours first, for their copy of your list, once. Nothing is signed or saved.',
   'fc.asking': 'Asking {count} relays…',
   'fc.asking.one': 'Asking 1 relay…',
   'fc.relays': 'Relay copies · {clock}',
@@ -24,6 +24,10 @@ export const followCareEn = {
   'fc.newer': 'Newer than this device',
   'fc.tie': 'Another list signed at the same second',
   'fc.notIn': '{count} not in yours',
+  'fc.outside': 'not in your relay list',
+  'fc.answered': '{count} of {total} relays answered',
+  'fc.more': '{count} more relays with the same list, no list or no answer',
+  'fc.more.one': '1 more relay with the same list, no list or no answer',
   'fc.status.queued': 'Waiting',
   'fc.status.sent': 'Asked',
   'fc.status.verifying': 'Checking the signature',
@@ -41,18 +45,26 @@ export const followCareEn = {
   'fc.reason.excessRows': 'Sent several different lists',
   'fc.reason.policyChanged': 'Relay settings changed',
   'fc.asked': 'Asked {asked} of your {total} relays.',
+  'fc.asked.more': 'Asked {asked} of your {total} relays and {count} others already open.',
   'fc.notAsked': 'Not asked: {list}.',
   'fc.skip.offline': '{count} offline',
   'fc.skip.blocked': '{count} private or needing sign-in',
   'fc.skip.disabled': '{count} with reading off',
   'fc.skip.unconfigured': '{count} not in your relay list',
-  'fc.skip.omitted': '{count} past the first six',
+  'fc.skip.omitted': '{count} past the first 20',
   'fc.and': ', ',
   'fc.others': 'Other relays may hold other copies.',
-  'fc.noRelay': 'No connected relay you read from could be asked.',
+  'fc.noRelay': 'No connected relay could be asked.',
   'fc.lost': 'Only in relay copies · {count}',
   'fc.lost.note':
-    'They are not in your current list. Follow again anyone you still want: each Follow publishes your updated list.',
+    'They are not in your current list. If you unfollowed someone on purpose, they are here too.',
+  'fc.followAll': 'Follow all {count} again',
+  'fc.followAll.one': 'Follow this person again',
+  'fc.followAll.note':
+    'Your list goes from {from} to {to} people, in one signed update. No one is removed. Or follow only the people you want below.',
+  'fc.following': 'Following…',
+  'fc.followed': '{count} people are on your list again.',
+  'fc.followed.one': '1 person is on your list again.',
   'fc.lost.none': 'Everyone in these copies is in your current list.',
   'fc.lost.noBase':
     "Without this device's list nothing can be compared, and following from here could replace your relays' copy. Open Home, then ask again.",
@@ -77,4 +89,6 @@ export const followCareEn = {
   'fc.failed': 'This check failed.',
   'reason.follow-list-newer':
     'A relay has a newer follow list than this device, so nothing was changed.',
+  'reason.follow-list-smaller':
+    'This would take people off your follow list, so it was not published.',
 };

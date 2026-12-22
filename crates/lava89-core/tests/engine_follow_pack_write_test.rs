@@ -32,8 +32,8 @@ fn setup(keys: &[u8]) -> (Engine, FollowSelection) {
         ],
     );
     let selection = FollowSelection {
-        address: format!("39089:{}:pack", pack.pubkey),
-        revision: pack.id.clone(),
+        address: Some(format!("39089:{}:pack", pack.pubkey)),
+        revision: Some(pack.id.clone()),
         pubkeys: keys.iter().copied().map(pk).collect(),
     };
     e.store.insert(pack, None);
@@ -96,7 +96,11 @@ fn a_silent_relay_never_allows_cached_edit_and_absence_needs_all_answers() {
     request(&mut e, selection.clone());
     e.tick(NOW + 20_050);
     support::error(e.drain(), "list-not-fresh");
-    let mut empty = engine(&e.store.get(&selection.revision).expect("pack"));
+    let mut empty = engine(
+        &e.store
+            .get(selection.revision.as_deref().expect("revision"))
+            .expect("pack"),
+    );
     let draft = pending(&mut empty, selection);
     assert_eq!(draft.tags, vec![p(3)]);
 }

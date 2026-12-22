@@ -38,12 +38,19 @@ impl Engine {
         hash.finalize().into()
     }
 
-    pub(super) fn retain_scope(&mut self, owner: &Owner, policy: [u8; 32], base: Option<Stamp>) {
+    pub(super) fn retain_scope(
+        &mut self,
+        owner: &Owner,
+        policy: [u8; 32],
+        base: Option<Stamp>,
+        outside: Vec<String>,
+    ) {
         if let Some(port) = self.care.ports.get_mut(&owner.client) {
             port.scope = Some(Scope {
                 policy: Some(policy),
                 control: owner.state(Update::Revoked),
                 base,
+                outside,
                 fences: vec![],
             });
         }
@@ -79,6 +86,10 @@ impl Engine {
                 && scope.policy.is_some()
                 && scope.policy == policy
                 && base_valid
+                && scope
+                    .outside
+                    .iter()
+                    .all(|url| self.network.care_outside(url))
             {
                 continue;
             }

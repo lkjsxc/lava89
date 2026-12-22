@@ -1,6 +1,6 @@
 use super::*;
 
-const MAX_OUTPUT: usize = 2 * 1024 * 1024;
+const MAX_OUTPUT: usize = 6 * 1024 * 1024;
 const CHUNK: usize = 128;
 
 impl Owner {
@@ -16,7 +16,7 @@ impl Owner {
     }
 
     // Count actual serialized envelopes, including repeated headers. Always
-    // reserve space for the terminal and six final relay observations.
+    // reserve space for the terminal and twenty final relay observations.
     pub(super) fn emit(&mut self, out: &mut Vec<Output>, update: Update) -> bool {
         let reserve = if matches!(update, Update::RelayProgress { .. }) {
             2048
@@ -123,6 +123,7 @@ impl Probe {
             if a.reported != Some(status) {
                 let observation = Observation {
                     relay: a.relay.clone(),
+                    outside: a.outside,
                     status,
                     snapshot: a
                         .best
