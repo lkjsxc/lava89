@@ -1734,7 +1734,7 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
 
 const phoneNoteActions = 'reply,repost,heart,zap,smile,more';
 
-/** One slot per action; who reposted opens from the chip row's disclosure, not from the action row. */
+/** One slot per action; who reposted opens from its line or the chip row, not from the action row. */
 async function phoneActionRows(page: Page) {
   // A quiet reference's Reply, Repost and ⋯ are not a note's action row (note-card.ts).
   return page.locator('.note .acts:not(.ref-acts):visible').evaluateAll((rows) =>
@@ -1773,7 +1773,13 @@ async function phoneActionRows(page: Page) {
       return {
         actions: slots.map((slot) => slot.action).join(','),
         reposted: Boolean(row.querySelector('.a-repost > span')?.textContent),
-        disclosure: Boolean(row.parentElement?.querySelector(':scope > .chips > .reactors-toggle')),
+        // The "reposted by" line opens the reposters, and so does the chip row where it is drawn.
+        reposterDoors: [
+          row.closest('.note')?.querySelector(':scope > .rline > .repost-line'),
+          row.parentElement?.querySelector(
+            ':scope > .chips > .reactors-toggle:not([title="Who reacted"])',
+          ),
+        ].filter(Boolean).length,
         overlap,
         minWidth: Math.min(...slots.map((slot) => slot.right - slot.left)),
         minHeight: Math.min(...slots.map((slot) => slot.height)),
@@ -2197,10 +2203,10 @@ async function pages(browser: Browser, still: Record<string, unknown>): Promise<
     tight.slice(0, 3),
   );
   fact(
-    'phone: six action slots; counted reposts open from the chip row disclosure',
+    'phone: six action slots; counted reposts say who reposted',
     rows.every((r) => r.actions === phoneNoteActions) &&
       rows.some((r) => r.reposted) &&
-      rows.filter((r) => r.reposted).every((r) => r.disclosure),
+      rows.filter((r) => r.reposted).every((r) => r.reposterDoors >= 1),
     rows.filter((r) => r.actions !== phoneNoteActions).slice(0, 3),
   );
   await phone.locator('.note:not(:has(.a-bookmark.on)) .act.a-more').first().tap();

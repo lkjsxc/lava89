@@ -243,26 +243,8 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .reactors-toggle:hover { border-color: var(--sep); color: var(--fg); }
 .reactors-toggle.on { border-color: var(--accent); color: var(--fg); }
 .reactors-toggle .i { width: 14px; height: 14px; }
-.reactors-toggle.labeled { display: inline-flex; gap: 3px; width: auto; padding: 0 9px 0 5px; font-size: 12.5px; white-space: nowrap; }
-.rpanel { box-sizing: border-box; flex: 0 0 100%; min-width: 0; max-width: 100%; order: 2; display: flex; flex-direction: column; gap: 6px; margin: 2px 0 2px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
-.rpanel[hidden] { display: none; }
-.rgroup { display: flex; align-items: flex-start; gap: 8px; }
-.rgmark { flex: none; min-width: 20px; padding-top: 1px; text-align: center; font-size: 16px; line-height: 20px; }
-.rgmark .emo { height: 18px; }
-.ractors { display: flex; flex-wrap: wrap; gap: 3px 10px; min-width: 0; }
-.ractor { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; white-space: nowrap; }
-.ractor .name { overflow: hidden; text-overflow: ellipsis; }
-.ractor .name { max-width: 9em; }
-/* A long name is cut first, never the time or the person's controls (a phone row keeps all of them in view). */
-.ractor > * { flex: none; }
-.ractor > .name { flex: 0 1 auto; min-width: 0; }
-/* A phone row with a full date has no room for the person's controls as well: they move to a line of their own at its
-   end instead of running out of the panel. */
-.ractor { flex-wrap: wrap; row-gap: 0; }
-.ractor > .actx { margin-left: auto; }
-.ractors, .rgroup { min-width: 0; }
-.rnote { font-size: 12.5px; }
-.rmore { align-self: flex-start; font-size: 12.5px; }
+/* Reposts alone: the fold mark, then whose list it is and how many. Without the mark it would read as a repost button. */
+.reactors-toggle.counted { display: inline-flex; gap: 4px; width: auto; padding: 0 8px 0 5px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 
 /* What a reply answers, outside threads (2026-12-02, docs/design.md "Replies"): the parent sits above the reply in the
    same avatar column, three lines at most, and the thread's 2px line joins its face to the reply's. A parent that is
@@ -279,21 +261,14 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .rparent:hover .rptext { color: var(--fg); }
 .rpline { margin-bottom: 4px; }
 .rpline > .rpopen { flex: none; margin: -6px -4px; padding: 6px 4px; }
-/* Who reposted: the "reposted by" words open the repost group right under them, the same panel and rows as Who
-   reacted and reposted under the chips. */
+/* Who reposted: the "reposted by" words open the reposters right under them, drawn as Who reacted and reposted
+   under the chips (who.css). */
 .repost-line { display: inline-flex; align-items: center; gap: 2px; color: inherit; }
 .repost-line:hover { color: var(--fg); text-decoration: underline; }
 .repost-line .i { width: 12px; height: 12px; flex: none; opacity: 0.7; }
-.repost-panel { display: flex; max-width: 520px; flex-direction: column; gap: 6px; margin: 4px 0 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
-.ctx + .repost-panel { margin: 2px 0 4px; }
-.repost-panel[hidden] { display: none; }
-.repost-note { font-size: 12.5px; }
-.repost-more { align-self: flex-start; font-size: 12.5px; }
-/* The reposters' mark, the repost icon, stands where a reaction group has its emoji. */
-.rgroup.reposts .rgmark { display: grid; place-items: center; height: 20px; color: var(--muted); }
-.rgroup.reposts .rgmark .i { width: 16px; height: 16px; }
-.ractor-at { flex: none; white-space: nowrap; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 /* On a phone the emoji of a chip is its own 28px target (it opens the details); the rest of the chip is the reaction. */
 @media (pointer: coarse) {
+  .reactors-toggle { width: 34px; height: 34px; border-radius: 17px; } /* as tall as the chips beside it */
+  .reactors-toggle.counted { padding: 0 11px 0 8px; }
   .rchip:not(.act-chip) > :first-child { padding: 8px 5px; margin: -8px -5px -8px -3px; box-sizing: content-box; }
 }

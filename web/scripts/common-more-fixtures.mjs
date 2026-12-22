@@ -8,7 +8,7 @@ export const fixtures = [
   {
     kind: 'reactors',
     note: 1,
-    limit: 40,
+    limit: 10,
     door: '.reactors-toggle',
     panel: '.rpanel',
     more: '.rmore',
@@ -18,12 +18,12 @@ export const fixtures = [
   {
     kind: 'reposters',
     note: REPOSTER_FIXTURES.many,
-    limit: 20,
-    // Reposts alone still draw the chip row: its disclosure opens the reposters as one group (owner Post 346460).
-    door: '.reactors-toggle',
-    panel: '.rpanel',
-    more: '.rmore',
-    loading: '.rnote',
+    limit: 10,
+    // Search draws this note under its "reposted by" line, the one place that lists them (owner Post 353056).
+    door: '.repost-line',
+    panel: '.repost-panel',
+    more: '.repost-more',
+    loading: '.repost-note',
     actor: '.rgroup.reposts .ractor .name',
   },
 ];

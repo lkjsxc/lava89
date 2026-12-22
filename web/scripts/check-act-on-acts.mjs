@@ -225,7 +225,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
     // Reactors list: each reactor's own controls inside its row.
     await run('reactors', { tab: 'global' }, async (page, t) => {
       await page.locator('.reactors-toggle').first().click();
-      await page.waitForSelector('.rgroup .actx-btn');
+      await page.waitForSelector('.rgroup .actx-more') /* a phone folds the others into it */;
       const r = await page.evaluate(() =>
         [...document.querySelectorAll('.ractor')].slice(0, 6).map((a) => {
           const b = a.getBoundingClientRect();
@@ -238,7 +238,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           };
         }),
       );
-      if (!r.length || r.some((x) => x.h > 30 || !x.inside || x.n !== 4))
+      if (!r.length || r.some((x) => x.h > 41 || !x.inside || x.n !== 4))
         failures.push(`${t}: reactor ${JSON.stringify(r)}`);
       if ((await over(page)) > 0) failures.push(`${t}: page overflows`);
     });

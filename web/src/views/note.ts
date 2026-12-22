@@ -27,7 +27,7 @@ import { stamp } from './note-via.ts';
 import { how, nameButton, nipMark, noteFace, plainName, segments } from './parts.ts';
 import { flowBody } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
-import { repostersOf } from './reposters.ts';
+import { repostersOf, repostLineOf } from './reposters.ts';
 import { bindRowPointer } from './row-pointer.ts';
 import { momentTime } from './their-home.ts';
 
@@ -78,7 +78,7 @@ export function renderNote(
     const title = row.article?.title.trim() || plainName(row.author);
     openEvent(env, row.id, title, how(e));
   };
-  // The "reposted by" line opens the reposters under itself; the chip row's disclosure shows them with the reactions.
+  // The "reposted by" line opens the reposters under itself; without that line the chip row's disclosure does.
   const actions = h('div', { class: 'acts' });
   const reposters = repostersOf(actions, row, env);
   const kindKey = `kind.${row.eventKind}`;
@@ -95,16 +95,14 @@ export function renderNote(
           ),
         ];
   if (row.pinned) context.unshift(h('div', { class: 'ctx pinmark' }, t('note.pinned')));
-  // In a thread what a note answers is in view, and a repost says nothing about the conversation.
-  if (row.repostedBy && !(row.act && row.actOn) && !row.thread) {
-    const who = attribute(row.repostedBy.actors, row.repostedBy.others);
+  const reposted = repostLineOf(row);
+  if (reposted) {
+    const who = attribute(reposted.actors, reposted.others);
     const names = who ? nameButton(who.named, env, 'name quiet') : '';
-    const namedAct = row.repostedBy.acts?.find((act) => act?.actor.pubkey === who?.named.pubkey);
+    const namedAct = reposted.acts?.find((act) => act?.actor.pubkey === who?.named.pubkey);
     const actionAt =
       namedAct?.at ??
-      (row.repostedBy.actors.length === 1 && row.repostedBy.others === 0
-        ? row.repostedBy.at
-        : undefined);
+      (reposted.actors.length === 1 && reposted.others === 0 ? reposted.at : undefined);
     const moment = actionAt === undefined ? undefined : { actor: who?.named, at: actionAt };
     const more = moreText(who?.more ?? 0);
     const said = `${who ? plainName(who.named) : ''}${more}${t('ctx.reposted')}`;
@@ -116,7 +114,7 @@ export function renderNote(
       reposters ? reposters.line(line, ...said2) : h('span', { class: 'rdid' }, ...said2),
       moment
         ? momentTime(moment, env, {
-            referenceAt: dated ? row.repostedBy.at : undefined,
+            referenceAt: dated ? reposted.at : undefined,
           })
         : null,
       actControls(namedAct, env, { placement: 'line', moment }),
