@@ -104,6 +104,17 @@ export function usedEmoji(now = Date.now(), reactions: readonly Used[] = []): Pi
     }));
 }
 
+/** What Frequently used shows while a picker stays open: what it showed keeps its place, and what the latest
+ * ranking adds only fills the free places after it. A background refresh (reactions made in another client, a pick in
+ * another tab) never moves a cell under a finger; the new order is shown at the next opening. Pure; tested. */
+export function steady(shown: readonly Picked[], next: readonly Picked[]): readonly Picked[] {
+  const have = new Set(shown.map(identity));
+  const added = next.filter((p) => !have.has(identity(p)));
+  return added.length && shown.length < SHOWN
+    ? [...shown, ...added.slice(0, SHOWN - shown.length)]
+    : shown;
+}
+
 export function recordPick(p: Picked, now = Date.now()): void {
   kv.set(USED, withPick(stored(), p, now));
 }

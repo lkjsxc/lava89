@@ -507,6 +507,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   an ignored press sends nothing, so a reaction meant for another note never goes out (Post 234231).
   A press that begins before the rows move and ends after them, on anything but what it began on, is ignored too:
   a finger's tap would land on the note that slid under it (Post 234231).
+  The emoji picker follows the same rule for a redraw the reader did not ask for (a set or Frequently used arriving):
+  a press in that moment on a cell whose spot showed something else does nothing; the reader's own redraws are aimed.
   When the tile changes width, the feed tracks the new positions for the next tap.
 - A thread ([interface-thread.md](interface-thread.md)) opens on its focused note about a third down the tile, with
   what it answers in view above it, whole, its text 1.5px larger, untinted; the reply field is under it. The notes it
