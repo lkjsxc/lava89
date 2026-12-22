@@ -153,41 +153,55 @@ async function run(browser, base, { kind, width, deltas, during }) {
         );
       }
     }
-    // Down on a heart 100ms before an arrival (expected one gap after the last), up `after` ms after it.
+    // Down on a heart 100ms before an arrival (expected one gap after the last), up `after` ms after it. On a busy
+    // host the arrival can miss the press; that press was an ordinary one and must react to its own note. Try again.
     for (const after of during) {
-      await open();
-      await arrival();
-      await arrival();
-      const wait = await page.evaluate(() => {
-        const [a, b] = window.__times.slice(-2);
-        return 2 * b - a - performance.now();
-      });
-      await pause(wait - 100);
-      const target = await aim();
-      assert.ok(target, 'no heart on screen to aim at');
-      const before = await pressed();
-      const count = await page.evaluate(() => window.__arrivals);
       let moved = false;
-      await press(target, async () => {
-        // Past 400ms a tap is a hold: an arrival that late is not this case.
-        moved = await page
-          .waitForFunction((c) => window.__arrivals > c, count, { timeout: 400, polling: 'raf' })
-          .then(
-            () => true,
-            () => false,
+      for (let attempt = 1; !moved; attempt++) {
+        await open();
+        await arrival();
+        await arrival();
+        const wait = await page.evaluate(() => {
+          const [a, b] = window.__times.slice(-2);
+          return 2 * b - a - performance.now();
+        });
+        await pause(wait - 100);
+        const target = await aim();
+        assert.ok(target, 'no heart on screen to aim at');
+        const before = await pressed();
+        const count = await page.evaluate(() => window.__arrivals);
+        await press(target, async () => {
+          // Past 400ms a tap is a hold: an arrival that late is not this case.
+          moved = await page
+            .waitForFunction((c) => window.__arrivals > c, count, { timeout: 400, polling: 'raf' })
+            .then(
+              () => true,
+              () => false,
+            );
+          if (moved) await pause(after);
+        });
+        await pause(600);
+        const added = (await pressed()).filter((key) => !before.includes(key));
+        const tabs = await page.evaluate(() =>
+          [...document.querySelectorAll('.wm .tab.active')].map(
+            (t) => t.dataset.view.split('~')[0],
+          ),
+        );
+        const outcome = added.length ? (added.join() === target.key ? 'aimed' : 'other') : 'none';
+        const how = moved ? 'held across an arrival' : 'the arrival missed';
+        console.log(kind, `press ${how}, up ${after}ms after:`, outcome);
+        if (moved) {
+          assert.equal(outcome, 'none', `${kind} press held across an arrival`);
+          assert.ok(
+            !tabs.includes('thread'),
+            `${kind} press held across an arrival opened a thread`,
           );
-        if (moved) await pause(after);
-      });
-      await pause(600);
-      const added = (await pressed()).filter((key) => !before.includes(key));
-      const tabs = await page.evaluate(() =>
-        [...document.querySelectorAll('.wm .tab.active')].map((t) => t.dataset.view.split('~')[0]),
-      );
-      const outcome = added.length ? (added.join() === target.key ? 'aimed' : 'other') : 'none';
-      console.log(kind, `press held across an arrival, up ${after}ms after:`, outcome);
-      assert.ok(moved, `${kind}: no arrival came during the press`);
-      assert.equal(outcome, 'none', `${kind} press held across an arrival`);
-      assert.ok(!tabs.includes('thread'), `${kind} press held across an arrival opened a thread`);
+        } else {
+          // It may still have come just before the press, which may then be held, never misplaced.
+          assert.ok(outcome !== 'other', `${kind} ordinary press reacted to another note`);
+          assert.ok(attempt < 4, `${kind}: no arrival came during the press in ${attempt} tries`);
+        }
+      }
     }
     assert.deepEqual(errors, []);
   } finally {
