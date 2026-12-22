@@ -256,7 +256,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         failures.push(`${t}: act context not one row ${JSON.stringify(r)}`);
       if ((await pageOver(page)) > 0) failures.push(`${t}: page overflows`);
     });
-    // Reactors disclosure: mark and names share the first row.
+    // Reactors disclosure: every line has its mark and stays one line however long the name.
     await run('reactors', { tab: 'global' }, async (page, t) => {
       await page.waitForSelector('.reactors-toggle');
       await page.locator('.reactors-toggle').first().click();
@@ -268,12 +268,12 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         LONGNAME + ' ' + LONGNAME,
       );
       const r = await page.evaluate(() =>
-        [...document.querySelectorAll('.rgroup')].map((g) => {
+        [...document.querySelectorAll('.ractor')].map((g) => {
           const m = g.querySelector('.rgmark').getBoundingClientRect(),
-            a = g.querySelector('.ractor').getBoundingClientRect();
+            a = g.querySelector('.rperson').getBoundingClientRect();
           return {
             sameRow: a.top < m.bottom && a.bottom > m.top,
-            oneLine: a.height < 30,
+            oneLine: a.height <= 41, // a finger's line on a phone
             right: a.right <= g.getBoundingClientRect().right + 1,
           };
         }),

@@ -84,9 +84,9 @@ it('a collapsed note starts no watch; opening watches with fetch:true, closing r
   expect(watch).not.toHaveBeenCalled();
   toggle.click();
   // The note is also reposted: its reposters open in the same panel, each list with its own watch.
-  expect(queries.map((q) => [q.kind, q.fetch, q.offset])).toEqual([
-    ['reposters', true, 0],
-    ['reactors', true, 0],
+  expect(queries.map((q) => [q.kind, q.fetch, q.offset, q.limit])).toEqual([
+    ['reposters', true, 0, 10],
+    ['reactors', true, 0, 10],
   ]);
   expect(toggle.title).toBe('Hide who reacted and reposted');
   expect(active()).toBe(2);
@@ -98,6 +98,12 @@ it('a collapsed note starts no watch; opening watches with fetch:true, closing r
   settle();
   expect(chips.querySelectorAll('.rgroup').length).toBeGreaterThanOrEqual(2);
   expect(chips.querySelector('.rgmark img')).not.toBeNull(); // the custom emoji is its picture
+  // Every line starts with what that person did (owner Post 353282); the keyboard stops at the first of a kind only.
+  const lines = [...chips.querySelectorAll('.ractor')];
+  expect(lines.every((line) => line.firstElementChild?.matches('.rgmark'))).toBe(true);
+  expect(lines.every((line) => line.firstElementChild?.childNodes.length)).toBe(true);
+  for (const group of chips.querySelectorAll('.rgroup:not(.reposts)'))
+    expect(group.querySelectorAll('.rgmark [tabindex="0"]').length).toBeLessThanOrEqual(1);
   toggle.click();
   expect(active()).toBe(0);
   expect(toggle.getAttribute('aria-expanded')).toBe('false');

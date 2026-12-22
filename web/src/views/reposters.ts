@@ -11,7 +11,12 @@ import type { ViewEnv } from './registry.ts';
 
 export { mergePeople } from './act-people.ts';
 
-const PAGE = 20;
+const PAGE = 10; // as reactors.ts
+
+/** The reposts a drawn note names in its "reposted by" line, which opens the reposters itself. In a thread what a
+ * note answers is in view, and a repost says nothing about the conversation, so there it has no line. */
+export const repostLineOf = (row: NoteRow): NoteRow['repostedBy'] =>
+  (row.act && row.actOn) || row.thread ? undefined : row.repostedBy;
 
 export type Reposters = {
   /** The words of the "reposted by" line as the list's button, under `host`. */

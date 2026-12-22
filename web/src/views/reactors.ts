@@ -1,19 +1,21 @@
 // Who reacted and reposted, on demand (owner Post 346460: reposters seen the way reactions are). One disclosure at
-// the start of the chip row opens one panel: the reposters as a group under the repost mark, then one group per
-// reaction. Each list pages its own retained answer; collapsed, nothing is watched.
+// the start of the chip row opens one panel: the reposters, then the people of each reaction together, one
+// person per line with what they did (owner Posts 353255, 353268, 353282). Each list pages its own retained answer; collapsed, nothing
+// is watched. A note without reactions has no row here when its "reposted by" line opens the list (reposters.ts).
 import type { ReactorRow } from '../engine/activity-types.ts';
 import type { NoteRow } from '../engine/protocol.ts';
-import { h, replaceChildren } from '../shared/h.ts';
-import { type Key, t } from '../shared/i18n.ts';
+import { countText } from '../shared/format.ts';
+import { type Child, h, replaceChildren } from '../shared/h.ts';
+import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
-import { actorView, mergePeople, repostGroup } from './act-people.ts';
+import { actGroup, mergePeople, repostGroup } from './act-people.ts';
 import { createActivityPages } from './activity-pages.ts';
 import { emojiImg, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
-const PAGE = 40;
-const PEOPLE = 20;
+/** People per page of either list: one line each, so a first page stays about half a phone screen. */
+const PAGE = 10;
 export type Ends = {
   readonly first: HTMLElement;
   readonly last: HTMLElement;
@@ -33,22 +35,11 @@ export function mergeGroups(pages: ReadonlyMap<number, readonly ReactorRow[]>): 
 }
 function groupView(group: ReactorRow, env: ViewEnv, refresh: (id: string) => void): HTMLElement {
   const { emoji } = group;
-  return h(
-    'div',
-    { class: 'rgroup' },
-    h(
-      'div',
-      { class: 'rgmark' },
-      emoji.url && emoji.emoji.startsWith(':')
-        ? emojiImg(emoji.emoji, emoji.url, true, emoji)
-        : unicodeEmoji(reactionLabel(emoji.emoji), true),
-    ),
-    h(
-      'div',
-      { class: 'ractors' },
-      group.actors.map((a) => actorView(a, env, refresh)),
-    ),
-  );
+  const mark = (focusable: boolean): Child =>
+    emoji.url && emoji.emoji.startsWith(':')
+      ? emojiImg(emoji.emoji, emoji.url, focusable, emoji)
+      : unicodeEmoji(reactionLabel(emoji.emoji), focusable);
+  return actGroup(group.actors, mark, env, refresh);
 }
 
 type Part = { groups: HTMLElement[]; pending: boolean; more?: (() => void) | undefined };
@@ -96,7 +87,7 @@ export function createReactors(row: NoteRow, env: ViewEnv): Ends | null {
     me: env.engine.me,
     id: row.id,
     kind: 'reposters',
-    limit: PEOPLE,
+    limit: PAGE,
     hasAct: (person, id) => person.act?.id === id,
     draw(pages, pending, more): void {
       const people = mergePeople(pages);
@@ -129,13 +120,14 @@ export function createReactors(row: NoteRow, env: ViewEnv): Ends | null {
     toggle.title = t(shown ? names(current).hide : names(current).show);
     toggle.setAttribute('aria-label', toggle.title);
     toggle.classList.toggle('on', shown);
-    // Without reaction chips beside it the fold mark alone says nothing, so it says whose list it opens.
-    const words = current.reactions.length ? '' : t('reposters.short');
-    let text = toggle.querySelector('span');
-    if (words && !text) toggle.append((text = h('span')));
-    if (text && text.textContent !== words) text.textContent = words;
-    if (!words) text?.remove();
-    toggle.classList.toggle('labeled', Boolean(words));
+    // Without reaction chips beside it the fold mark alone says nothing: the repost icon and count say whose list it is.
+    const { reposts: n, partial } = current.counts;
+    const count = current.reactions.length ? '' : countText(n, partial, getLang());
+    if (count && toggle.childElementCount === 1) toggle.append(icon('repost'), h('span'));
+    else if (!count) while (toggle.childElementCount > 1) toggle.lastElementChild?.remove();
+    const text = count ? toggle.lastElementChild : null;
+    if (text && text.textContent !== count) text.textContent = count;
+    toggle.classList.toggle('counted', Boolean(count));
   };
   const show = (on: boolean): void => {
     shown = on;

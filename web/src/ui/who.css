@@ -1,0 +1,39 @@
+/* Who reacted and reposted: the panel under a note's chips (.chips > .rpanel; a feed bar has an
+   .rpanel of its own) and the one under its "reposted by" line
+   (.repost-panel). One person per line, each starting with what they did: the repost icon or their emoji. */
+/* At most 520px, so a time stays near its name; under the chips the margin keeps the rest of the line empty. The marks
+   share one column as wide as the widest of them (a custom emoji can be four times as wide as high), so faces line up. */
+.chips > .rpanel, .repost-panel { box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 6px; min-width: 0; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 1.4; }
+.chips > .rpanel { flex: none; order: 2; width: min(100%, 520px); margin: 2px max(0px, 100% - 520px) 2px 0; }
+.repost-panel { max-width: 520px; margin: 4px 0 6px; }
+.ctx + .repost-panel { margin: 2px 0 4px; }
+.chips > .rpanel[hidden], .repost-panel[hidden] { display: none; }
+.chips > .rpanel > *, .repost-panel > * { grid-column: 1 / -1; }
+.rgroup, .ractor { display: grid; grid-template-columns: subgrid; }
+.ractor { position: relative; grid-column: 1 / -1; align-items: center; min-height: 26px; border-radius: 6px; white-space: nowrap; }
+.ractor:hover { background: var(--hover); }
+.rgmark { box-sizing: border-box; min-width: 24px; max-width: 72px; padding: 0 3px; overflow: hidden; text-align: center; text-overflow: ellipsis; font-size: 16px; line-height: 26px; }
+.rgmark .emo { height: 18px; }
+.rgmark .i { width: 16px; height: 16px; vertical-align: middle; color: var(--muted); }
+/* The name is cut first, never the controls or the time at the right end. */
+.rperson { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rperson > * { flex: none; }
+.rperson > .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The whole line is the name's button; the emoji (its details), the face, the controls and the time stay above it. */
+.rperson > .name::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+.rgmark > :is(.emo, .uemo), .rperson > :is(button:not(.name), .actx) { position: relative; z-index: 1; }
+.rperson > .avb { align-self: center; }
+.rperson > .actx { margin-left: auto; }
+.ractor-at { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.rnote, .rmore, .repost-note, .repost-more { font-size: 12.5px; }
+.rmore, .repost-more { justify-self: start; margin-top: 4px; }
+/* A finger's line; on a phone React, Emoji and Repost fold into the "..." menu (act-controls.ts), so a full date still
+   leaves the name room. */
+@media (max-width: 759px), (pointer: coarse) {
+  .ractor { min-height: 40px; }
+  .rgmark { line-height: 40px; }
+  .rgmark > :is(.emo, .uemo) { box-sizing: content-box; padding: 10px 3px; margin: -10px -3px; }
+  .rperson, .rperson > :is(.actx, .tmoment) { align-self: stretch; }
+  .rperson > .actx > .actx-btn { height: auto; min-width: 32px; }
+}
+@media (max-width: 759px) { .rperson > .actx > .actx-btn:not(.actx-more) { display: none; } }

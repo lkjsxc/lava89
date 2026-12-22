@@ -216,7 +216,8 @@ export function actControls(
         false,
         (el) => {
           const items = target?.id ? actMenuItems(target, env, momentItem) : [];
-          // On a phone a notification's repost line folds React, Emoji and Repost into ⋯ (notes.css); then ⋯ holds them.
+          // On a phone a notification's repost line and a person in Who reacted and reposted fold React, Emoji and Repost
+          // into ⋯ (notes.css); then ⋯ holds them.
           const folded = getComputedStyle(like).display === 'none';
           const acts: MenuItem[] = folded
             ? [

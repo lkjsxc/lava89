@@ -15,17 +15,19 @@ const many = [
   'Alexandria Rose with a deliberately very long display name',
   ...Array.from({ length: 64 }, (_, i) => `Reposter ${i + 2}`),
 ];
+// `lined`: Search draws the note under a "reposted by" line.
 const reposterCases = [
   // Nothing counted, nothing to open: the empty answer is covered by tests/reposters-ui.test.ts.
   { fixture: 'empty', total: 0, authors: [] },
-  { fixture: 'one', total: 1, authors: [aoi] },
-  { fixture: 'many', total: 66, authors: many },
+  { fixture: 'one', total: 1, authors: [aoi], lined: true },
+  { fixture: 'many', total: 66, authors: many, lined: true },
   { fixture: 'generic', total: 1, authors: [aoi] },
 ];
 const threadPath = (n) => `/n/note1${idOf(n).slice(0, 58)}`;
 const noteIn = (page, view, n) =>
   page.locator(`.view[data-kind="${view}"]:visible .note[data-note="${idOf(n)}"]`);
-// Who reacted and reposted (owner Post 346460): the chip row's disclosure opens the reposters as reactors are seen.
+// Who reacted and reposted (owner Post 346460): the chip row's disclosure opens the reposters as reactors are seen. A note
+// without reactions has no such row where its "reposted by" line opens them (owner Post 353056).
 const disclosure = (note) => note.locator(':scope .chips > button.reactors-toggle');
 const repostCount = (note) => note.locator('.acts > .a-repost > span');
 const attribution = (note) =>
@@ -33,12 +35,15 @@ const attribution = (note) =>
 const reposterTrigger = (note, from) =>
   from === 'attribution' ? attribution(note).locator('button.repost-line') : disclosure(note);
 
-// Every row has a face, a name and a time inside the panel, and nothing pushes the page sideways.
+// Every person is one line inside the panel: what they did, a face, a name and, at the right end, a time. The marks share
+// one column, and nothing pushes the page sideways.
 async function assertRows(panel, total) {
   if (!total) return;
   const fit = await panel.evaluate((el) => {
     const box = el.getBoundingClientRect();
-    const rows = [...el.querySelectorAll('.rgroup.reposts .ractor')];
+    const rows = [...el.querySelectorAll('.ractor')];
+    const lefts = (sel) => rows.map((row) => row.querySelector(sel).getBoundingClientRect().left);
+    const even = (xs) => Math.max(...xs) - Math.min(...xs) < 1;
     const inside = (n) => {
       const r = n.getBoundingClientRect();
       return r.width > 0 && r.left >= box.left - 0.5 && r.right <= box.right + 0.5;
@@ -46,18 +51,25 @@ async function assertRows(panel, total) {
     return {
       rows: rows.length,
       parts: rows.every((row) =>
-        // The person's own controls too: a phone row with a full date wraps them instead of cutting them off.
-        ['.avb', '.name', '.ractor-at', '.actx'].every(
+        ['.rgmark', '.avb', '.name', '.ractor-at', '.actx'].every(
           (sel) => row.querySelector(sel) && inside(row.querySelector(sel)),
         ),
       ),
+      oneLine: rows.every((row) => {
+        const line = row.getBoundingClientRect();
+        const at = row.querySelector('.ractor-at').getBoundingClientRect();
+        return line.height <= 41 && line.right - at.right < 1 && line.bottom >= at.bottom - 0.5;
+      }),
+      column: even(lefts('.avb')),
       overflow:
         el.scrollWidth > el.clientWidth || document.documentElement.scrollWidth > innerWidth,
       times: rows.every((row) => row.querySelector('.ractor-at').textContent.trim() !== ''),
     };
   });
   assert.equal(fit.rows, total);
-  assert.ok(fit.parts, 'face, name, time and controls sit inside the panel');
+  assert.ok(fit.parts, 'mark, face, name, time and controls sit inside the panel');
+  assert.ok(fit.oneLine, 'one line per person, the time at its right end');
+  assert.ok(fit.column, 'every face starts at the same place');
   assert.ok(fit.times, 'every row shows a time');
   assert.ok(!fit.overflow, 'no horizontal overflow');
 }
@@ -207,7 +219,7 @@ async function verifyViewport(browser, base, width) {
     const search = page.locator('.view[data-kind="search"]:visible').getByRole('searchbox');
     await search.fill('Reposter fixture');
     await search.press('Enter');
-    for (const { fixture, total, authors } of reposterCases) {
+    for (const { fixture, total, authors, lined = false } of reposterCases) {
       const n = REPOSTER_FIXTURES[fixture];
       // The generic event is filtered out of Search by the mock; its thread still draws actions.
       const note = fixture === 'generic' ? await thread(page, base, n) : noteIn(page, 'search', n);
@@ -215,13 +227,11 @@ async function verifyViewport(browser, base, width) {
         await check(`${width} fixture ${fixture}`, async () => {
           await note.locator('.acts').waitFor();
           assert.equal((await repostCount(note).innerText()).trim(), total ? String(total) : '');
-          assert.equal(await disclosure(note).count(), total ? 1 : 0);
-          // No reaction chips beside it: the disclosure names whose list it opens.
-          if (total) assert.equal((await disclosure(note).innerText()).trim(), 'Reposted by');
-          assert.equal(
-            await attribution(note).count(),
-            Number(fixture === 'one' || fixture === 'many'),
-          );
+          assert.equal(await attribution(note).count(), Number(lined));
+          assert.equal(await disclosure(note).count(), Number(total > 0 && !lined));
+          // No reaction chips beside it: the disclosure carries the repost icon and count.
+          if (total && !lined)
+            assert.equal((await disclosure(note).innerText()).trim(), String(total));
         });
         continue;
       }
@@ -232,14 +242,33 @@ async function verifyViewport(browser, base, width) {
         });
         continue;
       }
-      await check(`${width} ${fixture} by the disclosure`, () =>
-        openReposters(note, 'disclosure', activate, authors),
-      );
-      if (fixture === 'one' || fixture === 'many')
-        await check(`${width} ${fixture} by attribution`, () =>
-          openReposters(note, 'attribution', activate, authors),
-        );
+      await check(`${width} ${fixture} by its one door`, async () => {
+        assert.equal(await disclosure(note).count(), Number(!lined));
+        await openReposters(note, lined ? 'attribution' : 'disclosure', activate, authors);
+      });
     }
+    if (!fixturesOnly)
+      await check(`${width} a press on the empty part of a line opens the person`, async () => {
+        const note = await thread(page, base, REPOSTER_FIXTURES.one);
+        await activate(disclosure(note));
+        const line = note.locator('.rpanel .ractor').first();
+        const spot = await line.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const name = el.querySelector('.name').getBoundingClientRect();
+          const controls = el.querySelector('.actx').getBoundingClientRect();
+          return { x: (name.right + controls.left) / 2 - box.left, y: box.height / 2 };
+        });
+        await (width === 390 ? line.tap({ position: spot }) : line.click({ position: spot }));
+        await page.locator('.view[data-kind="profile"]:visible').waitFor();
+      });
+    // The same notes in a thread have no such line, so the disclosure pages their reposters.
+    if (!fixturesOnly)
+      for (const { fixture, authors } of reposterCases.filter((c) => c.lined))
+        await check(`${width} ${fixture} by the disclosure in a thread`, async () => {
+          const note = await thread(page, base, REPOSTER_FIXTURES[fixture]);
+          assert.equal(await attribution(note).count(), 0);
+          await openReposters(note, 'disclosure', activate, authors);
+        });
 
     for (const [label, n, count, reposts] of [
       ['single', 1000, 1, 0],
@@ -249,12 +278,19 @@ async function verifyViewport(browser, base, width) {
         const note = await thread(page, base, n);
         await activate(note.locator('.reactors-toggle'));
         const actors = note.locator('.rpanel .rgroup:not(.reposts) .ractor');
-        await actors.nth(count - 1).waitFor();
+        const more = note.locator('.rpanel .rmore');
+        const last = actors.nth(count - 1);
+        for (let page = 0; page < count; page++) {
+          await last.or(more).first().waitFor();
+          if (await last.isVisible()) break;
+          await activate(more);
+        }
         assert.equal(await actors.count(), count);
         // A reposted note's reposters lead the same panel, as one group under the repost mark.
         const reposters = note.locator('.rpanel .rgroup.reposts .ractor');
         if (reposts) await reposters.nth(reposts - 1).waitFor();
         assert.equal(await reposters.count(), reposts);
+        await assertRows(note.locator('.rpanel'), count + reposts);
         if (reposts)
           assert.ok(
             await note

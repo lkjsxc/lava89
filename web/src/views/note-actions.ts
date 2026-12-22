@@ -30,6 +30,7 @@ import { dressQuick, HEART, quickMine, quickOf } from './quick-reaction.ts';
 import { drawQuickReaction } from './quick-reaction-owner.ts';
 import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
+import { repostLineOf } from './reposters.ts';
 import { momentMenuItem, noteMoment } from './their-home.ts';
 import { openZapTab } from './zap-route.ts';
 
@@ -60,8 +61,10 @@ export function reactionChips(
   env: ViewEnv,
   previous?: HTMLElement,
 ): HTMLElement | null {
-  // Reposts alone still draw the row: its disclosure is where the reposters are seen, as reactors are.
-  const reposted = row.counts.reposts > 0 && env.engine.activity !== undefined;
+  // Reposts alone still draw the row, whose disclosure opens the reposters, unless the "reposted by" line above the note
+  // already does (owner Post 353056).
+  const reposted =
+    row.counts.reposts > 0 && !repostLineOf(row) && env.engine.activity !== undefined;
   if (readOnlyAct(row) || (!row.reactions.length && !reposted)) return null;
   const chips = previous ?? h('div', { class: 'chips' });
   if (!reactorEnds.has(chips)) reactorEnds.set(chips, createReactors(row, env));

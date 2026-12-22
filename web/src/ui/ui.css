@@ -263,7 +263,7 @@ input[type="number"] { width: 70px; }
 .rtoggle { flex: 0 0 34px; height: 32px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--muted); font-size: 13px; }
 .rtoggle:hover, .rtoggle.on { color: var(--fg); background: var(--raised); }
 .rbar input { flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; }
-.rpanel { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.rpanel { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; padding: 6px 8px; font-size: 13px; line-height: 1.4; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
 .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .prow > .muted:first-child { flex: 0 0 48px; }
 /* New tab page */

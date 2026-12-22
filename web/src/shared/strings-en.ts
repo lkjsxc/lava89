@@ -223,7 +223,6 @@ export const en = {
   'reposters.none': 'No reposts found yet.',
   'reposters.more': 'More reposts',
   'reposters.mark': 'Reposted',
-  'reposters.short': 'Reposted by',
   'people.show': 'Who reacted and reposted',
   'people.hide': 'Hide who reacted and reposted',
   'people.none': 'No reactions or reposts found yet.',

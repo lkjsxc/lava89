@@ -439,25 +439,26 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   with a mouse), with Undo on the toast. Another than the heart is drawn in its slot, grey at rest and whole once it is
   the reader's own; pressed again it is taken back. Act rows use the same choice ([act-rows.md](act-rows.md)).
   Reaction chips sit under the row. When chips are drawn the heart has no number; otherwise it carries the total. A trailing `+` means an observed relay limit, never a count still arriving.
-- Who reacted (owner Claude, 2026-12-02): a note with reactions starts its chip row with a small disclosure button
-  (24px round, outlined, a fold mark; `aria-expanded`). Collapsed it costs nothing: no watch, the cached counts only.
-  Open it shows a panel under the chips, one group per reaction (a custom emoji as its picture, in the group's left
-  gutter) with the actors newest first, each a 16px face and a quiet name (`title` the full time); a quiet "Loading…"
-  line while pending; "More" while `next` is not null. Opening watches with `fetch:true`, More with `fetch:false`;
-  closing, or scrolling the note away, releases the watch. Hidden only when the engine has no activity channel.
-  Each actor also shows a short time (the full time stays the tooltip, which a finger cannot read).
+- Who reacted and reposted (owner Claude, 2026-12-02; owner Posts 346460, 353056, 353255, 353268, 353282, 2026-12-22):
+  one list of people behind one disclosure button at the start of the chip row (24px round, outlined, a fold mark,
+  34px on touch; `aria-expanded`). Its name says what it opens: who reacted, who reposted, or both. The panel (at most
+  520px wide) starts with the reposters, then the people of each reaction together, newest first.
+  - One person per line: what they did (the repost icon or their emoji, a custom one as its picture), a 16px face, a
+    quiet name, xN when repeated, the act controls and the short time at the right end (the full time is the tooltip).
+    The marks share one column as wide as the widest, so faces line up. The name is cut first. A press on the rest of
+    the line opens the profile. Lines are 26px, 40px on a phone or touch; a phone folds React, Emoji and Repost
+    into the line's "...". The keyboard stops at the first emoji of a kind only.
+  - No reactions, and a "reposted by" line above the note: no chip row. The words "reposted" of that line are a button
+    with a fold mark that opens the reposters under it (`.repost-panel`), drawn the same way.
+  - No reactions and no such line (in a thread, say): the disclosure carries the repost icon and count beside its fold
+    mark. Without the mark it looks the same as the Repost button above it. It never reposts.
+  - Collapsed it costs nothing: no watch, the cached counts only. Open it watches only the counted lists, 10 people a
+    page each, with `fetch:true`; "More people" / `people.more` pages every list that has `next` with `fetch:false`. A
+    quiet "Loading..." line while pending; "No reactions or reposts found yet." when all settle empty. Closing, hiding or
+    scrolling the note away releases the watches. Readable signed out; absent only without an activity channel.
 - Phone notifications (owner Claude, 2026-12-09; under 760px): inside a notification's note, the repost line keeps
   only its ⋯, and that menu then starts with React, Emoji and Repost on the repost itself, above its usual items. Its
   header row, the note's actions and every wider screen keep the full act controls.
-- Who reposted (owner Post 346460, 2026-12-22: seen the way reactions are): Who reacted's disclosure opens both lists in
-  one panel. A note with reposts draws the chip row even without reactions; there the button carries the words
-  "Reposted by" / 「リポストした人」 beside the fold mark, since no chip names it. The panel starts with the reposters as one
-  group, the repost icon in the gutter where a reaction group has its emoji, then one group per reaction; rows are the
-  same as Who reacted (face, name cut first, ×count, short time, act controls, phone controls wrapping to their own line).
-  Only counted lists are watched: reposters 20 per page, reactors 40; one "More people" / 「もっと見る」 pages every list
-  that has `next`; "No reactions or reposts found yet." when all settle empty. The repost count beside the icon is plain
-  text again. The words "reposted" of a repost row's attribution line stay a button with a fold mark that opens the same
-  repost group under that line (`.repost-panel`). Readable signed out; released on close, hide and unmount.
 - Reaction details by tap (owner Claude, 2026-12-03): a short tap or click on the emoji of a reaction mark (note chip,
   reactor group, act chip, notification and Activity marks) opens the shared popover and runs nothing else; a second
   press or Escape closes it. On a chip the emoji (padded to a finger on touch) is the details and the count and rest

@@ -224,7 +224,6 @@ export const ja: Record<keyof typeof en, string> = {
   'reposters.none': 'リポストはまだ見つかっていません。',
   'reposters.more': 'もっと見る',
   'reposters.mark': 'リポスト',
-  'reposters.short': 'リポストした人',
   'people.show': 'リアクション・リポストした人を表示',
   'people.hide': 'リアクション・リポストした人を隠す',
   'people.none': 'リアクションやリポストはまだ見つかっていません。',
