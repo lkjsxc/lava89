@@ -103,7 +103,10 @@ export async function replyChecks(open: Open, fact: Check): Promise<void> {
     const chosen = page.locator(`${home} .list > .sel`);
     await reply(page, fact, `${on} keyboard R`, tile, chosen, () => page.keyboard.press('r'));
     await tile.locator('.tab[data-view="notifications"]').click();
-    const news = page.locator(`.view[data-kind="notifications"]:visible ${replyable}`).first();
+    // A zapped article is replyable too, but it has no text body to compare; the check needs a note.
+    const news = page
+      .locator(`.view[data-kind="notifications"]:visible ${replyable}:has(.content > .text)`)
+      .first();
     await news.waitFor();
     await reply(page, fact, `${on} Notifications`, tile, news, () =>
       news.locator('.acts:not(.ref-acts) > .a-reply').click(),

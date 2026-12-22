@@ -10,6 +10,7 @@ file named `YYYY-MM-DD-topic.md` with one line per addition.
 Browse the [directory](./) for all entries. The links below cover the entries
 moved from the original ledger.
 
+- [Zap notification context (2026-12-22)](2026-12-22-zap-context.md)
 - [Pending note key (2026-12-09)](2026-12-09-pending-note-key.md)
 - [Activity data](2026-12-03-activity-data.md)
 - [Articles (2026-11-29)](2026-11-29-articles.md)

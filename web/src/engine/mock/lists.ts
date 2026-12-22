@@ -15,6 +15,7 @@ import { relays } from './relays.ts';
 import { ME, noteExcerpt, noteRow, notificationReference } from './rows.ts';
 import type { World } from './world.ts';
 import { zapFlow } from './zap-flow.ts';
+import { zapFields, zapNotifications } from './zap-notifications.ts';
 
 const firstLine = (text: string): string => (text.split('\n')[0] ?? '').slice(0, 120);
 const MIN = 60_000;
@@ -34,6 +35,7 @@ export function notifications(w: World, q: Query): NotificationRow[] {
   const at = (min: number): number => w.base - min * MIN;
   const rows: Omit<NotificationRow, 'kind' | 'key'>[] = [
     ...actNotifications(w, q.account ?? ME),
+    ...zapNotifications(w, q.account ?? ME),
     {
       type: 'reaction',
       actors: [a('aoi'), a('kenji'), a('sakura')],
@@ -174,6 +176,7 @@ export function notifications(w: World, q: Query): NotificationRow[] {
     .map((r) => {
       const source =
         r.note ??
+        r.source ??
         (r.target?.id && w.byId.has(r.target.id)
           ? noteRow(w, w.byId.get(r.target.id)!, { me: q.account ?? ME })
           : undefined);
@@ -184,6 +187,7 @@ export function notifications(w: World, q: Query): NotificationRow[] {
       const pure = source?.segments.every((s) => s.k === 'text' && !s.text.trim());
       return {
         ...r,
+        ...zapFields(r, q.account ?? ME),
         target:
           r.target && quote
             ? { ...r.target, quote, excerpt: pure ? '' : r.target.excerpt }

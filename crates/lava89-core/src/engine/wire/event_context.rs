@@ -131,9 +131,10 @@ pub(super) fn settle(
             );
             row["source"] = row["note"].clone();
         } else if let Some(id) = row["sourceId"].as_str().map(str::to_owned)
-            && row["acts"].is_array()
+            && (row["acts"].is_array() || row["type"] == "zap")
         {
-            // A grouped act's direct target is the source, never its terminal note.
+            // A grouped act's direct target is the source, never its terminal note. A zap's
+            // target can be any zappable public event (an article, say), not only a note.
             let mut resolver = Resolve {
                 engine,
                 account,
@@ -141,13 +142,21 @@ pub(super) fn settle(
                 left: model::NODES,
                 path: BTreeSet::new(),
             };
-            let relation = if row["type"] == "reaction" {
-                "reaction"
-            } else {
-                "repost"
+            let relation = match row["type"].as_str() {
+                Some("reaction") => "reaction",
+                Some("zap") => "zap",
+                _ => "repost",
             };
             let link = resolver.link(relation, &id, model::NOTIFICATION_DEPTH);
-            if link["state"] == "ok" {
+            if link["state"] == "ok" && row["type"] == "zap" {
+                // The zapped event is the row's own subject, drawn in full with its own counters
+                // and zap total; the shallow link note only carries the exact identity and state.
+                if row["source"].is_null()
+                    && let Some(source) = super::activity_rows::full_note(engine, &id, account)
+                {
+                    row["source"] = source;
+                }
+            } else if link["state"] == "ok" {
                 // A direct note with its own quote already has the ordinary resolved
                 // projection from acts::target. Do not spend its quote depth on the
                 // enclosing notification. Act-on-act targets still use the exact tree.

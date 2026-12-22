@@ -585,9 +585,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   edge to edge under the sentence with no box. A reply, mention or quote is the event itself, an ordinary note: a
   reply with its parent above it as under Replies (from `note.replyTo`, else from a `reference` of kind reply;
   exactly the same layout as Home, including face, text, and spacing; owner, 2026-12-03), a
-  quote with its quoted card inside. A source that is not here keeps the older excerpt if there is one, else the
-  placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」; never an
-  empty row. A direct act on a quote note keeps its full source and first quote card; the wrapper does not spend
+  quote with its quoted card inside. A zap of an article or another public event that is not a note shows that
+  event as the compact reference card (an article: its title), from the exact `zap` context link. A zap sent to the
+  reader's profile is about no event: the sentence (and its comment) is the whole row, with no card to wait for
+  (owner Post 352180). A zapped event that is not here yet is the context line every view uses: looking for it,
+  then not found or no relay answered, with Open. A source that is not here keeps the older excerpt if there is
+  one, else the placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」;
+  never an empty row. A direct act on a quote note keeps its full source and first quote card; the wrapper does not spend
   the note's quote depth. Only an excerpt fallback uses the muted Quote label when the target has no own text.
   Deeper quotes end with the existing cut or cycle line. The repost attribution and its controls appear once,
   in the notification header. A loading quote reserves the height of a loaded quote with one line of text.

@@ -182,7 +182,8 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
     e.scrollTop = 0;
   });
   if (viewport) await page.setViewportSize(viewport);
-  const notice = news.locator('.notif').first();
+  // A profile zap opens the zapper and an article zap the article; the margin press is checked on a note.
+  const notice = news.locator('.notif:has(.nsrc):not(:has(.acard))').first();
   if (await notice.count()) {
     const b = await notice.boundingBox();
     // Keep the blank-margin press clear of the tile divider's extended pointer target.

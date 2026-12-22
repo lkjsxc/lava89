@@ -106,13 +106,16 @@ function eventCard(
   if (row.unread) el.classList.add('unread');
   return el;
 }
-/** What the news is about, as the timeline draws it (its parent included). Without it the older excerpt stays; with nothing at all, a placeholder. */
+/** What the news is about, as the timeline draws it (its parent included). Without it the older excerpt stays; with
+ * nothing at all, a placeholder that opens it by id. A zap sent to the reader's profile is about no event: the head
+ * already says all of it, so there is no card to wait for (owner Post 352180). */
 function sourceCard(
   row: NotificationRow,
   env: ViewEnv,
   lazyReferences?: boolean,
   queueImage?: NoteImageQueue,
 ): HTMLElement | null {
+  if (row.type === 'zap' && row.zapReceipt?.target.k === 'profile') return null;
   if (row.source) return sourceNote(row.source, env, lazyReferences, queueImage);
   const exact = row.eventContext?.[0];
   if (exact && !row.target?.quote)

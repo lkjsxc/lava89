@@ -263,7 +263,10 @@ async function desktop(browser: Browser): Promise<void> {
   await page.keyboard.press('Escape');
   fact('menu closes on Escape', (await count(page, '.menu')) === 0);
   await openMenu();
-  await page.mouse.click(700, 500);
+  // On a tile's border: a press on a row would also open it and leave another tab for the steps below.
+  const border = await center(page, '.split.row > .handle >> nth=0');
+  await page.mouse.click(border.x, border.y);
+  fact('the outside press opens nothing', (await count(page, '.tab[data-view^="thread"]')) === 0);
   fact('menu closes on outside press', (await count(page, '.menu')) === 0);
   await openMenu();
   await page.mouse.wheel(0, 120);
@@ -1657,12 +1660,25 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
     'a toggle narrows notifications to its kind',
     (await zapRows.count()) > 0 && (await rows.count()) === (await zapRows.count()),
   );
+  // Owner Post 352180: a profile zap is its sentence alone, an article zap shows the article, an absent target the
+  // shared context line; none says a note is not loaded.
+  const zapCards = await zapRows.evaluateAll((els) =>
+    els.map((e) => (e.querySelector('.nsrc, .nsrc-line') ? 'card' : 'none')),
+  );
+  fact(
+    'zaps say what they are on, and a profile zap has no card',
+    zapCards.includes('none') &&
+      (await count(page, `${notes} .notif[data-type="zap"] .minimissing`)) === 0 &&
+      (await count(page, `${notes} .notif[data-type="zap"] .nsrc .acard`)) === 1 &&
+      (await count(page, `${notes} .notif[data-type="zap"] .cline.c-missing .lnk`)) === 1,
+    { zapCards },
+  );
   await page.reload();
   await zaps.and(page.locator('[aria-pressed="true"]')).waitFor();
   fact('the toggle is remembered', (await count(page, `${notes} .ntype.on`)) === 1);
   // A notification answers a press anywhere, as a note does; a face opens the person, as a name does.
   const npane = `.pane:has(.tab[data-view="notifications"])`;
-  const news = page.locator(`${notes} .notif`).first();
+  const news = page.locator(`${notes} .notif:has(.nsrc)`).first();
   const nbox = await news.boundingBox();
   await page.mouse.click(
     (nbox?.x ?? 0) + (nbox?.width ?? 0) - 6,
