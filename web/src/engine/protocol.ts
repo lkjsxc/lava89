@@ -74,6 +74,8 @@ export type * from './follow-care-types.ts';
 export const PROTOCOL_VERSION = 38;
 /** The `emoji` source's row bound (docs/emoji-sets.md): a snapshot this long may be cut, so the picker says so. */
 export const EMOJI_ROWS = 4096;
+/** The distinct sets the `emoji` source reads from the owner's list, in its order; `SubState.limited` says it names more. */
+export const EMOJI_SETS = 32;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -1635,11 +1637,11 @@ export type EngineConfig = {
   /** The mock only: arrivals on a timer, or a still world for screenshots and tests. `slow`: a note whose text
    * holds `when` is signed `sign` ms late and its relays answer `relays` ms late (a rare outlier among sends); an
    * emoji set whose title holds it has its relays answer `relays` ms late.
-   * `emoji: 'none'`: the reader has no custom emoji list. */
+   * `emoji: 'none'`: the reader has no custom emoji list; `'many-sets'`: it names more sets than the engine reads. */
   readonly mock?: {
     readonly live: boolean;
     readonly accounts?: 'none';
-    readonly emoji?: 'none';
+    readonly emoji?: 'none' | 'many-sets';
     readonly follows?: 'none';
     readonly slow?: { readonly when: string; readonly sign?: number; readonly relays?: number };
     /** A long thread and one whose first note answers a missing note (the thread scenes). */

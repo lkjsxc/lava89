@@ -263,7 +263,7 @@ export const ja: Record<keyof typeof en, string> = {
   'custom.nodes': 'フィードに含められる項目は64個までです。',
   'custom.wants': 'フィルターとリストの取得は合わせて16件までです。',
   'custom.authors': '人の条件一つにつき、指定できるのは600アカウントまでです。',
-  'custom.relayLimit': 'リレーの条件一つにつき、指定できるのは8か所までです。',
+  'custom.relayLimit': '一つのフィードで指定できるリレーは、全部で20か所までです。',
   'custom.listMappings': '独自の方法で対応づけたリスト',
   'custom.listKind': '未対応のリストの種類',
   'custom.unknown': '不明なフィードの項目',
@@ -985,6 +985,8 @@ export const ja: Record<keyof typeof en, string> = {
   'emoji.mine': 'マイ絵文字',
   'emoji.custom': 'カスタム絵文字',
   'emoji.customHelp': '設定の「カスタム絵文字」で絵文字やセットを追加できます。',
+  'emoji.setsLimited':
+    'マイ絵文字のリストには{count}個を超えるセットがあります。ここには最初の{count}個を表示しています。',
   'emoji.customBound':
     'ここに入るのはカスタム絵文字の最初の {count}個までです。検索もこの中から探します。',
   'view.emojis': 'カスタム絵文字',

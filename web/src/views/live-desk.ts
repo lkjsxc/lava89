@@ -9,7 +9,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { ability } from './can.ts';
-import { liveBadge, liveFacts, liveHost, liveTitle } from './live-parts.ts';
+import { liveBadge, liveFacts, liveHost, livePeople, liveTitle } from './live-parts.ts';
 import { createLivePlayer, playable } from './live-player.ts';
 import { act } from './note-actions.ts';
 import { copy, faceButton } from './parts.ts';
@@ -124,12 +124,11 @@ export function mountLiveDesk(o: { env: ViewEnv; slot: HTMLElement }): {
     const sig = JSON.stringify(r);
     if (sig === shown) return;
     shown = sig;
-    const people = r.people.map((p) => faceButton(p, env, 'av sm'));
     replaceChildren(
       info,
       h('h2', { class: 'ltitle', dir: 'auto' }, liveTitle(r)),
       h('div', { class: 'lstate' }, liveBadge(r), liveFacts(r, env, 8)),
-      liveHost(r, env, people.length ? h('span', { class: 'lpeople' }, ...people) : null),
+      liveHost(r, env, livePeople(r, env)),
       r.summary ? h('p', { class: 'lsummary', dir: 'auto' }, r.summary) : null,
     );
   };

@@ -262,7 +262,7 @@ export const en = {
   'custom.nodes': 'A feed can contain up to 64 parts.',
   'custom.wants': 'A feed can request up to 16 filters and lists.',
   'custom.authors': 'One people rule can list up to 600 accounts.',
-  'custom.relayLimit': 'One relay rule can list up to eight relays.',
+  'custom.relayLimit': 'A feed can name up to 20 different relays in all.',
   'custom.listMappings': 'lists matched in a custom way',
   'custom.listKind': 'an unsupported list kind',
   'custom.unknown': 'an unknown feed part',
@@ -970,6 +970,8 @@ export const en = {
   'emoji.mine': 'My emoji',
   'emoji.custom': 'Custom emoji',
   'emoji.customHelp': 'Add emoji and sets in Settings → Custom emoji.',
+  'emoji.setsLimited':
+    'Your emoji list names more than {count} sets. The first {count} are shown here.',
   'emoji.customBound':
     'Only your first {count} custom emoji fit here, and search looks through these.',
   'view.emojis': 'Custom emoji',

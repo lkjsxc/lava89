@@ -69,6 +69,19 @@ export function liveHost(r: LiveRow, env: ViewEnv, extra?: HTMLElement | null): 
   return line;
 }
 
+/** Up to six other participants' faces, then "+N" for the rest the engine counted (LiveRow.participantCount, which
+ * excludes the host): the stream names more people than the faces show, and the number says so. */
+export function livePeople(r: LiveRow, env: ViewEnv): HTMLElement | null {
+  const faces = r.people.map((p) => faceButton(p, env, 'av sm'));
+  const rest = Math.max(0, (r.participantCount ?? 0) - r.people.length);
+  if (!faces.length && !rest) return null;
+  const n = countText(rest, false, getLang());
+  const more = rest
+    ? h('span', { class: 'lmore', title: t('live.morePeople', { n }) }, `+${n}`)
+    : null;
+  return h('span', { class: 'lpeople' }, ...faces, more);
+}
+
 /** The stream's picture in a 16:9 box that has its shape before it loads; without one (or when it fails), a quiet
  * box with a play mark. `release` must be called when the box leaves for good. */
 export function liveThumb(r: LiveRow, cls: string): { el: HTMLElement; release: () => void } {

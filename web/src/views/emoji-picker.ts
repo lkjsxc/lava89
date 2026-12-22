@@ -40,6 +40,8 @@ export function openEmojiPicker(
   const account = env.engine.me() || '';
   const warm = emojiWarmData(env.engine, account);
   let custom: readonly EmojiRow[] = seen.get(account) ?? warm?.rows ?? [];
+  /** The engine reads only the first sets of the reader's list (SubState.limited); the custom tab then says so. */
+  let limited = false;
   let history: readonly Used[] = warm?.history ?? [];
   let closed = false;
   let stopHistory = (): void => {};
@@ -160,7 +162,8 @@ export function openEmojiPicker(
   }
   function draw(keep = false): void {
     drawnFor = input.value.trim();
-    const list = emojiSections(custom, table, usedEmoji(Date.now(), history), drawnFor, scoped);
+    const used = usedEmoji(Date.now(), history);
+    const list = emojiSections(custom, table, used, drawnFor, scoped, limited);
     if (!input.value.trim()) drawCats(list);
     grid.draw(list, keep);
     preview.show(input.value.trim() ? grid.first() : undefined, tone);
@@ -200,7 +203,8 @@ export function openEmojiPicker(
 
   const refresh = holdPickerRefresh(panel, () => {
     // Search results omit the category sections; keep the toolbar current too.
-    if (drawnFor) drawCats(emojiSections(custom, table, usedEmoji(Date.now(), history), ''));
+    if (drawnFor)
+      drawCats(emojiSections(custom, table, usedEmoji(Date.now(), history), '', false, limited));
     draw(true);
   });
   const remember = (next: readonly EmojiRow[]): void => {
@@ -217,6 +221,11 @@ export function openEmojiPicker(
       rows: (next: readonly Row[]) =>
         remember(next.filter((r): r is EmojiRow => r.kind === 'emoji')),
       patch: (ops) => remember(patched(custom, ops)),
+      state: (s) => {
+        if (closed || env.engine.me() !== account || !!s.limited === limited) return;
+        limited = !!s.limited;
+        refresh.refresh();
+      },
     },
   );
   sub.window('top', 0, EMOJI_ROWS);

@@ -48,6 +48,7 @@ export const liveJa: Record<keyof typeof liveEn, string> = {
   'live.missing': 'この配信は読み込みリレーに見つかりません。',
   'live.gone':
     'この配信は表示できなくなりました。削除されたか、公開者かホストをミュートしている可能性があります。',
+  'live.morePeople': 'このほかに{n}人が参加しています',
   'live.publisher': '{name}が公開',
   'live.host.claimed':
     '公開者がホストとして挙げている人です。ホスト本人の署名による確認はありません。',
