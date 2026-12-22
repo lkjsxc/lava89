@@ -42,6 +42,9 @@ impl Inbox {
                 }
             }
         }
+        // Freeze the fallback on first admission so a late hint cannot shrink
+        // a populated pool below the bytes it already holds.
+        self.byte_budget.get_or_insert(budget);
         *used += message.retained_bytes;
         messages.insert(key, message);
         *revision = revision.wrapping_add(1);
