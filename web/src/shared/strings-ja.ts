@@ -541,6 +541,7 @@ export const ja: Record<keyof typeof en, string> = {
   'zap.newInvoice': '新しい請求書',
   'zap.step': '{total}件中 {part}件目',
   'zap.walletWaiting': 'ウォレットの応答待ち…',
+  'zap.walletUnsent': 'ウォレットに接続できませんでした。支払いはしていません',
   'zap.walletUncertain': 'ウォレットで支払いを確認できませんでした',
   'zap.paidWaiting': '{amount} sats を支払いました。受領証を待っています…',
   'zap.done': '{amount} sats をザップしました',

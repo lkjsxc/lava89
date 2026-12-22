@@ -19,9 +19,10 @@ pub(super) use connection::connect;
 pub(super) struct State {
     pending: Vec<(Task, Method)>,
     flights: BTreeMap<(u64, String), (Owner, AbortController)>,
-    grants: BTreeMap<(u64, String, String), Grant>, // 128 available or consumed grants
-    balances: BTreeMap<String, ([u8; 12], u64)>,    // one balance per device account
+    grants: BTreeMap<GrantKey, Grant>, // 128 available or consumed grants
+    balances: BTreeMap<String, ([u8; 12], u64)>, // one balance per device account
 }
+type GrantKey = (u64, String, String);
 #[derive(Clone)]
 struct Owner {
     account: String,
@@ -33,11 +34,12 @@ struct Task {
     req: String,
     owner: Owner,
     expires: u64,
+    payment: Option<(GrantKey, String)>,
 }
 struct Grant {
     owner: Owner,
     expires: u64,
-    invoice: Option<String>,
+    invoice: crate::wallet_grant::Grant,
 }
 
 fn owner(h: &Host, account: &str) -> Option<Owner> {
@@ -81,7 +83,7 @@ pub(super) fn remember(h: &mut Host, client: u64, account: &str, batch: &Invoice
             .or_insert_with(|| Grant {
                 owner: owner.clone(),
                 expires: invoice.expires_at,
-                invoice: Some(invoice.invoice.clone()),
+                invoice: crate::wallet_grant::Grant::new(invoice.invoice.clone()),
             });
     }
 }
@@ -136,16 +138,14 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
         {
             return Ok(());
         }
+        let mut paying = None;
         let method = if let Some((request, payment_hash)) = payment {
             if request.len() != 64 {
                 return Err("rejected");
             }
             let hash = lava89_nips::unhex(payment_hash).map_err(|_| "rejected")?;
-            let grant = h
-                .wallets
-                .grants
-                .get_mut(&(client, request.clone(), payment_hash.clone()))
-                .ok_or("wallet-uncertain")?;
+            let key = (client, request.clone(), payment_hash.clone());
+            let grant = h.wallets.grants.get_mut(&key).ok_or("wallet-uncertain")?;
             if grant.owner.account != *account
                 || grant.owner.nonce != owner.nonce
                 || grant.owner.authority != owner.authority
@@ -156,10 +156,9 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
                 return Err("wallet-unavailable");
             }
             expires = grant.expires;
-            Method::Pay {
-                invoice: grant.invoice.take().ok_or("wallet-uncertain")?,
-                hash,
-            }
+            let invoice = grant.invoice.take().ok_or("wallet-uncertain")?;
+            paying = Some((key, invoice.clone()));
+            Method::Pay { invoice, hash }
         } else {
             if !h
                 .accounts
@@ -177,6 +176,7 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
                 req: req.clone(),
                 owner,
                 expires,
+                payment: paying,
             },
             method,
         ));
@@ -188,6 +188,13 @@ pub(super) fn input(h: &mut Host, client: u64, input: &I) -> bool {
     true
 }
 
+fn failed(h: &mut Host, task: &mut Task, code: &str) {
+    if let Some((key, invoice)) = task.payment.take()
+        && let Some(grant) = h.wallets.grants.get_mut(&key)
+    {
+        grant.invoice.failed(invoice, code);
+    }
+}
 pub(super) fn sync(h: &mut Host) {
     for (_, (_, controller)) in h.wallets.flights.iter().filter(|((id, _), (owner, _))| {
         h.stopped || !h.sessions.contains_key(id) || !valid(h, owner)

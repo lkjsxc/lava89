@@ -11,6 +11,7 @@ import jsQR from 'jsqr';
 import { chromium } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { installExtension } from './smoke-visitors.mjs';
+import { fakeWallet, watchPayments } from './zap-wallet-fixture.mjs';
 
 const dist = resolve(process.env.ZAP_QR_DIST ?? 'dist');
 const out = resolve(process.env.ZAP_QR_CAPTURE_DIR ?? 'tmp/zap-qr');
@@ -62,6 +63,12 @@ const modes = [
   'invoice-refused',
   'offline',
   'no-address',
+  'wallet-paid',
+  'wallet-down',
+  'wallet-late',
+  'wallet-refuse',
+  'wallet-drop',
+  'wallet-hangup',
 ];
 let mode = 'qr';
 let issued, receipt, callbackCalls, signs, publications;
@@ -94,7 +101,11 @@ const app = createServer((req, res) => {
 });
 const base = 'http://127.0.0.1:' + (await listen(app));
 const relayOrigin = base.replace('http:', 'ws:');
-const sockets = new WebSocketServer({ server: app });
+const wallet = fakeWallet();
+const sockets = new WebSocketServer({
+  server: app,
+  verifyClient: ({ req }, accept) => (req.url === '/wallet' ? wallet.admit(accept) : accept(true)),
+});
 const subscriptions = new Map();
 const matches = (ev, f) =>
   (!f.kinds || f.kinds.includes(ev.kind)) &&
@@ -110,7 +121,8 @@ const matches = (ev, f) =>
 function send(socket, data) {
   if (socket.readyState === 1) socket.send(JSON.stringify(data));
 }
-sockets.on('connection', (socket) => {
+sockets.on('connection', (socket, request) => {
+  if (request.url === '/wallet') return wallet.serve(socket);
   const subs = new Map();
   subscriptions.set(socket, subs);
   socket.on('close', () => subscriptions.delete(socket));
@@ -201,6 +213,60 @@ const words = {
   offline: 'You are offline',
   'no-address': 'They have not set a Lightning address, so they cannot be zapped',
 };
+async function connectWallet(page) {
+  wallet.mode = 'pay';
+  await page.locator('.tab[data-view="settings"]').click();
+  const form = page.locator('.view[data-kind="settings"]:visible .wallet-form');
+  await form.waitFor();
+  await page.evaluate(
+    (text) => navigator.clipboard.writeText(text),
+    wallet.uri(relayOrigin + '/wallet'),
+  );
+  await form.locator('input').focus();
+  await page.keyboard.press('Control+V');
+  await form.getByRole('button', { name: 'Connect' }).click();
+  await page.locator('.wallet-connected:visible').waitFor();
+}
+/** A payment that never left can be tried again; one that may have left is asked for once, whatever the page sends. */
+async function walletPays(page, zap, scenario, shot) {
+  const pay = zap.getByRole('button', { name: 'Pay with connected wallet' });
+  const line = (text) => zap.locator('.zap-line').getByText(text).waitFor({ timeout: 40_000 });
+  await pay.waitFor();
+  wallet.mode = scenario.slice('wallet-'.length).replace('paid', 'pay');
+  wallet.dials = 0;
+  wallet.paid = [];
+  await pay.click();
+  if (['down', 'late'].includes(wallet.mode)) {
+    await line('Your wallet could not be reached. Nothing was paid');
+    assert.equal(wallet.dials, 1);
+    wallet.release();
+    await page.waitForTimeout(500);
+    assert.deepEqual(wallet.paid, [], 'a late connection carries no payment');
+    await shot('unsent');
+    wallet.mode = 'pay';
+    await pay.click();
+    await line('Paid 21 sats');
+  } else
+    await line(
+      {
+        pay: 'Paid 21 sats',
+        refuse: 'The connected wallet said no',
+        drop: 'The wallet did not confirm payment',
+        hangup: 'The wallet did not confirm payment',
+      }[wallet.mode],
+    );
+  const asked = scenario === 'wallet-hangup' ? wallet.paid.length : 1;
+  assert.deepEqual(wallet.paid, Array(asked).fill(issued.pr));
+  assert.ok(asked <= 1);
+  assert.equal(await pay.count(), 0);
+  await shot('settled');
+  wallet.mode = 'pay';
+  const again = await page.evaluate(() => window.payAgain());
+  assert.equal(again.ok, false);
+  assert.equal(again.error.code, 'wallet-uncertain');
+  await page.waitForTimeout(500);
+  assert.equal(wallet.paid.length, asked, 'never asked for twice');
+}
 async function run(width, scenario) {
   mode = scenario;
   issued = receipt = undefined;
@@ -216,20 +282,21 @@ async function run(width, scenario) {
     permissions: ['clipboard-read', 'clipboard-write'],
   });
   try {
-    await context.addInitScript(() => {
-      if (location.protocol !== 'http:') return;
-      localStorage.setItem('lkjstr:migration', JSON.stringify('owner-audit-1'));
-      localStorage.setItem('lkjstr:settings', JSON.stringify({ language: 'en' }));
-      for (const id of ['guest', 'main']) {
-        const key = 'lkjstr:layout:' + id;
-        if (!localStorage.getItem(key))
-          localStorage.setItem(
-            key,
-            JSON.stringify({ type: 'pane', id, tabs: ['global'], active: 'global' }),
-          );
-      }
-      window.SharedWorker = undefined;
-    });
+    await context.addInitScript(
+      (tabs) => {
+        if (location.protocol !== 'http:') return;
+        localStorage.setItem('lkjstr:migration', JSON.stringify('owner-audit-1'));
+        localStorage.setItem('lkjstr:settings', JSON.stringify({ language: 'en' }));
+        for (const id of ['guest', 'main']) {
+          const key = 'lkjstr:layout:' + id;
+          if (!localStorage.getItem(key))
+            localStorage.setItem(key, JSON.stringify({ type: 'pane', id, tabs, active: 'global' }));
+        }
+        window.SharedWorker = undefined;
+      },
+      scenario.startsWith('wallet-') ? ['global', 'settings'] : ['global'],
+    );
+    if (scenario.startsWith('wallet-')) await context.addInitScript(watchPayments);
     if (scenario === 'qr' && !process.env.ZAP_QR_BASELINE) {
       await context.addInitScript(() => {
         window.fixtureWalletCalls = 0;
@@ -271,6 +338,7 @@ async function run(width, scenario) {
     await page.locator('.acct.out').click();
     await page.locator('[data-f="extension"]').click();
     await page.locator('.acct:not(.out)').first().waitFor();
+    if (scenario.startsWith('wallet-')) await connectWallet(page);
     await page.locator('.tab[data-view="global"]').click();
     const target = page
       .locator('.view[data-kind="global"] .note')
@@ -315,7 +383,11 @@ async function run(width, scenario) {
       if (scenario === 'refused') assert.equal(callbackCalls, 0);
       await page.screenshot({ path: resolve(out, scenario + '-' + width + '.png') });
       if (scenario === 'offline') await context.setOffline(false);
-    } else {
+    } else if (scenario.startsWith('wallet-'))
+      await walletPays(page, zap, scenario, (name) =>
+        page.screenshot({ path: resolve(out, `${scenario}-${name}-${width}.png`) }),
+      );
+    else {
       const qr = zap.locator('canvas.zap-qr');
       if (width === 390) await zap.locator('.zap-show-qr').click();
       await qr.waitFor();

@@ -530,6 +530,7 @@ export const en = {
   'zap.newInvoice': 'New invoice',
   'zap.step': '{part} of {total}',
   'zap.walletWaiting': 'Waiting for your wallet…',
+  'zap.walletUnsent': 'Your wallet could not be reached. Nothing was paid',
   'zap.walletUncertain': 'The wallet did not confirm payment',
   'zap.paidWaiting': 'Paid {amount} sats. Waiting for the receipt…',
   'zap.done': 'Zapped {amount} sats',
