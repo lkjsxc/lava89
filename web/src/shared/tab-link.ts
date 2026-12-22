@@ -25,6 +25,15 @@ export const ownTabKinds = [
   'emojis',
   'channels',
   'napplets',
+  'live',
+  'badges',
+  'calendar',
+  'check',
+  'follow-care',
+  'follow-packs',
+  'my-activity',
+  'trending',
+  'zaps',
 ] as const;
 const publicKinds = [
   'global',
@@ -39,6 +48,10 @@ const publicKinds = [
   'profile',
   'custom',
   'napplet',
+  'rhythm',
+  'stream',
+  'calendar-event',
+  'follow-pack',
 ] as const;
 export type PublicTabKind = (typeof publicKinds)[number] | (typeof ownTabKinds)[number];
 export type PortableFilter = Omit<Filter, 'start' | 'end'> & {
@@ -90,12 +103,24 @@ export function publicRelay(s: string | undefined): boolean {
   }
 }
 
+/** The kinds of event a tab about one of them shows. */
+const ADDRESS_KINDS: Record<string, readonly string[]> = {
+  stream: ['30311'],
+  'calendar-event': ['31922', '31923'],
+  'follow-pack': ['39089'],
+};
+/** A `kind:pubkey:d` coordinate this tab shows; the Worker checks the rest. */
+export function publicAddress(kind: string, value: string | undefined): value is string {
+  const [, k, author] = /^(\d+):([a-f0-9]{64}):/.exec(value ?? '') ?? [];
+  return !!k && !!author && !!ADDRESS_KINDS[kind]?.includes(k) && bounded(value, 1024);
+}
+
 export function publicPointer(kind: string, value: string | undefined): boolean {
   const pointer = pastedNostrLink(value ?? '');
   if (!pointer || pointer.ref !== value) return false;
   if (['profile', 'their-home', 'following', 'followers'].includes(kind))
     return pointer.route === 'p';
-  if (kind === 'custom') return pointer.route === 'a';
+  if (kind === 'custom' || ADDRESS_KINDS[kind]) return pointer.route === 'a';
   return pointer.route === 'n' || pointer.route === 'a';
 }
 
@@ -126,6 +151,15 @@ export function tabShareLink(
   } else if (view === 'channel' || view === 'thread') {
     if (hex(state.id)) params.set('id', state.id);
     else if (view === 'thread' && state.ref && publicPointer(view, state.ref))
+      params.set('ref', state.ref);
+    else return;
+  } else if (view === 'rhythm') {
+    if (!hex(state.pubkey)) return;
+    params.set('person', state.pubkey);
+  } else if (ADDRESS_KINDS[view]) {
+    const address = [state.address, state.id, state.ref].find((s) => publicAddress(view, s));
+    if (address) params.set('address', address);
+    else if (view !== 'stream' && state.ref && publicPointer(view, state.ref))
       params.set('ref', state.ref);
     else return;
   } else if (view === 'custom') {

@@ -436,6 +436,9 @@ export const NOTES: readonly NoteSpec[] = [
   { by: 'aoi', ago: 190, text: 'A Short. https://youtube.com/shorts/aqz-KE-bpKQ' },
   { by: 'aoi', ago: 190, text: 'A removed video. https://youtu.be/xxxxxxxxxxx' },
   { by: 'aoi', ago: 190, text: 'A video, loading. https://m.youtube.com/watch?v=loading0000' },
+  { by: 'aoi', ago: 190, text: 'ニコニコの動画。 https://www.nicovideo.jp/watch/sm9' },
+  { by: 'aoi', ago: 190, text: 'A film. https://vimeo.com/76979871' },
+  { by: 'aoi', ago: 190, text: 'From Bluesky. https://bsky.app/profile/aoi.example/post/3kk' },
   { by: 'aoi', ago: 190, text: '日本語の記事。 https://news.example/japanese' },
   {
     by: 'aoi',

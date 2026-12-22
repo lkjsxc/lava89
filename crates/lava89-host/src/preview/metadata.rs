@@ -17,6 +17,18 @@ fn clean(s: &str, limit: usize) -> String {
         .take(limit)
         .collect()
 }
+/// Some sites put escaped markup in a description (`<br>`, `<a href>`, `&nbsp;`); only its words are shown.
+fn words(s: &str) -> String {
+    let marked = ["</", "<br", "<a ", "<p>", "&nbsp;", "&amp;", "&lt;"];
+    if !marked.iter().any(|m| s.contains(m)) {
+        return s.to_owned();
+    }
+    let spaced = s.replace("<br", " <br").replace("</p>", " </p>");
+    Html::parse_fragment(&spaced)
+        .root_element()
+        .text()
+        .collect()
+}
 fn address(base: &Url, s: &str) -> Option<Url> {
     base.join(s)
         .ok()
@@ -86,7 +98,7 @@ pub fn page(base: &Url, html: &str) -> (Preview, Option<Url>) {
         names
             .iter()
             .filter_map(|n| values.get(*n))
-            .map(|s| clean(s, limit))
+            .map(|s| clean(&words(s), limit))
             .find(|s| !s.is_empty())
             .unwrap_or_default()
     };

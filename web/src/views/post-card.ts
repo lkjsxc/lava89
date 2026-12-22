@@ -10,13 +10,17 @@ import { icon } from '../shared/icons.ts';
 import { loadImage } from '../shared/media-source.ts';
 import { retireImage } from './image-retirement.ts';
 
-/** Provider names are proper nouns and read the same in every language. */
+/** Provider names are proper nouns and read as each service writes its own. */
 const SITE: Record<ExternalPostProvider, string> = {
   x: 'X',
   bluesky: 'Bluesky',
   mastodon: 'Mastodon',
   youtube: 'YouTube',
+  niconico: 'ニコニコ動画',
+  vimeo: 'Vimeo',
 };
+/** A video card leads with its poster (owner Post 346460). */
+const VIDEOS: readonly ExternalPostProvider[] = ['youtube', 'niconico', 'vimeo'];
 const safe = (url: string | undefined): string | null =>
   url && /^https?:\/\//i.test(url) ? url : null;
 /** Preview pictures are same-origin paths from the host (data: in the mock); never another scheme. */
@@ -184,13 +188,12 @@ export function postCard(post: ExternalPost, source: string, own: Release): HTML
       : null,
     sourceLink,
   );
+  const video = VIDEOS.includes(post.provider);
   const card = h('div', {
-    class: 'link-card xpost',
+    class: `link-card xpost${video ? ' xvideo' : ''}`,
     'data-provider': post.provider,
     'data-state': state,
   });
-  // A video is its picture first: title under it, then the channel beside the source mark (owner Post 346460).
-  const video = post.provider === 'youtube';
   if (state === 'loading') {
     card.setAttribute('aria-busy', 'true');
     if (video) {
@@ -227,6 +230,7 @@ export function postCard(post: ExternalPost, source: string, own: Release): HTML
     );
     return card;
   }
+  // A video is its picture first: title under it, then the channel beside the source mark.
   if (video) {
     if (content.author) foot.prepend(who(content, own, false));
     card.append(...[media(content, own, false), words(content), foot].filter((x) => x !== null));

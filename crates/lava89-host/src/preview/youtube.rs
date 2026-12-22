@@ -44,7 +44,7 @@ async fn preview(network: &Network, video: &YouTubeVideo) -> Preview {
     answer(post.unwrap_or_else(|| video.state(State::Unavailable)))
 }
 
-fn text(value: &Value, limit: usize) -> Option<String> {
+pub(super) fn text(value: &Value, limit: usize) -> Option<String> {
     let s: String = value
         .as_str()?
         .chars()
@@ -55,7 +55,7 @@ fn text(value: &Value, limit: usize) -> Option<String> {
     (!s.is_empty()).then(|| s.to_owned())
 }
 
-fn on(value: &Value, hosts: &[&str]) -> Option<String> {
+pub(super) fn on(value: &Value, hosts: &[&str]) -> Option<String> {
     let url = Url::parse(value.as_str()?).ok()?;
     (url.scheme() == "https" && hosts.contains(&url.host_str()?) && url.port().is_none())
         .then(|| url.to_string())

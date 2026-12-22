@@ -5,6 +5,7 @@ import {
   isOwnTab,
   isPublicTab,
   type PortableFilter,
+  publicAddress,
   publicPointer,
   publicRelay,
   type TabLinkState,
@@ -31,6 +32,9 @@ function required(kind: string): string[] {
   if (kind === 'relay') return ['relay'];
   if (kind === 'channel') return ['id'];
   if (kind === 'thread') return ['id', 'ref'];
+  if (kind === 'rhythm') return ['person'];
+  if (kind === 'stream') return ['address'];
+  if (kind === 'calendar-event' || kind === 'follow-pack') return ['address', 'ref'];
   if (kind === 'custom') return ['ref'];
   if (kind === 'napplet') return ['bundle'];
   return [];
@@ -70,6 +74,9 @@ export function mockTabLink(ref: string): { ok: boolean; id?: string } {
       } else if (key === 'ref') {
         if (!publicPointer(kind, value)) return fail;
         state.ref = value;
+      } else if (key === 'address') {
+        if (!publicAddress(kind, value)) return fail;
+        state[kind === 'stream' ? 'id' : kind === 'calendar-event' ? 'ref' : 'address'] = value;
       } else if (key === 'bundle') {
         if (!bundledNappletId(value)) return fail;
         state.id = value;

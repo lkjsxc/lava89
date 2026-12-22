@@ -13,6 +13,8 @@ pub enum Provider {
     Bluesky,
     Mastodon,
     YouTube,
+    Niconico,
+    Vimeo,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

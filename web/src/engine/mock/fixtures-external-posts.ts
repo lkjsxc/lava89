@@ -40,6 +40,64 @@ export const externalPostFixtures = {
   restricted: { ...base, state: 'restricted' },
 } as const satisfies Record<ExternalPost['state'], ExternalPost>;
 
+/** One niconico and one Vimeo video and one Bluesky post, as the preview host answers them. */
+export const siteFixtures: Record<string, ExternalPost> = {
+  'https://www.nicovideo.jp/watch/sm9': video(
+    'niconico',
+    'https://www.nicovideo.jp/watch/sm9',
+    '【作業用BGM】雨の日の図書館で流れていそうなピアノ',
+    '窓辺の人',
+    [1280, 720],
+  ),
+  'https://vimeo.com/76979871': video(
+    'vimeo',
+    'https://vimeo.com/76979871',
+    'Clay, water, fire: a day at the kiln',
+    'Slow Films',
+    [480, 200],
+  ),
+  'https://bsky.app/profile/aoi.example/post/3kk': {
+    provider: 'bluesky',
+    url: 'https://bsky.app/profile/aoi.example/post/3kk',
+    state: 'ready',
+    content: {
+      url: 'https://bsky.app/profile/aoi.example/post/3kk',
+      author: {
+        name: 'Aoi',
+        handle: 'aoi.example',
+        url: 'https://bsky.app/profile/aoi.example',
+        avatarUrl: photo(48, 48, 160),
+      },
+      text: [
+        { kind: 'text', text: 'The tide pools are full this morning. ' },
+        { kind: 'hashtag', text: '#sea', url: 'https://bsky.app/hashtag/sea' },
+      ],
+      media: [{ kind: 'image', url: photo(640, 480, 190), width: 640, height: 480, alt: 'Sea' }],
+      createdAt: 1700000000,
+    },
+  },
+};
+
+function video(
+  provider: 'niconico' | 'vimeo',
+  url: string,
+  title: string,
+  name: string,
+  [w, h]: readonly [number, number],
+): ExternalPost {
+  return {
+    provider,
+    url,
+    state: 'ready',
+    content: {
+      url,
+      author: { name },
+      text: [{ kind: 'text', text: title }],
+      media: [{ kind: 'video', url: photo(w, h, 200), width: w, height: h, alt: title }],
+    },
+  };
+}
+
 /** A YouTube video as the preview host answers it (oEmbed): title, channel and a poster in the video's frame. */
 export function youtubeFixture(
   url: string,

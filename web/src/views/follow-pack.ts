@@ -230,7 +230,7 @@ function mountPack(el: HTMLElement, env: ViewEnv, address: string): () => void {
 
 export const followPackView: ViewDef = {
   id: 'follow-pack',
-  share: 'unsupported',
+  share: 'public',
   title: 'view.follow-pack',
   launch: false,
   since: FOLLOW_PACKS_SINCE,

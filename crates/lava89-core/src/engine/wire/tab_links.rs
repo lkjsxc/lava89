@@ -1,5 +1,5 @@
 //! Portable public view state. Never deserialize arbitrary saved workspace state.
-use lava89_protocol::{NostrEntity, decode_nip19};
+use super::tab_link_kinds::{address, own, pointer};
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 
@@ -47,56 +47,6 @@ fn period(value: &str) -> Option<Value> {
     }
 }
 
-fn own(kind: &str) -> bool {
-    matches!(
-        kind,
-        "activity"
-            | "notifications"
-            | "bookmarks"
-            | "messages"
-            | "old-messages"
-            | "wallet"
-            | "profile-edit"
-            | "settings"
-            | "account"
-            | "login"
-            | "welcome"
-            | "compose"
-            | "write"
-            | "articles"
-            | "media"
-            | "relays"
-            | "stats"
-            | "docs"
-            | "emojis"
-            | "channels"
-            | "live"
-            | "napplets"
-    )
-}
-
-fn pointer(kind: &str, value: &str) -> bool {
-    match (kind, decode_nip19(value)) {
-        (
-            "profile" | "their-home" | "following" | "followers",
-            Some(NostrEntity::Npub(_) | NostrEntity::Nprofile(_)),
-        ) => true,
-        ("thread", Some(NostrEntity::Note(_))) => true,
-        ("thread", Some(NostrEntity::Nevent(p))) => {
-            p.kind.is_none_or(|k| crate::kinds::policy(k).openable)
-        }
-        ("thread" | "custom", Some(NostrEntity::Naddr(p))) => {
-            let address = format!("{}:{}:{}", p.kind, p.pubkey, p.identifier);
-            (if kind == "custom" {
-                p.kind == 31890
-            } else {
-                crate::kinds::policy(p.kind).openable
-            }) && lava89_nips::address::Coordinate::parse(&address).is_ok()
-        }
-        _ => false,
-    }
-}
-
 fn put(map: &mut Map<String, Value>, key: &str, value: impl Into<Value>) {
     map.insert(key.into(), value.into());
 }
@@ -123,6 +73,9 @@ pub(super) fn check(reference: &str) -> Option<String> {
         "channel" => &["id"],
         "profile" => &["person", "ref"],
         "thread" => &["id", "ref"],
+        "rhythm" => &["person"],
+        "stream" => &["address"],
+        "calendar-event" | "follow-pack" => &["address", "ref"],
         "custom" => &["ref"],
         "napplet" => &["bundle"],
         _ => return None,
@@ -153,6 +106,14 @@ pub(super) fn check(reference: &str) -> Option<String> {
                     put(&mut state, "tag", value)
                 }
                 "ref" if pointer(kind, value) => put(&mut state, "ref", value),
+                "address" if address(kind, value) => {
+                    let field = match kind {
+                        "stream" => "id",
+                        "calendar-event" => "ref",
+                        _ => "address",
+                    };
+                    put(&mut state, field, value)
+                }
                 "bundle" if value == "clock" => put(&mut state, "id", value),
                 "relay" => put(
                     &mut state,

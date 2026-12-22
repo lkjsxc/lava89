@@ -41,6 +41,7 @@ pub mod public_chat;
 mod public_chat_metadata;
 pub mod reactions;
 pub mod relay_url;
+pub mod site_links;
 pub mod tags;
 pub mod youtube;
 

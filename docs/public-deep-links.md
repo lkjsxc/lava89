@@ -49,7 +49,8 @@ Unknown, malformed, private and ephemeral pointers retain rejection and availabi
 `/t/search?q=<query>`, and `/t/relay?relay=<ws-url>` carry public view
 state. Home copies as Their Home for the active public key. Their Home may
 also carry `at` (a public moment in milliseconds). Public following and
-followers lists carry `person`; a public channel carries `id`.
+followers lists and Posting rhythm carry `person`; a stream, a calendar event and a follow pack carry `address`
+(`kind:pubkey:d`, one of the kinds that tab shows); a public channel carries `id`.
 The query uses UTF-8 URL form encoding: `q` is the literal filter text,
 `replies=0` and `reposts=0` hide those kinds, `media=only|none`,
 `from` and `to` each carry a calendar date (local to the recipient) or an absolute Unix second.

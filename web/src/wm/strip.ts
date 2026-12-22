@@ -228,6 +228,25 @@ export function scrollAtEdge(
   return (column ? port.scrollTop : port.scrollLeft) !== at;
 }
 
+/** Scrolls the bar until the tab in front is in view. */
+function reveal(bar: HTMLElement, tab: HTMLElement, column: boolean): void {
+  const b = bar.getBoundingClientRect();
+  const r = tab.getBoundingClientRect();
+  // The bar is drawn at the interface scale; the tab gives it even when the row has no width left.
+  const zoom = r.width / tab.offsetWidth || 1;
+  if (column) {
+    bar.scrollTop += (r.top < b.top ? r.top - b.top : Math.max(0, r.bottom - b.bottom)) / zoom;
+    return;
+  }
+  // A row with no room for the fades beside the tab gives them up; narrower than the tab, it shows its start.
+  const edge = Math.min(EDGE, Math.max(0, (b.width - r.width) / 2));
+  const shift =
+    r.left < b.left + edge || r.width > b.width - 2 * edge
+      ? r.left - (b.left + edge)
+      : Math.max(0, r.right - (b.right - edge));
+  bar.scrollLeft += shift / zoom;
+}
+
 /** A new render makes new bars. Call before it with the old tiles; the result, called with the new ones, puts each
  * bar back where it was scrolled and then brings the tab in front into view. */
 export function keepStrips(old: ReadonlyMap<string, HTMLElement>) {
@@ -244,23 +263,11 @@ export function keepStrips(old: ReadonlyMap<string, HTMLElement>) {
       if (!bar || !tab) continue;
       bar.scrollLeft = scroll.get(id)?.left ?? 0;
       bar.scrollTop = scroll.get(id)?.top ?? 0;
-      const b = bar.getBoundingClientRect();
-      const r = tab.getBoundingClientRect();
-      // The bar is drawn at the interface scale; the tab gives it even when the row has no width left.
-      const zoom = r.width / tab.offsetWidth || 1;
-      if (el.classList.contains('vtabs')) {
-        const shift = r.top < b.top ? r.top - b.top : Math.max(0, r.bottom - b.bottom);
-        bar.scrollTop += shift / zoom;
-        continue;
-      }
-      // A row with no room for the fades beside the tab gives them up; narrower than the tab, it shows its start.
-      const edge = Math.min(EDGE, Math.max(0, (b.width - r.width) / 2));
-      const shift =
-        r.left < b.left + edge || r.width > b.width - 2 * edge
-          ? r.left - (b.left + edge)
-          : Math.max(0, r.right - (b.right - edge));
-      bar.scrollLeft += shift / zoom;
-      fade(bar);
+      const column = el.classList.contains('vtabs');
+      // Twice: the drawn scale comes from a whole-pixel width, a few px out after a long scroll on the narrow rail.
+      reveal(bar, tab, column);
+      reveal(bar, tab, column);
+      if (!column) fade(bar);
     }
   };
 }

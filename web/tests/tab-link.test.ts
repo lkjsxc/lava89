@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { mockTabLink } from '../src/engine/mock/tab-link.ts';
-import { ownTabKinds, tabLinkResult, tabShareLink } from '../src/shared/tab-link.ts';
+import {
+  isOwnTab,
+  isPublicTab,
+  ownTabKinds,
+  tabLinkResult,
+  tabShareLink,
+} from '../src/shared/tab-link.ts';
 import { filterQuery } from '../src/views/filter-bar.ts';
+import { VIEWS } from '../src/views/registry.ts';
 
 const author = '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
 const filter = {
@@ -18,6 +25,13 @@ const decode = (url: string | undefined) => {
   const { pathname, search } = new URL(url);
   return tabLinkResult(mockTabLink(pathname + search).id);
 };
+// Owner, 2026-12-04: almost any tab can be shared. A new tab that says it can but has no address fails here.
+it('gives every tab that says it can be shared an address of its own', () => {
+  for (const v of VIEWS)
+    if (v.share === 'own') expect(isOwnTab(v.id), v.id).toBe(true);
+    else if (v.share === 'public') expect(v.id === 'home' || isPublicTab(v.id), v.id).toBe(true);
+});
+
 describe('portable public tabs', () => {
   it('round trips the All relays address to Stats with only its destination', () => {
     const href = tabShareLink('stats', { page: 'relays' }, author);
@@ -98,6 +112,25 @@ describe('portable public tabs', () => {
       kind: 'napplet',
       state: { id: 'clock' },
     });
+    expect(
+      decode(tabShareLink('rhythm', { pubkey: author, title: 'x' } as object, author)),
+    ).toEqual({
+      kind: 'rhythm',
+      state: { pubkey: author },
+    });
+    for (const [kind, k, field, saved] of [
+      ['stream', 30311, 'id', 'id'],
+      ['calendar-event', 31923, 'ref', 'ref'],
+      ['follow-pack', 39089, 'address', 'address'],
+    ] as const) {
+      const address = `${k}:${author}:朝の会`;
+      expect(decode(tabShareLink(kind, { [saved]: address }, author))).toEqual({
+        kind,
+        state: { [field]: address },
+      });
+      expect(tabShareLink(kind, { [saved]: `1:${author}:x` }, author)).toBeUndefined();
+      expect(mockTabLink(`/t/${kind}?address=1:${author}:x`).ok).toBe(false);
+    }
     expect(tabShareLink('home', {}, '')).toBeUndefined();
     expect(mockTabLink('/t/their-home?person=bad').ok).toBe(false);
     expect(mockTabLink('/t/relay?relay=wss%3A%2F%2Fuser%3Apass%40relay.example').ok).toBe(false);

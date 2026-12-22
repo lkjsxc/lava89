@@ -61,6 +61,7 @@ mod search;
 mod sound_arrival;
 mod sources;
 mod sources_place;
+mod tab_link_kinds;
 mod tab_links;
 mod thread_projection;
 mod timeline;

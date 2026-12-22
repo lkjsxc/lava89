@@ -408,10 +408,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   with a play mark on a video poster, one nested quote, the time and a source mark. The card grows with its content, is not
   cut by Show more, and its source link stretches over it, so a tap, a click or Enter opens the original; author, text and quote
   links open their own addresses. Loading is a grey skeleton; partial is text only; unavailable and restricted are one sentence
-  and the source mark. The card is provider-shaped (X, Bluesky, Mastodon, YouTube) and loads no script or frame.
+  and the source mark. The card is provider-shaped (X, Bluesky, Mastodon, YouTube, niconico, Vimeo) and loads no script or frame.
   A YouTube video link (`watch?v=`, `youtu.be/`, `shorts/`, `live/`, `embed/`, `m.`/`music.` hosts, `t=`/`start=`) draws a
   video card from YouTube's oEmbed (owner Post 346460): the poster first in 16:9 (a Short keeps a tall 320px frame) with
   a play mark, the title in 600, the channel quiet beside the source mark; it opens the canonical page, start time kept.
+  A niconico (`watch/sm…`, `nico.ms/`) or Vimeo video draws the same card, and a Bluesky post the same card as an X post.
   Loading is a poster-shaped skeleton; a removed or private video says "This video can't be shown here."
   Cards count toward the note's height. Covered notes fetch nothing until opened. Link
   previews are on by default, off with data saver, and disclose the service.

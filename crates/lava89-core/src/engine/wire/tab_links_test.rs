@@ -55,6 +55,28 @@ fn rejects_invalid_targets_and_unsupported_views() {
 }
 
 #[test]
+fn a_tab_about_one_event_takes_only_its_kind() {
+    let key = "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
+    for (tab, kind, field) in [
+        ("stream", 30311, "id"),
+        ("calendar-event", 31922, "ref"),
+        ("calendar-event", 31923, "ref"),
+        ("follow-pack", 39089, "address"),
+    ] {
+        let address = format!("{kind}:{key}:a b");
+        let link = parse(&format!("/t/{tab}?address={kind}%3A{key}%3Aa+b"));
+        assert_eq!(link["kind"], tab);
+        assert_eq!(link["state"], json!({ field: address }));
+        assert!(check(&format!("/t/{tab}?address=30023%3A{key}%3Aa")).is_none());
+        assert!(check(&format!("/t/{tab}")).is_none());
+    }
+    assert_eq!(
+        parse(&format!("/t/rhythm?person={key}&size=9"))["state"],
+        json!({ "pubkey": key })
+    );
+}
+
+#[test]
 fn own_views_never_accept_sender_state() {
     for kind in [
         "activity",
@@ -78,6 +100,15 @@ fn own_views_never_accept_sender_state() {
         "emojis",
         "channels",
         "napplets",
+        "live",
+        "badges",
+        "calendar",
+        "check",
+        "follow-care",
+        "follow-packs",
+        "my-activity",
+        "trending",
+        "zaps",
     ] {
         assert_eq!(
             parse(&format!(
