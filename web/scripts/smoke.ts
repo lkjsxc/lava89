@@ -263,7 +263,10 @@ async function desktop(browser: Browser): Promise<void> {
   await page.keyboard.press('Escape');
   fact('menu closes on Escape', (await count(page, '.menu')) === 0);
   await openMenu();
-  await page.mouse.click(700, 500);
+  // On a tile's border: a press on a row would also open it and leave another tab for the steps below.
+  const border = await center(page, '.split.row > .handle >> nth=0');
+  await page.mouse.click(border.x, border.y);
+  fact('the outside press opens nothing', (await count(page, '.tab[data-view^="thread"]')) === 0);
   fact('menu closes on outside press', (await count(page, '.menu')) === 0);
   await openMenu();
   await page.mouse.wheel(0, 120);
