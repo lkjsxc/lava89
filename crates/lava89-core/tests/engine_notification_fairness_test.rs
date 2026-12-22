@@ -182,6 +182,13 @@ fn answered_notification_watches_share_a_busy_slot_without_constant_replay() {
             if elapsed == 1_901 {
                 assert_eq!(hits.values().map(Vec::len).sum::<usize>(), 4, "no churn");
             }
+            if elapsed == 4_901 && promotion == "visible" {
+                assert_eq!(
+                    hits.values().map(Vec::len).sum::<usize>(),
+                    5,
+                    "background replays must still rest while a visible view shares the watch"
+                );
+            }
             if elapsed == 2_201 && promotion != "none" {
                 assert_eq!(hits[&first].len(), 2, "resume promptly on {promotion}");
             }

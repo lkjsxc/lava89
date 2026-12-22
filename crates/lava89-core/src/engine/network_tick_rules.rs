@@ -3,14 +3,18 @@ use super::*;
 // Completed passive heads yield to initial account records. A visible member
 // retains the view's priority, even when sharing the same notification request.
 pub(super) fn notification_watch(r: &Request) -> bool {
+    r.members.len() == 1 && has_notification_watch(r)
+}
+// A visible co-owner exempts this request from resting. It still occupies
+// a watch slot when another background account wants to displace it.
+pub(super) fn has_notification_watch(r: &Request) -> bool {
     let Some([account]) = r.page_filter.tags.get("p").map(Vec::as_slice) else {
         return false;
     };
     lava89_protocol::is_pubkey(account)
-        && !r.members.is_empty()
         && r.members
             .iter()
-            .all(|member| member.strip_prefix("~notifications:") == Some(account.as_str()))
+            .any(|member| member.strip_prefix("~notifications:") == Some(account.as_str()))
 }
 /// A follow, mute or other list edit's read of the account's list: the edit waits on it (at most 20 s), so on a full
 /// relay it may take the slot of an answered request, skips a rotated-out watch's rest, and keeps its own slot until
