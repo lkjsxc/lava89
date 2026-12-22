@@ -1,10 +1,16 @@
-// At most a head and an older-page subscription, and the engine's 8000-message private retention bound.
+// At most a head and an older-page subscription, with the Worker's private byte budget.
 import type { DmMessage, DmSnapshot } from '../engine/protocol.ts';
 import { dmSubscription } from './dm-subscription.ts';
 import { dmVisible } from './dm-surface.ts';
 import type { ViewEnv } from './registry.ts';
 
-const capacity = 8000;
+// The mock and older snapshots lack charges. Cache a UTF-16 estimate across Seen changes.
+type CachedMessage = DmMessage & { readonly retainedBytes: number };
+function charged(row: DmMessage): CachedMessage {
+  return row.retainedBytes === undefined
+    ? { ...row, retainedBytes: 768 + 2 * JSON.stringify(row).length }
+    : (row as CachedMessage);
+}
 const pageSize = 100;
 
 export function createDmStream(o: {
@@ -25,7 +31,8 @@ export function createDmStream(o: {
   let pageBefore = '',
     pageLast = '',
     waiting = false;
-  const records = new Map<string, DmMessage>(); // <=8000, same as the private engine inbox
+  const records = new Map<string, CachedMessage>(); // charged until eviction or disposal
+  let bytes = 0;
   let rows: readonly DmMessage[] = [];
   const authors = new Map<string, NonNullable<DmSnapshot['people']>[number]>(); // <=2048 public models
   const same = (keys: readonly string[]): boolean => {
@@ -39,23 +46,34 @@ export function createDmStream(o: {
       if (authors.size < 2048 || authors.has(author.pubkey)) authors.set(author.pubkey, author);
     }
     room ??= value.conversation;
-    for (const message of value.messages) records.set(message.id, message);
+    for (const message of value.messages) {
+      const next = charged(message);
+      bytes += next.retainedBytes - (records.get(message.id)?.retainedBytes ?? 0);
+      records.set(message.id, next);
+    }
     const merged = [...records.values()].sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
-    const overflow = merged.length - capacity;
+    const budget = value.retentionBytes ?? 8 * 1024 * 1024;
     let trimmedTail = false;
-    if (overflow > 0) {
-      // Keep the live head for Seen, then take space from the end farthest from the mounted page.
+    if (bytes > budget) {
+      // Keep the live head for Seen and the mounted window. Remove distant rows
+      // in one pass, even when one incoming message displaces many small ones.
       const anchor = o.anchor?.() ?? (pageBefore || rows[0]?.id);
       const at = merged.findIndex((m) => m.id === anchor);
-      if (at >= capacity / 2 || (at < 0 && old)) merged.splice(pageSize, overflow);
-      else {
-        merged.length = capacity;
-        trimmedTail = true;
+      const start = at < 0 ? (old ? merged.length - pageSize : 0) : at;
+      let left = pageSize,
+        end = merged.length;
+      while (bytes > budget && (left < start || end > start + pageSize)) {
+        const fromHead = start - left > end - start - pageSize;
+        const row = merged[fromHead ? left++ : --end];
+        if (!row) break;
+        records.delete(row.id);
+        bytes -= row.retainedBytes;
       }
+      trimmedTail = end < merged.length;
+      merged.length = end;
+      merged.splice(pageSize, left - pageSize);
     }
     rows = merged;
-    const kept = new Set(rows.map((m) => m.id));
-    for (const id of records.keys()) if (!kept.has(id)) records.delete(id);
     if (!snapshot || old || !page) snapshot = value;
     else
       snapshot = {
@@ -100,6 +118,7 @@ export function createDmStream(o: {
     room = o.archive?.conversation;
     snapshot = undefined;
     records.clear();
+    bytes = 0;
     rows = [];
     authors.clear();
     loading = waiting = false;
@@ -171,6 +190,7 @@ export function createDmStream(o: {
       head?.close();
       page?.close();
       records.clear();
+      bytes = 0;
       rows = [];
       authors.clear();
       snapshot = undefined;

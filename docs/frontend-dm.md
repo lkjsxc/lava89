@@ -31,10 +31,11 @@ public drafts, toasts and browser preference storage. The consent preference sto
 one boolean under the public account key.
 
 Each client admits at most 32 private subscriptions. The list draws at most 200
-conversations. Each conversation retains at most 8,000 message models and 2,048
-public author models, while the message window mounts at most 100 rows. Account
+conversations. Each conversation caches message models under a
+[byte budget](engine-proposals/2026-12-22-dm-budget.md) plus up to 2,048 public
+author models. The message window mounts at most 100 rows. Account
 revocation disposes the private view, its subscriptions and its retained models.
-Older pages continue past 8,000. The stream keeps the newest page for Seen and
+Older pages continue past the budget. The stream keeps the newest page for Seen and
 discards distant rows first, so retained history can contain gaps. The browser
 passes the oldest retained timestamp and ID together when asking for more.
 

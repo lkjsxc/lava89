@@ -145,6 +145,7 @@ impl Engine {
                     }
                 }
             }
+            message.retained_bytes = message.charge(&query.account);
         }
     }
 }

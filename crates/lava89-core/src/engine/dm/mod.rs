@@ -1,4 +1,5 @@
 //! Account-isolated, bounded private messages; plaintext is never in the event store.
+mod budget;
 pub mod delivery;
 pub mod drafts;
 pub mod editors;
@@ -14,16 +15,18 @@ use lava89_nips::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 pub use types::{Conversation, Draft, Emoji, Mark, Message, Query, Reply, Snapshot};
-pub const MAX_MESSAGES: usize = 8000;
 pub const MAX_TEXT: usize = 16 * 1024;
 pub const MAX_PARTICIPANTS: usize = 32;
 
-/// Only read marks serialize. Live and archive each hold at most 8000 bodies in session memory.
+/// Only read marks serialize. Live and archive have independent session byte budgets.
 #[derive(Default)]
 pub struct Inbox {
     messages: BTreeMap<(String, String), Message>,
     archive: BTreeMap<(String, String), Message>,
     archive_revision: u64,
+    byte_budget: Option<usize>,
+    live_bytes: usize,
+    archive_bytes: usize,
     pub marks: BTreeMap<String, Mark>, // <=4096 account/conversation pairs
     pub revision: u64,
 }
@@ -104,6 +107,7 @@ impl Inbox {
         }
         let segments = view::segments(&rumor.data.content, &rumor.data.tags);
         let message = Message {
+            retained_bytes: 0,
             id: rumor.id,
             conversation: conversation(&peers),
             author: rumor.data.pubkey,
@@ -146,6 +150,7 @@ impl Inbox {
         let peers = BTreeSet::from([account.to_owned(), peer]);
         let segments = view::segments(&text, &event.data.tags);
         let message = Message {
+            retained_bytes: 0,
             id: event.id.clone(),
             conversation: conversation(&peers),
             author: event.data.pubkey.clone(),
@@ -204,7 +209,10 @@ impl Inbox {
         }
         let marks: BTreeMap<String, Mark> = serde_json::from_str(raw).map_err(|_| "rejected")?;
         if marks.len() > 4096
-            || marks.values().any(|m| m.ids.len() > MAX_MESSAGES)
+            || marks
+                .values()
+                .flat_map(|m| &m.ids)
+                .any(|id| !lava89_protocol::is_event_id(id))
             || marks.keys().any(|k| {
                 !k.split_once(':').is_some_and(|(a, c)| {
                     lava89_protocol::is_pubkey(a) && lava89_protocol::is_event_id(c)

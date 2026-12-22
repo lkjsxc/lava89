@@ -36,6 +36,7 @@ pub struct Emoji {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Message {
+    pub retained_bytes: usize,
     pub id: String,
     pub conversation: String,
     pub author: String,
@@ -70,6 +71,7 @@ pub struct Conversation {
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
+    pub retention_bytes: usize,
     pub account: String,
     pub conversations: Vec<Conversation>,
     pub messages: Vec<Message>,

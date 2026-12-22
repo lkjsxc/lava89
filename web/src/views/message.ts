@@ -44,7 +44,7 @@ function mountConversation(
     restoreWanted = saved.place;
   let keep: ReturnType<typeof createKeeper> | undefined,
     window: ReturnType<typeof createDmWindow> | undefined;
-  const unread = new Map<string, boolean>(); // <=8000 rows, held for this visit to keep bars still
+  const unread = new Map<string, boolean>(); // one per retained row to keep bars still
   const stream = createDmStream({
     env,
     account: owner,

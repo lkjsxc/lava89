@@ -20,7 +20,7 @@ export function createDmWindow(o: {
     selected = '',
     stopped = false;
   const heights = new Map<string, number>(),
-    folded = new Set<string>(); // <=8000 retained message ids
+    folded = new Set<string>(); // only ids retained by the stream
   const nodes = new Map<string, { el: HTMLElement; signature: string }>(); // <=100 mounted rows
   const top = h('div', { class: 'dm-space', 'aria-hidden': 'true' }),
     bottom = h('div', { class: 'dm-space', 'aria-hidden': 'true' });
