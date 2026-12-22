@@ -25,6 +25,8 @@
 a.zap-open-wallet { text-decoration: none; }
 .zap-open-wallet, .zap-show-qr { display: none; }
 .zap-receipts { min-height: 0; margin: 0; padding: 2px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 13px; }
+.zap-older { margin: 2px 0; padding: 8px 0; font-size: 12.5px; }
+.zap-older:disabled { color: var(--muted); }
 .zap-receipt { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
 .zap-receipt > .avb, .zap-receipt > .av { flex: none; }
 .zap-anon { display: grid; place-items: center; background: var(--wash); color: var(--muted); }

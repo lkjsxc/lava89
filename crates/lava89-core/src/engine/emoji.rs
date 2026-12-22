@@ -19,7 +19,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_SETS: usize = 32;
 const PREFETCH_SETS: usize = 2;
-const MAX_ROWS: usize = 400;
+/// Picker rows across the reader's list and its sets. One full set (MAX_TAGS) fits, so a large published
+/// set is never cut; the picker draws cells progressively and says when this bound is reached.
+pub(crate) const MAX_ROWS: usize = 4096;
 const MAX_TAGS: usize = 4096;
 const MAX_IDENTIFIER: usize = 256;
 const MAX_CODE: usize = 64;

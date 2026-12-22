@@ -94,7 +94,7 @@ fn catalog_keeps_newest_coordinate_and_exact_lookup_for_address_and_naddr() {
 fn signed_out_catalog_and_per_set_projection_are_bounded() {
     let mut engine = Engine::new();
     let mut tags = vec![vec!["d".into(), "large".into()]];
-    tags.extend((0..420).map(|n| emoji(&format!("cat{n}"))));
+    tags.extend((0..4100).map(|n| emoji(&format!("cat{n}"))));
     tags.push(vec![
         "emoji".into(),
         "invalid space".into(),
@@ -114,7 +114,10 @@ fn signed_out_catalog_and_per_set_projection_are_bounded() {
         .iter()
         .find(|r| r["address"] == address)
         .expect("large");
-    assert_eq!(row["count"], 400);
+    assert_eq!(
+        row["count"], 4095,
+        "the d tag is one of the 4,096 read tags"
+    );
     assert_eq!(row["limited"], true);
     assert_eq!(row["preview"].as_array().expect("preview").len(), 12);
 }

@@ -536,6 +536,9 @@ export const en = {
   'zap.done': 'Zapped {amount} sats',
   'zap.anonymous': 'Anonymous',
   'zap.receipts': 'Zaps',
+  'zap.receipts.older': 'Show older zaps',
+  'zap.receipts.loading': 'Loading older zaps…',
+  'zap.receipts.failed': 'Couldn’t load older zaps. Try again',
   'zap.approve': 'Approve the zap in your signer.',
   'act.bookmark': 'Bookmark',
   'act.unbookmark': 'Remove bookmark',
@@ -967,6 +970,8 @@ export const en = {
   'emoji.mine': 'My emoji',
   'emoji.custom': 'Custom emoji',
   'emoji.customHelp': 'Add emoji and sets in Settings → Custom emoji.',
+  'emoji.customBound':
+    'Only your first {count} custom emoji fit here, and search looks through these.',
   'view.emojis': 'Custom emoji',
   'view.emojis.hint': 'Custom emoji sets: yours, saved and from people you follow',
   'ecat.find': 'Search sets, or paste an address',
@@ -1446,7 +1451,8 @@ export const en = {
   'account.fail.remote':
     'The signer app refused or did not answer. Check the address and approve the connection there.',
   'account.fail.rejected': 'That is not an nsec, an ncryptsec, an npub or a bunker address.',
-  'account.fail.full': 'This device already holds 32 accounts. Remove one first.',
+  'account.fail.full':
+    'This device has no room for another account. Remove one first; accounts with long relay lists take more room.',
   'compose.as': 'Posting as {name}',
   'set.accounts': 'Account: Accounts and sign-in',
   'set.accounts.d': 'Accounts are added, switched and removed in the Accounts tab.',

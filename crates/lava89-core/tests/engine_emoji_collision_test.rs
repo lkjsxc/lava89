@@ -117,7 +117,7 @@ fn row_budget_counts_same_code_with_distinct_pictures() {
         &owner,
         10,
         10030,
-        (0..450)
+        (0..4100)
             .map(|n| emoji("pien", &format!("https://images.test/{n}.png")))
             .collect(),
     );
@@ -125,16 +125,16 @@ fn row_budget_counts_same_code_with_distinct_pictures() {
     engine.store.insert(list.clone(), None);
     let result = rows(&mut engine, Some(&list.pubkey));
     let entries = result["rows"].as_array().expect("rows");
-    assert_eq!(entries.len(), 400);
+    assert_eq!(entries.len(), 4096);
     assert_eq!(entries[0]["url"], "https://images.test/0.png");
-    assert_eq!(entries[399]["url"], "https://images.test/399.png");
+    assert_eq!(entries[4095]["url"], "https://images.test/4095.png");
     assert_eq!(
         entries
             .iter()
             .map(|row| row["key"].as_str().expect("key"))
             .collect::<BTreeSet<_>>()
             .len(),
-        400
+        4096
     );
     assert_eq!(result["atBottom"], false);
 }

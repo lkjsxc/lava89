@@ -27,6 +27,7 @@ import { createMockSync } from './sync.ts';
 import { seekTime } from './time-window.ts';
 import { timeKey } from './timeline.ts';
 import { createTrendingMock } from './trending.ts';
+import { setVolume } from './volume.ts';
 import { createWalletMock } from './wallet.ts';
 import { createZapMock } from './zaps.ts';
 export type MockEngine = {
@@ -165,6 +166,7 @@ export function createMockEngine(
         config = msg.config;
         world.linkPreviews = config.linkPreviews !== false;
         world.customEmoji = config.mock?.emoji !== 'none';
+        setVolume(world, config.mock?.volume === true);
         core.clientTag = config.clientTag !== false;
         [core.slow, core.followCare] = [config.mock?.slow, config.mock?.followCare];
         zaps.setFixtureDelay(config.mock?.zapReceiptAfterMs);

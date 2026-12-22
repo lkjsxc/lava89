@@ -1,6 +1,7 @@
 import type { ZapReceipt, ZapReceiptInput, ZapReceiptView, ZapTarget } from '../protocol.ts';
 import type { Core } from './engine.ts';
 import { SELF } from './people.ts';
+import { hasVolume } from './volume.ts';
 
 const PROVIDER = 'f'.repeat(64);
 export function createMockZapReceiptBook(
@@ -15,10 +16,29 @@ export function createMockZapReceiptBook(
     const note = target.k === 'event' ? core.world.byId.get(target.id) : undefined;
     const added = injected.filter((row) => JSON.stringify(row.target) === JSON.stringify(target));
     const amount = added.reduce((total, row) => total + Number(row.amountMsat) / 1000, 0);
-    const sats = note?.zaps ?? amount;
+    const volume = hasVolume(core.world) && (note?.zaps ?? 0) > amount;
+    const sats = volume ? amount + 70 * 21 : (note?.zaps ?? amount);
     const initial = sats - amount;
-    const rows: ZapReceipt[] =
-      initial > 0
+    const rows: ZapReceipt[] = volume
+      ? Array.from({ length: 70 }, (_, i) => ({
+          id: i.toString(16).padStart(64, 'c'),
+          createdAt: (note?.at ?? core.now()) + (70 - i) * 60_000,
+          target,
+          sender:
+            i % 3
+              ? { k: 'anonymous' as const }
+              : { k: 'public' as const, pubkey: SELF.author.pubkey },
+          recipient: pubkey,
+          provider: PROVIDER,
+          amountMsat: '21000',
+          verification: 'provider-authorized' as const,
+          recipientProfile: 'b'.repeat(64),
+          providerEndpoint: 'https://fixture.invalid/.well-known/lnurlp/mock',
+          providerObservedAt: core.now(),
+          verifiedAt: core.now(),
+          ...(i % 3 ? {} : { author: SELF.author }),
+        }))
+      : initial > 0
         ? [
             {
               id: 'a'.repeat(64),

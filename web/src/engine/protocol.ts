@@ -72,6 +72,8 @@ export type * from './follow-care-types.ts';
  * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities; 37 the `badges` source.
  * 38 adds `follow-packs` and `follow.many` (follow-pack-types.ts). */
 export const PROTOCOL_VERSION = 38;
+/** The `emoji` source's row bound (docs/emoji-sets.md): a snapshot this long may be cut, so the picker says so. */
+export const EMOJI_ROWS = 4096;
 export type EmojiUsage = {
   readonly emoji: string;
   readonly url?: string;
@@ -1652,6 +1654,8 @@ export type EngineConfig = {
     readonly signer?: 'local' | 'extension' | 'remote' | 'none';
     /** Unpayable invoice fixture with an injected, delayed receipt. */
     readonly zapReceiptAfterMs?: number;
+    /** Past the visible bounds: a 4,200-emoji set in the reader's list and 70 receipts on each zapped note. */
+    readonly volume?: boolean;
   };
 };
 

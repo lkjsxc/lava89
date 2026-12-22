@@ -186,9 +186,10 @@ impl Session {
         {
             self.visibility_navigation.insert(sub.clone());
         }
+        let side = crate::engine::windows::side(&query.source);
         self.windows.insert(
             sub.clone(),
-            (anchor.clone(), before, request.after.min(800)),
+            (anchor.clone(), before, request.after.min(side)),
         );
         let after = request.after.saturating_sub(1);
         Ok(vec![match month_at {

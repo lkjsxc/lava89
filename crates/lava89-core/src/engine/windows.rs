@@ -10,6 +10,14 @@ pub(super) mod selection;
 pub(super) use selection::{reason, selection};
 
 pub(super) const HEAD_ROWS: usize = 6800;
+/// A feed window side holds 800 rows; the emoji picker draws its whole custom list as one grid.
+pub(super) fn side(source: &str) -> usize {
+    if source == "emoji" {
+        super::emoji::MAX_ROWS
+    } else {
+        800
+    }
+}
 
 pub(super) struct Selection {
     pub raw: std::ops::Range<usize>,

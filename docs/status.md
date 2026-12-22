@@ -4,7 +4,8 @@ Protocol 38 adds the Follow packs tab ([engine contract](engine-proposals/2026-1
 Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) reads for its tab ([design](design.md#follow-care)); no dormancy or history.
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
 Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
-Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) support shared shortcodes.
+Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) share shortcodes.
+The picker holds 4096 custom emoji and says when cut; zap lists page older ([limits](engine-proposals/2026-12-22-picker-rows.md)).
 [Q1](engine-q1-progress.md) passed public scoring. [Stage 1 orchestration](orchestration-optimizer.md) adds weighted retention.
 [Public Following shards](following-shards.md) are opt-in. Device-wide Q2 and Q3-Q5 remain. [Check](engine-proposals/2026-12-13-check.md) is Worker-only.
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
@@ -39,8 +40,7 @@ Account switches preserve the signer. Snapshots pause during projection. Retry u
 Protocol 18 adds [public pins](pinned-notes.md), live profile/account list reads, missing-note hydration and
 serialized one-member edits preserving unknown tags and opaque content. Pin offers inverse Undo and Unpin uses
 the cancel window. A stale signing base is rejected. Profile keeps a separate finite section and preserves its chronological anchors/rail.
-The restrained [P3 surface](interface-profile.md#p3-pinned-notes) has paired English/Japanese strings and explicit
-pending/unavailable states. Opus approved the paired copy and Profile spacing.
+The restrained [P3 surface](interface-profile.md#p3-pinned-notes) has paired strings and pending/unavailable states; Opus approved copy and spacing.
 ## Cache reload and Home parity (2026-11-26)
 Home and Their Home both include the feed owner's posts. Visible Their Home follows and author metadata use the same GDSF reuse weights;
 its public follow and mute lists are read dependencies, without granting account authority. Their Home applies public p/e/t/word mutes;

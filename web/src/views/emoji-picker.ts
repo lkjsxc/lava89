@@ -3,7 +3,7 @@
 // the grid (frequently used first, then the reader's custom emoji by list and set (NIP-30 and NIP-51, from the
 // engine), then the Unicode categories); and a strip at the foot that says what is under the pointer, the keyboard or
 // a resting finger. Every part has a fixed size, so nothing moves.
-import type { EmojiRow, Row } from '../engine/protocol.ts';
+import { EMOJI_ROWS, type EmojiRow, type Row } from '../engine/protocol.ts';
 import { toned } from '../shared/emoji-find.ts';
 import { COMMON, emojiTable, emojiTableNow } from '../shared/emoji-table.ts';
 import {
@@ -219,7 +219,7 @@ export function openEmojiPicker(
       patch: (ops) => remember(patched(custom, ops)),
     },
   );
-  sub.window('top', 0, 400);
+  sub.window('top', 0, EMOJI_ROWS);
   // In view while open: the engine keeps asking for the reader's lists and the sets they name (close drops it).
   sub.visible(true);
   draw();

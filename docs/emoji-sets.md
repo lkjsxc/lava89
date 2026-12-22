@@ -39,7 +39,7 @@ Optional `address` is separate provenance: a direct entry can carry it in its ow
 | Resource | Bound |
 | --- | --- |
 | Referenced coordinates | First 32 distinct valid coordinates per owner list |
-| Picker rows | First 400 distinct source/code/URL triples, direct entries first |
+| Picker rows | First 4,096 distinct source/code/URL triples, direct entries first; one full set fits |
 | Parsed emoji/reference tags | First 4,096 per list or set |
 | Coordinate identifier | Nonempty, at most 256 UTF-8 bytes; rejected rather than cut |
 | Shortcode / image URL | At most 64 / 2,048 bytes before protocol validation |
@@ -91,7 +91,7 @@ Opening refreshes relay history older than ten minutes. A newly signed local
 reaction refreshes the projection on the next request. Last-waiter close releases
 its wants. An ended observation is not proof that every public reaction was available.
 
-The `emoji-list` source projects up to 400 direct entries, then 32 referenced
+The `emoji-list` source projects up to 4,096 direct entries, then 32 referenced
 sets with title, author, observed count and at most eight preview pictures
 (Settings draws six). Missing sets remain visible and removable.
 One-member edits freshly read every selected write relay before signing. After

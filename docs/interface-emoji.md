@@ -118,6 +118,8 @@ The owner asked for it on 2026-11-21 (overnight goal 1, mail 2188); Layout A of 
   identity, so two sets with one title stay two. The keyboard walks them row by row like any section.
 - Nothing yet (no list, or none cached): under the `emoji.custom` heading, one quiet line, `emoji.customHelp`. It is
   help pointing to Settings, Custom emoji; it stays true while a first opening asks for sets, which replace it on arrival.
+- At the engine's 4,096-row bound (Post 346645; one full published set fits), one quiet line follows the last
+  sub-group and the custom matches of a search: `emoji.customBound`, so a cut list is never silent.
 - Search stays global. For a reader with custom emoji the matches come in two headed lists, `emoji.custom` and
   `emoji.standard`; the list holding the best match goes first, so Enter and Down take the same emoji as before. A
   typed `:code` searches by shortcode, colons ignored. A reader with no custom emoji sees one unnamed list.
@@ -167,7 +169,7 @@ leaves the normal picker free to retry when it shows that picture.
   **and that set holds the same picture**, and otherwise says `emoji.from` with the picture's host.
 - Engine ([emoji-sets.md](emoji-sets.md)): one row per source, code and URL, keyed
   `emoji:<source>:<code>:<url hash>`. Direct entries no longer hide set entries, and the first set no longer hides
-  later ones. The 400-row bound counts these rows.
+  later ones. The 4,096-row bound counts these rows; at the bound the custom tab says so.
 
 Scenes: `emoji-collision` (two `:pien:` from two sets, the strip on the second), `emoji-collision-chips`.
 

@@ -62,7 +62,7 @@ pub fn rows(e: &mut Engine, account: Option<&str>) -> Value {
     accept(
         &mut s,
         e,
-        json!({"t":"window","sub":"emoji","anchor":"top","before":0,"after":400}),
+        json!({"t":"window","sub":"emoji","anchor":"top","before":0,"after":4096}),
         100_000,
     );
     output(&mut s, e)
