@@ -34,3 +34,8 @@ or a missing read after restart.
 See [account persistence](account-persistence.md) for transaction and
 revision ownership. Native coverage lives in engine_account_budget_test.rs
 and engine_notification_fairness_test.rs.
+
+The public face and write-route caches follow the admitted account array.
+The engine/cache maintainer should check cold readback beyond account 32,
+including the active face, locked state, read-only exclusions and removal.
+These optional projections use browser storage and never grant authority.
