@@ -8,6 +8,10 @@
 // reaction's chips) and takes nobody's aim.
 // The cursor is followed over the whole page, not only over the list: rows that moved while it was over another tile,
 // a picker or the bar moved under nobody's aim, even when it comes back to the very spot it left.
+// A press can also begin before the rows move and end after: a finger's tap then lands wherever its spot has come to
+// be (Post 234231: a heart pressed as a note came in reacted to the note that slid under the finger). When the control
+// or row the press began on has moved by the time it ends, and the press ends on anything else, it does nothing.
+// Here no move is the reader's own (OWN_MS): what a press opens or grows comes after it ends.
 // What is on screen is noted whenever the list is still, and compared each time a row changes size. The reader's own
 // scrolling is not a move: it is never compared, only noted again once it stops.
 
@@ -32,6 +36,8 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
   let cursor: { x: number; y: number } | undefined; // where a mouse or pen last was on the page
   let cursorAtMove: typeof cursor;
   let swallow = false;
+  /** What the press began on, if in the list, and its top then. */
+  let began: { at: Element; top: number } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   /** The rows on screen (rows are in order, so the first is found by halving), each with its controls. */
@@ -110,10 +116,19 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
       : undefined;
   const hover = (e: PointerEvent): void =>
     void (e.pointerType !== 'touch' && (cursor = { x: e.clientX, y: e.clientY }));
+  /** The control, or else the row, a press is on. */
+  const aimedAt = (at: EventTarget | null): Element | undefined => {
+    const aimed =
+      (at as Element | null)?.closest?.(PRESS) ?? (at as Element | null)?.closest?.('.list > *');
+    return aimed && list.contains(aimed) ? aimed : undefined;
+  };
   const press = (e: PointerEvent): void => {
     swallow = false;
+    began = undefined;
     if (!e.isPrimary) return;
     own();
+    const aimed = aimedAt(e.target);
+    if (aimed) began = { at: aimed, top: aimed.getBoundingClientRect().top };
     const touch = e.pointerType === 'touch';
     if (performance.now() - movedAt > (touch ? TOUCH_SHIFT_MS : POINTER_SHIFT_MS)) return;
     if (
@@ -122,18 +137,25 @@ export function guardTaps(el: HTMLElement, list: HTMLElement): () => void {
         Math.hypot(e.clientX - cursorAtMove.x, e.clientY - cursorAtMove.y) > REST_PX)
     )
       return;
-    const at = e.target as Element;
-    const aimed = at.closest?.(PRESS) ?? at.closest?.('.list > *');
-    const was = aimed && list.contains(aimed) ? moved.get(aimed) : undefined;
+    const was = aimed ? moved.get(aimed) : undefined;
     if (was === undefined) return;
     // A small move can leave the same row or control under the pointer: then it was aimed at it all along.
     const view = el.getBoundingClientRect();
     const y = e.clientY - view.top;
     swallow = !(y >= was && y < was + (aimed as Element).getBoundingClientRect().height);
   };
+  /** The press began on something that has moved since, and ends on something else. */
+  const slid = (e: MouseEvent): boolean =>
+    !!began &&
+    e.detail > 0 &&
+    began.at.isConnected &&
+    Math.abs(began.at.getBoundingClientRect().top - began.top) >= MOVED_PX &&
+    aimedAt(e.target) !== began.at;
   const click = (e: MouseEvent): void => {
-    if (!swallow) return;
+    const drop = swallow || slid(e);
     swallow = false;
+    began = undefined;
+    if (!drop) return;
     e.preventDefault();
     e.stopImmediatePropagation();
   };

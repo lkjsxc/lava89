@@ -1,6 +1,8 @@
 // Post 234032: a press aimed at a note's heart lands just after a live note came in at the head and pushed the rows
 // down under a resting cursor or finger. Within the guard (250ms for a mouse, 400ms for a finger) it does nothing: no reaction on the note that took the
 // place, no thread opened. A press made before the arrival reaches the note it was aimed at.
+// Post 234231: a press that begins before the arrival and ends after it does nothing either; a finger's tap used to
+// land on the note that slid under it.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -9,13 +11,13 @@ import { chromium } from 'playwright-core';
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const feed = '.view[data-kind="home"]';
-const ARRIVAL_MS = 2600; // the mock's live interval
+const ARRIVAL_MS = 2600; // the mock's live interval; Home gets every third, about 7.8s apart
 const cases = [
-  { kind: 'mouse', width: 1440, deltas: [-40, 60, 180] },
-  { kind: 'touch', width: 390, deltas: [-40, 60, 300] },
+  { kind: 'mouse', width: 1440, deltas: [-40, 60, 180], during: [10, 120] },
+  { kind: 'touch', width: 390, deltas: [-40, 60, 300], during: [10, 120] },
 ];
 
-async function run(browser, base, { kind, width, deltas }) {
+async function run(browser, base, { kind, width, deltas, during }) {
   const context = await browser.newContext({
     viewport: { width, height: 1500 },
     locale: 'en-US',
@@ -36,7 +38,8 @@ async function run(browser, base, { kind, width, deltas }) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const cdp = await context.newCDPSession(page);
-    const press = async ({ x, y }) => {
+    /** Down on the point, then up after `held` resolves (40ms by default). */
+    const press = async ({ x, y }, held = () => pause(40)) => {
       if (kind === 'touch') {
         const t = (type, p) =>
           cdp.send('Input.dispatchTouchEvent', {
@@ -44,7 +47,7 @@ async function run(browser, base, { kind, width, deltas }) {
             touchPoints: p ? [{ x: p.x, y: p.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] : [],
           });
         await t('touchStart', { x, y });
-        await pause(40);
+        await held();
         return t('touchEnd');
       }
       const m = (type) =>
@@ -58,7 +61,7 @@ async function run(browser, base, { kind, width, deltas }) {
         });
       await m('mouseMoved');
       await m('mousePressed');
-      await pause(40);
+      await held();
       await m('mouseReleased');
     };
     // A fresh page per press: a press in the list holds later arrivals back from the head.
@@ -70,17 +73,21 @@ async function run(browser, base, { kind, width, deltas }) {
         const list = document.querySelector(`${feed} .list`);
         let first = list.querySelector(':scope > .note')?.dataset.key;
         window.__arrivals = 0;
+        window.__times = [];
         new ResizeObserver(() => {
           const now = list.querySelector(':scope > .note')?.dataset.key;
-          if (now !== first)
-            (first = now), (window.__arrivedAt = performance.now()), window.__arrivals++;
+          if (now === first) return;
+          first = now;
+          window.__arrivedAt = performance.now();
+          window.__times.push(window.__arrivedAt);
+          window.__arrivals++;
         }).observe(list);
       }, feed);
     };
     const arrival = async () => {
       const count = await page.evaluate(() => window.__arrivals);
       await page.waitForFunction((c) => window.__arrivals > c, count, {
-        timeout: 3 * ARRIVAL_MS,
+        timeout: 4 * ARRIVAL_MS,
         polling: 'raf',
       });
     };
@@ -145,6 +152,42 @@ async function run(browser, base, { kind, width, deltas }) {
           `${kind} press ${delta}ms after an arrival opened a thread`,
         );
       }
+    }
+    // Down on a heart 100ms before an arrival (expected one gap after the last), up `after` ms after it.
+    for (const after of during) {
+      await open();
+      await arrival();
+      await arrival();
+      const wait = await page.evaluate(() => {
+        const [a, b] = window.__times.slice(-2);
+        return 2 * b - a - performance.now();
+      });
+      await pause(wait - 100);
+      const target = await aim();
+      assert.ok(target, 'no heart on screen to aim at');
+      const before = await pressed();
+      const count = await page.evaluate(() => window.__arrivals);
+      let moved = false;
+      await press(target, async () => {
+        // Past 400ms a tap is a hold: an arrival that late is not this case.
+        moved = await page
+          .waitForFunction((c) => window.__arrivals > c, count, { timeout: 400, polling: 'raf' })
+          .then(
+            () => true,
+            () => false,
+          );
+        if (moved) await pause(after);
+      });
+      await pause(600);
+      const added = (await pressed()).filter((key) => !before.includes(key));
+      const tabs = await page.evaluate(() =>
+        [...document.querySelectorAll('.wm .tab.active')].map((t) => t.dataset.view.split('~')[0]),
+      );
+      const outcome = added.length ? (added.join() === target.key ? 'aimed' : 'other') : 'none';
+      console.log(kind, `press held across an arrival, up ${after}ms after:`, outcome);
+      assert.ok(moved, `${kind}: no arrival came during the press`);
+      assert.equal(outcome, 'none', `${kind} press held across an arrival`);
+      assert.ok(!tabs.includes('thread'), `${kind} press held across an arrival opened a thread`);
     }
     assert.deepEqual(errors, []);
   } finally {
