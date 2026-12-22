@@ -94,13 +94,19 @@ impl Engine {
             if elapsed < BACKGROUND_REPLAN_MS {
                 return;
             }
-            // A two-second plan tends to coincide with every other one-second
-            // redraw. Leave the plan due for a later turn, even if verification
-            // wakes us again immediately after the draw.
-            if elapsed < BACKGROUND_REPLAN_MS + BACKGROUND_TURN_MS
-                && (self.flush_due(now) || now.saturating_sub(self.last_flush) < BACKGROUND_TURN_MS)
-                && self.views.values().any(|v| v.visible)
+            // Yield one turn to a redraw, or two when the next one is
+            // reserved for Global. Elapsed time bounds both waits even
+            // if verification wakes us again or the host skips a turn.
+            let yield_ms = if self.pace.global_pending {
+                2 * BACKGROUND_TURN_MS
+            } else if self.flush_due(now)
+                || now.saturating_sub(self.last_flush) < BACKGROUND_TURN_MS
             {
+                BACKGROUND_TURN_MS
+            } else {
+                0
+            };
+            if elapsed < BACKGROUND_REPLAN_MS + yield_ms && self.views.values().any(|v| v.visible) {
                 return;
             }
         }
@@ -153,6 +159,18 @@ mod tests {
         engine.tick(due + 4);
         assert_eq!(engine.pace.last, now);
         let resumed = due + BACKGROUND_TURN_MS;
+        engine.tick(resumed);
+        assert_eq!(engine.pace.last, resumed);
+
+        // The second turn belongs to Global when both feeds were dirty.
+        let next = resumed + BACKGROUND_REPLAN_MS;
+        engine.network.profiles_changed = true;
+        engine.tick(next);
+        engine.pace.global_pending = true;
+        engine.tick(next + BACKGROUND_TURN_MS);
+        assert_eq!(engine.pace.last, resumed);
+        assert!(!engine.pace.global_pending);
+        let resumed = next + 2 * BACKGROUND_TURN_MS;
         engine.tick(resumed);
         assert_eq!(engine.pace.last, resumed);
 

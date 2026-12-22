@@ -142,8 +142,9 @@ ranking when no read can send.
 
 Plans select current windows. Draw once after updating history bounds.
 An automatic plan near a background redraw with visible views can yield
-until 250 ms past its two-second interval. Commands and delivery changes
-bypass the delay. When Home and Global both need a background redraw,
+until 250 ms past its two-second interval, or 500 ms when Global has
+the next turn. Commands and delivery changes bypass the delay.
+When Home and Global both need a background redraw,
 Home draws first. Global stays dirty for a turn at least 250 ms later.
 A returning reader or the next full redraw can resume it immediately.
 Recheck visibility on that turn. No extra timer or list of views is kept.
