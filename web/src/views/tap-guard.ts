@@ -15,10 +15,10 @@
 // What is on screen is noted whenever the list is still, and compared each time a row changes size. The reader's own
 // scrolling is not a move: it is never compared, only noted again once it stops.
 
-const TOUCH_SHIFT_MS = 400;
-const POINTER_SHIFT_MS = 250;
+export const TOUCH_SHIFT_MS = 400;
+export const POINTER_SHIFT_MS = 250;
 const OWN_MS = 500;
-const REST_PX = 6; // a cursor this close to where it was when the rows moved has not been aimed again
+export const REST_PX = 6; // a cursor this close to where it was when the rows moved has not been aimed again
 const MOVED_PX = 3; // less than this is a rounding, not a move
 const STILL_MS = 120; // no scroll for this long: the list is still
 const PRESS = 'a, button, [role="button"], .mbox';

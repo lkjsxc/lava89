@@ -39,6 +39,8 @@ at most 16 are shown. Device choices remain for composer-only use and signed-out
 The engine supplies up to 48 account choices from 500 reactions and refreshes on opening after ten minutes.
 Opening never waits; closing or changing accounts releases the lookup. A custom identity is source, code and
 picture URL; an older source's count keeps its age when merged with a recent pick. History is never saved in UI storage.
+While the picker is open the row keeps its order: what it shows stays in place and a refresh only fills free places
+after it, so reactions from another client never move a pick under the finger; the new order shows at the next opening.
 
 Search: names, shortcodes and other words, in English and Japanese whatever the interface language; katakana and
 hiragana, full and half width are the same. A whole word beats the start of one; a word found inside another counts

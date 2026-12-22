@@ -11,6 +11,7 @@ import {
   recordPick,
   setSkinTone,
   skinTone,
+  steady,
   type Used,
   usedEmoji,
 } from '../shared/emoji-used.ts';
@@ -18,6 +19,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { openPopover } from '../wm/menus.ts';
+import { guardPickerAim } from './emoji-aim.ts';
 import { catOf, createGrid, type Section } from './emoji-grid.ts';
 import { emojiWarmData } from './emoji-preload.ts';
 import { holdPickerRefresh } from './emoji-press.ts';
@@ -43,6 +45,10 @@ export function openEmojiPicker(
   /** The engine reads only the first sets of the reader's list (SubState.limited); the custom tab then says so. */
   let limited = false;
   let history: readonly Used[] = warm?.history ?? [];
+  /** Frequently used as drawn: steady while open (see `steady`). */
+  let frequent: readonly Picked[] = [];
+  const used = (): readonly Picked[] =>
+    (frequent = steady(frequent, usedEmoji(Date.now(), history)));
   let closed = false;
   let stopHistory = (): void => {};
   let stopAccount = (): void => {};
@@ -162,8 +168,7 @@ export function openEmojiPicker(
   }
   function draw(keep = false): void {
     drawnFor = input.value.trim();
-    const used = usedEmoji(Date.now(), history);
-    const list = emojiSections(custom, table, used, drawnFor, scoped, limited);
+    const list = emojiSections(custom, table, used(), drawnFor, scoped, limited);
     if (!input.value.trim()) drawCats(list);
     grid.draw(list, keep);
     preview.show(input.value.trim() ? grid.first() : undefined, tone);
@@ -201,12 +206,14 @@ export function openEmojiPicker(
     all[(at + (e.key === 'ArrowLeft' ? all.length - 1 : 1)) % all.length]?.focus();
   });
 
-  const refresh = holdPickerRefresh(panel, () => {
-    // Search results omit the category sections; keep the toolbar current too.
-    if (drawnFor)
-      drawCats(emojiSections(custom, table, usedEmoji(Date.now(), history), '', false, limited));
-    draw(true);
-  });
+  const aim = guardPickerAim(grid.el);
+  const refresh = holdPickerRefresh(panel, () =>
+    aim.redraw(() => {
+      // Search results omit the category sections; keep the toolbar current too.
+      if (drawnFor) drawCats(emojiSections(custom, table, used(), '', false, limited));
+      draw(true);
+    }),
+  );
   const remember = (next: readonly EmojiRow[]): void => {
     if (closed || env.engine.me() !== account) return;
     // The engine can repeat a snapshot while unrelated notes arrive.
@@ -243,6 +250,7 @@ export function openEmojiPicker(
     closed: () => {
       closed = true;
       refresh.stop();
+      aim.stop();
       stopHistory();
       stopAccount();
       sub.close();
@@ -257,10 +265,8 @@ export function openEmojiPicker(
     stopHistory =
       env.engine.emojiHistory?.watch(account, (message) => {
         if (closed || message.account !== account || env.engine.me() !== account) return;
-        const now = Date.now();
-        const before = usedEmoji(now, history);
         history = message.picks;
-        if (JSON.stringify(usedEmoji(now, history)) !== JSON.stringify(before)) refresh.refresh();
+        if (steady(frequent, usedEmoji(Date.now(), history)) !== frequent) refresh.refresh();
       }) ?? (() => {});
   // A finger wants the grid, not an on-screen keyboard over it.
   if (!coarse()) input.focus({ preventScroll: true });
