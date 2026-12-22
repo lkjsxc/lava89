@@ -137,7 +137,7 @@ export function createCore(post: (msg: FromEngine) => void, now: () => number) {
             relaysAsked: 6,
             relaysAnswered: 5,
             lastArrival: n.at,
-            ...evidenceOf(s.query),
+            ...evidenceOf(s.query, world),
           },
         });
       }

@@ -1,11 +1,16 @@
 // Post 346645 scenes: a bound the reader can reach is never a silent wall. The picker's custom tab ends a list cut at
-// the engine's row bound with one quiet line; a note's zap list pages older receipts with Show older zaps.
+// the engine's row bound with one quiet line, and says so when the list names more sets than are read (at any row
+// count); a note's zap list pages older receipts with Show older zaps; a custom feed past the shared relay budget
+// says why it shows nothing. A stream with more participants than faces is the `stream` scene (shots-live.ts).
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright-core';
 import { type Scene, seed } from './shots-emoji.ts';
 
 const VOLUME = '{"live":false,"volume":true}';
-export const LIMIT_SCENES = ['emoji-bound', 'zap-older'] as const;
+const MANY_SETS = '{"live":false,"emoji":"many-sets"}';
+/** The mock's fixture feed past the relay budget (MANY_RELAYS_FEED in src/engine/mock/custom-feeds.ts). */
+const MANY_RELAYS_FEED = `naddr1${'q'.repeat(60)}manyrelays`;
+export const LIMIT_SCENES = ['emoji-bound', 'emoji-sets', 'zap-older', 'custom-relays'] as const;
 
 async function picker(page: Page): Promise<void> {
   await seed(page);
@@ -32,6 +37,27 @@ export async function limitShots(scene: Scene): Promise<void> {
     },
     VOLUME,
   );
+  await scene(
+    'emoji-sets',
+    '/',
+    async (page) => {
+      await picker(page);
+      const line = page.locator('.epick .egroup[data-section="custom:sets"] .enote');
+      await line.waitFor();
+      assert.match((await line.textContent()) ?? '', /32/);
+      assert.equal(await page.locator('.epick .egroup[data-section="custom:bound"]').count(), 0);
+      await page.locator('.epick .egrid').evaluate((g) => {
+        const note = g.querySelector<HTMLElement>('[data-section="custom:sets"]');
+        if (note) g.scrollTop = note.offsetTop - g.clientHeight / 2;
+      });
+    },
+    MANY_SETS,
+  );
+  // The mock's fixture feed, opened by its address as a shared link would open it.
+  await scene('custom-relays', `/open/${MANY_RELAYS_FEED}`, async (page) => {
+    const notice = page.locator('.view[data-kind="custom"]:visible .custom-notices');
+    await notice.filter({ hasText: /20/ }).waitFor();
+  });
   await scene(
     'zap-older',
     '/',
