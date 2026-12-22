@@ -1,5 +1,6 @@
 # Status
 ## Purpose
+[Emoji set coverage](engine-proposals/2026-12-22-emoji-limits.md) and [live participant counts](engine-proposals/2026-12-22-live-participants.md) are available.
 Protocol 38 adds the Follow packs tab ([engine contract](engine-proposals/2026-12-15-follow-packs.md), [design](design.md#follow-packs)).
 Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) reads for its tab ([design](design.md#follow-care)); no dormancy or history.
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
@@ -95,7 +96,6 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   and Web Locks. Only a newer release triggers automatic reload when visible and idle. Drafts defer it. About reports include reload requests.
   Previous hashed assets remain during handoff, and interrupted cleanup recovers on fetch. Events, keys and media are excluded.
   Loopback cases cover corruption, rollback, offline links and two-tab races ([offline-shell.md](offline-shell.md)).
-
 `pnpm real:hour` uses fresh read-only public-account data and fail-closed guards ([engine-performance-evidence.md](engine-performance-evidence.md)).
 Signed-out notifications retain core done state; zap evidence preserves relay phase/counters; initial rows no longer synthesize a cache phase.
 Repeated Open starts fresh status observation while retaining shared requests/cursors ([engine-private-verification.md](engine-private-verification.md)).

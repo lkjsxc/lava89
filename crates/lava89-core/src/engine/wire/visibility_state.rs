@@ -39,6 +39,42 @@ impl Cached {
 }
 
 impl Session {
+    /// Set membership may change while the relay phase and projected rows stay the same.
+    pub(super) fn emoji_state(&self, sub: Option<&str>, output: &mut Vec<Output>, engine: &Engine) {
+        let Some(sub) = sub else { return };
+        let Some(q) = self.queries.get(sub).filter(|q| q.source == "emoji") else {
+            return;
+        };
+        let limited = crate::engine::emoji::sets_limited(&engine.store, q.account.as_deref());
+        for message in output.iter_mut() {
+            if let Output::State { sub: owner, state } = message
+                && owner == sub
+            {
+                state["limited"] = json!(limited);
+                return;
+            }
+        }
+        let previous = self
+            .visibility_states
+            .get(sub)
+            .and_then(|c| c.state.as_ref());
+        if previous.and_then(|s| s["limited"].as_bool()) == Some(limited) {
+            return;
+        }
+        let mut state = previous.cloned().unwrap_or_else(|| {
+            let owner = self.client_scope.map(|client| format!("{client}:{sub}"));
+            let (asked, answered) = engine
+                .network
+                .request_progress(owner.as_deref().unwrap_or(sub));
+            json!({"phase":"cache","relaysAsked":asked,"relaysAnswered":answered})
+        });
+        state["limited"] = json!(limited);
+        output.push(Output::State {
+            sub: sub.into(),
+            state,
+        });
+    }
+
     pub(super) fn visibility_state(&mut self, output: &mut [Output]) {
         for message in output {
             if let Output::State { sub, state } = message

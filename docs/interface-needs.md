@@ -184,3 +184,4 @@ Native wallet funding/send data: see [wallet send](wallet-send.md) for quote, ex
 
 - [Live participant count](engine-proposals/2026-12-22-live-participants.md) supplies the remainder beyond the displayed people.
 - Custom feed relay errors should describe the shared planner budget across the feed (currently 20 distinct explicit routes). The old eight-per-rule copy is stale.
+- [Emoji set coverage](engine-proposals/2026-12-22-emoji-limits.md) signals extra sets even below the picker row budget.

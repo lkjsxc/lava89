@@ -2,6 +2,13 @@
 use super::{MAX_CODE, MAX_IDENTIFIER, MAX_TAGS, MAX_URL};
 use lava89_protocol::NostrEvent;
 
+/// Use the same deduplicated look-ahead as the read planner, even when no set has arrived.
+pub(in crate::engine) fn sets_limited(store: &crate::store::Store, account: Option<&str>) -> bool {
+    account
+        .and_then(|key| store.replaceable(key, 10030))
+        .is_some_and(|list| super::references(&list).len() > super::MAX_SETS)
+}
+
 pub(super) fn limited(event: &NostrEvent) -> bool {
     event.tags.len() > MAX_TAGS
         || event
