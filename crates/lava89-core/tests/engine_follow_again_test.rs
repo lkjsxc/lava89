@@ -109,5 +109,5 @@ fn an_applet_cannot_publish_a_list_that_leaves_out_people_followed_now() {
     let out = act(&mut e, &pk(1), applet(&[2]));
     assert!(signed(&out).is_none());
     e.tick(NOW + 20_050);
-    assert_eq!(refused(&e.drain()), Some("list-not-fresh"));
+    assert_eq!(refused(&e.drain()), Some("list-not-loaded"));
 }

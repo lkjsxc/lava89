@@ -176,5 +176,5 @@ fn retained_follows_beyond_the_relay_filter_survive_two_hundred_newer_empty_pack
     assert!(!authors.contains(&pk(3)));
     let local = query::events(&e.store, &q);
     assert_eq!(local.len(), 1);
-    assert_eq!(local[0].id, s.revision);
+    assert_eq!(Some(&local[0].id), s.revision.as_ref());
 }

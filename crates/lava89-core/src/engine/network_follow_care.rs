@@ -1,4 +1,4 @@
-//! Non-shareable, finite probes borrow only spare physical subscriptions.
+//! Non-shareable, finite probes: one spare subscription per relay.
 use super::super::wire::follow_care::{Reason, Skipped};
 use super::*;
 use lava89_protocol::RelayMessage as Message;
@@ -60,15 +60,30 @@ impl Network {
         (routes.into_iter().map(|(_, _, url)| url).collect(), skipped)
     }
 
+    /// The reader's own relay usually fills every slot with live reads that never
+    /// finish, so a press gets one slot of its own beyond them. A relay that
+    /// states a tighter limit, or has refused one, keeps the ordinary cap.
+    fn care_extra(r: &Relay) -> bool {
+        r.capacity.is_none() && r.max_reqs >= 4
+    }
+
     pub(in crate::engine) fn care_spare(&self, relay: &str, now: u64) -> bool {
-        self.care_permitted(relay)
-            && self.relays.get(relay).is_some_and(|r| {
-                r.online
-                    && now >= r.next_req_at
-                    && now >= r.cooldown_until
-                    && r.wake_probe.is_none()
-                    && self.open_wires().get(relay).copied().unwrap_or(0) < r.slot_cap(now)
-            })
+        let Some(r) = self.relays.get(relay) else {
+            return false;
+        };
+        if !self.care_permitted(relay)
+            || !r.online
+            || now < r.next_req_at
+            || now < r.cooldown_until
+            || r.wake_probe.is_some()
+        {
+            return false;
+        }
+        let used = self.open_wires().get(relay).copied().unwrap_or(0);
+        if Self::care_extra(r) {
+            return used <= r.slot_cap(now);
+        }
+        used < r.slot_cap(now)
             && !self
                 .requests
                 .values()
@@ -99,7 +114,8 @@ impl Network {
             .is_some_and(|p| p.wires().any(|url| url == relay))
             && self.relays.get(relay).is_some_and(|r| {
                 let used = self.open_wires().get(relay).copied().unwrap_or_default();
-                used + usize::from(r.wake_probe.is_some()) > r.slot_cap(self.now)
+                used + usize::from(r.wake_probe.is_some())
+                    > r.slot_cap(self.now) + usize::from(Self::care_extra(r))
             })
         {
             self.interrupt_care(relay, Reason::Capacity);
