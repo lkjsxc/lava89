@@ -87,7 +87,7 @@ function row(w: World, s: Spec, i: number, me: string): FollowPackRow {
   };
 }
 
-const mutedPerson = (w: World, pubkey: string): boolean =>
+export const mutedPerson = (w: World, pubkey: string): boolean =>
   w.state.mutes.some((m) => m.k === 'person' && m.pubkey === pubkey);
 
 /** Members in the pack's order; a muted member has `author.muted`, as on both engine read paths. */

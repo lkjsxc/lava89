@@ -39,14 +39,15 @@ zero per request. The Worker fixes `asOfMs` on admission. All tagged objects use
 - `revoked` is a control-only update. It can interrupt work or follow a completed read. It carries no evidence.
 - `outcome` is `completeBounded`, `partial`, `cancelled` or `failed` with `error`.
 - `error` is `invalid`, `busy`, `accountUnavailable`, `restricted`, `unsupported` or `tooLarge`.
-- Progress counts `eligibleRelays`, `selectedRelays`, `scheduledFilters`, `sentFilters`, `terminalFilters`, `verifiedFilters` and `omitted` eligible relays.
+- Progress counts `eligibleRelays`, `selectedRelays`, `outsideRelays`,
+  `scheduledFilters`, `sentFilters`, `terminalFilters`, `verifiedFilters` and `omitted` eligible relays.
 
 Apply deltas in sequence. Assemble each (relay, snapshot ID) by offset through `last`. A signed empty
 list has one empty chunk, zero distinct members and no redaction. A missing cache entry or an EOSE
 with no matching row gives no membership evidence. A redacted snapshot omits person-muted keys.
 Only projected keys leave the Worker. Relay snapshots arrive once, after all attempts settle and the
 Worker rechecks expiry and deletion. Partial coverage can include positive signed evidence.
-`completeBounded` covers only the planned scope. No connected eligible reader, omitted relays,
+`completeBounded` covers only the planned scope. No connected eligible relay, omitted relays,
 an invalid base, or incomplete attempts make a probe partial.
 
 ## Limits and ownership
@@ -69,9 +70,10 @@ Detach and stop release silently. Explicit close after completion releases the s
 A failed or cancelled request retains no evidence rights.
 
 The scope also keeps the compared base's ID, timestamp and expiration, and the stamps of every distinct
-verified relay copy (at most two per relay, twelve per probe), not only each relay's displayed winner. Each
+verified relay copy (at most two per relay, forty per probe), not only each relay's displayed winner. Each
 stamp is rechecked on its own, so a deleted or expired winner cannot hide a copy beside it.
-Deletion or expiry of that base revokes the scope, during the probe or after it.
+Deletion or expiry of that base revokes the scope, during the probe or after it. So does learning that an asked relay
+outside the settings is private, or the reader switching it off.
 A newer canonical list does not, because edits build on it. While a probe or scope holds a stamp that is
 newer than the account's Store list, ties it with another ID, or the Store holds none, a kind-3 edit of that
 account is refused when built and when its signature returns (`follow-list-newer`). The copy is never
@@ -90,19 +92,24 @@ At admission, count each URL in the union of configured read settings and reside
 once. The following aggregate fields appear in both `planned` and `progress`. Cache reads skip the
 census and report zeros. Skipped routes expose no names.
 
-- `skipped.unconfigured` counts resident transports outside the configured set.
+- `skipped.unconfigured` counts resident transports outside the configured set that cannot be asked.
 - `skipped.disabled` counts configured routes with reading switched off.
 - `skipped.blocked` counts remaining routes without public read permission, including private and authentication gates.
 - `skipped.offline` counts remaining routes without an online reader, including deferred routes.
-- `eligibleRelays` counts only the remaining connected, public, configured readers.
-- `selectedRelays` counts the first six at most, ordered by quality then URL. `omitted` counts other eligible routes.
+- `eligibleRelays` counts the remaining connected, public, configured readers and the open public relays outside the settings.
+- `outsideRelays` counts those outside the settings among the eligible. `observation.outside` marks one in its answer.
+- `selectedRelays` counts the first twenty at most: configured readers first, then the others, each by quality then URL.
+  `omitted` counts other eligible routes. A relay the reader switched off is never asked.
 - `scheduledFilters` counts planned attempts. A reserved slot remains `queued` until the socket accepts the send.
 - `sentFilters` counts an exact REQ once when the open WebSocket's send succeeds. It implies no relay receipt.
 - `terminalFilters` counts settled attempts at final reporting, including failed sends and unsent capacity losses.
 - `verifiedFilters` counts attempts with a verified snapshot retained for output.
 
-Each selected reader gets one fresh finite filter with the active author,
-kind 3 and limit 1. At most two diagnostic wires borrow spare slots. Ordinary requests take priority.
+A lost list often survives only on a relay the reader does not use, so relays already open for other people's notes are
+asked too. The probe opens no connection of its own.
+
+Each selected relay gets one fresh finite filter with the active author,
+kind 3 and limit 1. At most six diagnostic wires borrow spare slots. Ordinary requests take priority.
 There is no dial, auth job, retry or background refresh. The 15 second deadline includes verification.
 EOSE closes the wire but retains the exact attempt until its admitted rows settle.
 
@@ -114,5 +121,5 @@ relay observation. Independent ordinary deliveries retain their normal Store and
 
 Diagnostic queue entries share the global verification budget and use at most 1 MiB of charged scratch.
 After verification retain only packed keys and metadata, sharing matching payloads by ID. Emit at most
-128 keys per chunk and 2 MiB of serialized messages per job. Omit a whole snapshot on overflow.
+128 keys per chunk and 6 MiB of serialized messages per job. Omit a whole snapshot on overflow.
 There are no durable diagnostic records, automatic cache repairs or checkpoint writes.

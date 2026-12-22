@@ -15,6 +15,7 @@ import {
   setup,
   started,
 } from './follow-care-fixture.ts';
+import { PUBKEY } from './vault-ui-fixture.ts';
 
 type X = ReturnType<typeof setup>;
 const probe = (x: X, ...updates: FollowCareUpdate[]): void => {
@@ -55,6 +56,13 @@ it('follows everyone again in one edit, saying what the list becomes, then reads
   await vi.advanceTimersByTimeAsync(1100);
   expect(x.text('.fc-device .fc-act .fc-note')).toBe('2 people are on your list again.');
   expect(x.queries.at(-1)).toEqual({ kind: 'recovery', mode: 'cacheOnly' });
+});
+
+it('never offers the reader, whom many old lists also name', () => {
+  const x = setup(39);
+  probe(x, chunk('wss://old.example', OLD, 900 * DAY, [PUBKEY, ...OLD_KEYS]), done());
+  expect(x.text('[data-f="fc-all"]')).toBe('Follow all 2 again');
+  expect(x.text('.fc-relays')).toContain('2 not in yours');
 });
 
 it('keeps the people and the button after a refusal', async () => {

@@ -1,8 +1,10 @@
 // Follow care in the mock (docs/engine-proposals/2026-12-14-follow-care.md): this device's list is the reader's
 // follows; a probe hears four of the reader's relays settle differently: one has the same list, one an older copy
 // with people since dropped, one none, one never answers. Timings leave the asking state on screen for shots.
+
 import type { FollowCareProgress, FollowCareUpdate, FromEngine, ToEngine } from '../protocol.ts';
 import type { Core } from './engine.ts';
+import { mutedPerson } from './follow-packs.ts';
 import { byHandle } from './people.ts';
 
 const DAY_S = 86_400;
@@ -76,7 +78,7 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
       ...(core.followCare === 'many'
         ? Array.from({ length: 60 }, (_, i) => `a${i.toString(16)}`.padStart(64, 'e'))
         : []),
-    ];
+    ].filter((k) => !mutedPerson(core.world, k)); // the Worker leaves muted people out
     // Another client's newer list, which this device never received.
     const newer = core.followCare === 'newer';
     const NEWER = 'd1'.repeat(32);

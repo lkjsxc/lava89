@@ -96,7 +96,11 @@ export function drawDevice(el: HTMLElement, env: ViewEnv, s: DeviceState): void 
   el.replaceChildren(...parts);
 }
 
-function relayWords(relay: CareRelay, device: CareList | undefined): [string, string] {
+function relayWords(
+  relay: CareRelay,
+  device: CareList | undefined,
+  account: string | undefined,
+): [string, string] {
   const list = relay.list;
   const status = relay.status;
   const reason = status.kind === 'partial' ? t(`fc.reason.${status.reason}`) : '';
@@ -106,7 +110,7 @@ function relayWords(relay: CareRelay, device: CareList | undefined): [string, st
   const what = kind ? t(`fc.${kind}`) : listText(list, false);
   const detail: string[] = [];
   if (kind && kind !== 'same') detail.push(listText(list, false));
-  const missing = device && kind !== 'same' ? notIn(list, device) : 0;
+  const missing = device && kind !== 'same' ? notIn(list, device, account) : 0;
   if (missing) detail.push(t('fc.notIn', { count: missing.toLocaleString() }));
   if (reason) detail.push(reason);
   if (relay.outside && kind !== 'same') detail.push(t('fc.outside'));
@@ -120,7 +124,7 @@ export function drawRelays(el: HTMLElement, read: CareRead | undefined): void {
   if (!read?.probe || !read.progress) return void el.replaceChildren();
   const device = deviceList(read);
   const row = (relay: CareRelay): HTMLElement => {
-    const [what, detail] = relayWords(relay, device);
+    const [what, detail] = relayWords(relay, device, read.account);
     return h(
       'li',
       { class: 'fc-relay' },

@@ -182,7 +182,7 @@ try {
         try {
           const { search, row, box } = await setting(page);
           assert.equal(await box.isChecked(), false, 'default off');
-          assert.match(await row.innerText(), /Keyboard:\s*jj leaves a text field/);
+          assert.match(await row.innerText(), /jj leaves a text field/);
           if (shots && name === 'chromium')
             await page.screenshot({ path: join(shots, `${width}-${theme}-off.png`) });
           await search.fill('');

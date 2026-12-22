@@ -20,6 +20,8 @@ export type CareRelay = {
 };
 export type CareRead = {
   readonly probe: boolean;
+  /** Whose lists these are. Many clients list the owner too; nobody follows themselves again here. */
+  account?: string;
   base?: FollowCareBase;
   /** This device's canonical list (the chunk with no relay). */
   device?: CareList;
@@ -43,6 +45,7 @@ export function applyCare(read: CareRead, state: FollowCareState): void {
   const u = state.update;
   read.asOfMs ??= state.asOfMs;
   if (u.kind === 'started') {
+    read.account = u.account;
     read.base = u.cohortBase;
     read.progress = u.planned;
   } else if (u.kind === 'relayProgress') {
@@ -93,9 +96,9 @@ export function newerCopy(read: CareRead): CareList | undefined {
   return undefined;
 }
 
-/** How many of `list`'s people are not in `device`. */
-export function notIn(list: CareList, device: CareList): number {
-  const have = new Set(device.members);
+/** How many of `list`'s people are not in `device`, the owner aside. */
+export function notIn(list: CareList, device: CareList, account?: string): number {
+  const have = new Set([...device.members, account]);
   let n = 0;
   for (const key of list.members) if (!have.has(key)) n++;
   return n;
@@ -115,7 +118,7 @@ export type Candidate = {
 export function candidates(read: CareRead): Candidate[] {
   const device = deviceList(read);
   if (!device) return [];
-  const have = new Set(device.members);
+  const have = new Set([...device.members, read.account]);
   const seen = new Map<string, { copies: number; newestS: number }>();
   for (const relay of read.relays.values()) {
     const list = relay.list;

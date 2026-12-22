@@ -15,8 +15,8 @@ for the engine to accept an npub there; the tab sends no `expectedPubkey` yet.
 
 ## Follow care recovery
 Built as the Follow care tab ([design.md](design.md#follow-care)) over [protocol 33](engine-proposals/2026-12-14-follow-care.md)
-recovery reads. Waiting for the engine: dormancy and history (both `unsupported`), and one signed edit that adds
-several people, so a large loss can be followed again in one press instead of one Follow per person.
+recovery reads and [protocol 39](engine-proposals/2026-12-23-follow-again.md) for following everyone again in one press.
+Waiting for the engine: dormancy and history (both `unsupported`).
 
 ## Activity data
 The interface can use `engine.activity?.watch` for reactor and following lists and `NotificationRow.source` /
