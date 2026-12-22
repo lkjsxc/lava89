@@ -179,3 +179,8 @@ Set up buttons in `views/wallet-parts.ts` (`offActions`); until the reviewed UI 
 The tab asks `Engine.wallet` only when the account's signer is a local key or a NIP-46 bunker.
 
 Native wallet funding/send data: see [wallet send](wallet-send.md) for quote, expiry, payment, error and retry states; no new view in this slice.
+
+## Resource limits
+
+- [Live participant count](engine-proposals/2026-12-22-live-participants.md) supplies the remainder beyond the displayed people.
+- Custom feed relay errors should describe the shared planner budget across the feed (currently 20 distinct explicit routes). The old eight-per-rule copy is stale.

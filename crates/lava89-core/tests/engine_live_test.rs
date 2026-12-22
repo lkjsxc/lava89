@@ -204,3 +204,30 @@ fn stream_heads_its_chat_newest_first_without_muted_people() {
     let open = json!({"t":"open","sub":"x","query":{"source":"stream","id":address(1, "room").replace("30311", "30023")}});
     assert!(s.input(serde_json::from_value(open).unwrap(), &e).is_err());
 }
+
+#[test]
+fn participant_count_excludes_host_and_duplicates_beyond_the_face_and_role_limits() {
+    let mut e = Engine::new();
+    let host = key(9).public_key();
+    let mut tags = vec![
+        tag(&["d", "crowd"]),
+        tag(&["status", "live"]),
+        tag(&["p", &host, "", "Host"]),
+        tag(&["current_participants", "500"]),
+        tag(&["total_participants", "900"]),
+        tag(&["p", "invalid"]),
+    ];
+    tags.extend((0..70).map(|i| tag(&["p", &format!("{i:064x}")])));
+    tags.push(tag(&["p", &format!("{:064x}", 69)]));
+    e.store.insert(event(1, 30311, tags, "", SEC), None);
+    for query in [
+        json!({"source":"live"}),
+        json!({"source":"stream","id":address(1,"crowd")}),
+    ] {
+        let row = &rows(&mut e, query)[0];
+        assert_eq!(row["participantCount"], 70);
+        assert_eq!(row["people"].as_array().unwrap().len(), 6);
+        assert_eq!(row["viewers"], 500);
+        assert_eq!(row["host"]["pubkey"], host);
+    }
+}

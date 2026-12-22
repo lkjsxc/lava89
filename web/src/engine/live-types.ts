@@ -39,6 +39,8 @@ export type LiveRow = {
   readonly publisher?: Author;
   /** Up to six other participants (`p` tags), in tag order. */
   readonly people: readonly Author[];
+  /** Distinct valid tagged participants excluding host, including those beyond the face preview. */
+  readonly participantCount?: number;
   /** Lowercase `t` tags, at most eight. */
   readonly topics: readonly string[];
   /** The reader published it, or hosts it with a valid proof. */
