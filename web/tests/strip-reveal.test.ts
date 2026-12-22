@@ -23,7 +23,7 @@ function pane(rowLeft: number, rowWidth: number, tabAt: number, tabWidth: number
   Object.defineProperty(row, 'scrollWidth', { value: tabAt + tabWidth });
   Object.defineProperty(row, 'clientWidth', { value: rowWidth / ZOOM });
   Object.defineProperty(row, 'offsetWidth', { value: rowWidth / ZOOM });
-  Object.defineProperty(tab, 'offsetWidth', { value: tabWidth });
+  Object.defineProperty(tab, 'offsetWidth', { value: tabWidth, configurable: true });
   vi.spyOn(row, 'getBoundingClientRect').mockImplementation(
     () => new DOMRect(rowLeft, 0, rowWidth, 29),
   );
@@ -50,5 +50,11 @@ describe('the tab in front after a render', () => {
     const p = pane(130, 0, 500, 88);
     reveal(p);
     expect(p.tab.getBoundingClientRect().left).toBeCloseTo(130, 5);
+  });
+  it('is whole in view after a long scroll when its own width was rounded', () => {
+    const p = pane(100, 400, 4000, 36.4);
+    Object.defineProperty(p.tab, 'offsetWidth', { value: 36 });
+    reveal(p);
+    expect(Math.abs(p.tab.getBoundingClientRect().right - (100 + 400 - 28))).toBeLessThan(1);
   });
 });
