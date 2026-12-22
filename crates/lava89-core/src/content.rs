@@ -1,7 +1,7 @@
 //! Note text to display segments: text, links, media, mentions, quotes,
 //! hashtags and custom emoji. Rendering never interprets HTML.
 
-use lava89_protocol::{NostrEntity, decode_nip19};
+use lava89_protocol::{NostrEntity, decode_nip19, hashtag_letter};
 
 mod links;
 mod noise;
@@ -69,16 +69,18 @@ fn token_end(text: &str, ascii: bool) -> usize {
 
 /// Trailing punctuation usually belongs to the sentence, not the token.
 fn trim_tail(token: &str, reference: bool) -> &str {
-    let has_open_paren = token.contains('(');
+    let opens = token.matches('(').count();
+    let mut closes = token.matches(')').count();
     let trim_bracket = reference && !token.contains('[');
     let mut end = token.len();
     while end > 0 {
         let last = token[..end].chars().next_back().unwrap_or(' ');
-        let unbalanced_paren = last == ')' && !has_open_paren;
+        let unbalanced_paren = last == ')' && closes > opens;
         if matches!(last, '.' | ',' | ';' | ':' | '!' | '?')
             || unbalanced_paren
             || (last == ']' && trim_bracket)
         {
+            closes -= usize::from(last == ')');
             end -= last.len_utf8();
         } else {
             break;
@@ -179,7 +181,12 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
         } else {
             ""
         };
-        let trimmed = trim_tail(token, nostr || bare);
+        let mut trimmed = trim_tail(token, nostr || bare);
+        if ch == '#' {
+            // Closing marks such as 。 and 」 end the tag, as they do when tags are derived for publishing.
+            trimmed =
+                trimmed.trim_end_matches(|c: char| !(hashtag_letter(c) || matches!(c, '_' | '-')));
+        }
         let found = if let Some(scheme_len) = web {
             (trimmed.len() > scheme_len)
                 .then(|| web_reference(trimmed).unwrap_or_else(|| media_kind(trimmed)))
@@ -190,7 +197,7 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
         } else if at_word_start && ch == '#' && trimmed.len() > 1 {
             let tag = &trimmed[1..];
             tag.chars()
-                .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
+                .all(|c| hashtag_letter(c) || c == '_' || c == '-')
                 .then(|| Segment::Hashtag(tag.to_owned()))
         } else if ch == ':' {
             custom_emoji(rest, emoji)

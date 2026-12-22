@@ -128,11 +128,19 @@ fn is_ascii_word(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
 
+/// A letter, digit or the mark written on one, as in Thai ที่ and Hindi हिन्दी.
+/// Emoji selectors and keycap marks are not part of a word.
+pub fn hashtag_letter(c: char) -> bool {
+    c.is_alphanumeric()
+        || (unicode_normalization::char::is_combining_mark(c)
+            && !matches!(c, '\u{fe00}'..='\u{fe0f}' | '\u{20d0}'..='\u{20ff}'))
+}
+
 fn hashtag_tags(content: &str) -> Vec<NostrTag> {
     content
         .split_whitespace()
         .filter_map(|word| word.strip_prefix('#'))
-        .map(|tag| tag.trim_end_matches(|c: char| !c.is_alphanumeric() && c != '_'))
+        .map(|tag| tag.trim_end_matches(|c: char| !hashtag_letter(c) && c != '_'))
         .filter(|tag| !tag.is_empty())
         .map(|tag| vec!["t".into(), tag.to_lowercase()])
         .collect()
