@@ -21,7 +21,7 @@ export const calendarViews: readonly ViewDef[] = [
   },
   {
     id: 'calendar-event',
-    share: 'unsupported',
+    share: 'public',
     title: 'view.calendar-event',
     hint: 'view.calendar-event.hint',
     launch: false,

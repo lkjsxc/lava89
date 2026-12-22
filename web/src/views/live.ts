@@ -159,7 +159,7 @@ const liveView: ViewDef = {
 /** One stream and its chat: an ordinary feed of the `stream` source, headed by the player (live-desk.ts). */
 const streamView: ViewDef = {
   id: 'stream',
-  share: 'unsupported',
+  share: 'public',
   title: 'view.stream',
   hint: 'view.stream.hint',
   launch: false,

@@ -243,10 +243,10 @@ export function mountCheck(el: HTMLElement, env: ViewEnv): () => void {
   };
 }
 
-// Not shareable: a check is the reader's own question, and its answer is never stored.
+// A link opens the tab only: a check is the reader's own question, and its answer is never stored.
 export const checkView: ViewDef = {
   id: 'check',
-  share: 'unsupported',
+  share: 'own',
   title: 'view.check',
   hint: 'view.check.hint',
   launch: true,

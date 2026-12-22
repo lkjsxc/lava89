@@ -31,6 +31,15 @@ export function tabShareBrowser({
     'emojis',
     'channels',
     'napplets',
+    'live',
+    'badges',
+    'calendar',
+    'check',
+    'follow-care',
+    'follow-packs',
+    'my-activity',
+    'trending',
+    'zaps',
   ];
   const unsupportedKinds = ['message', 'old-message', 'zap'];
   const kinds = ['global', 'home', 'their-home', 'hashtag', 'search', 'relay'];

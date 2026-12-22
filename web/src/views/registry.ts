@@ -99,7 +99,7 @@ export const VIEWS: readonly ViewDef[] = [
   },
   {
     id: 'my-activity',
-    share: 'unsupported',
+    share: 'own',
     title: 'view.my-activity',
     hint: 'view.my-activity.hint',
     launch: false,

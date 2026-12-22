@@ -7,7 +7,9 @@ import type { Row, SubState } from '../engine/protocol.ts';
 import { dayOf, localZone } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { knownPerson } from '../shared/people.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
+import { plainName } from './parts.ts';
 import { createRhythmGrid } from './rhythm-grid.ts';
 import {
   hourText,
@@ -23,7 +25,7 @@ import type { ViewDef, ViewEnv } from './view-def.ts';
 
 export const rhythmView: ViewDef = {
   id: 'rhythm',
-  share: 'unsupported', // a person's window is read on the reader's relays; no portable link yet
+  share: 'public', // names the person; their window is read on the opener's relays
   title: 'view.rhythm',
   hint: 'view.rhythm.hint',
   launch: false,
@@ -103,6 +105,7 @@ export function mountRhythm(el: HTMLElement, env: ViewEnv): () => void {
   let bottom = false;
   let state: SubState | undefined;
   let queued = false;
+  let untitled = !saved.title;
   const schedule = (): void => {
     if (queued) return;
     queued = true;
@@ -147,6 +150,14 @@ export function mountRhythm(el: HTMLElement, env: ViewEnv): () => void {
     for (const [i, button] of kinds.entries()) {
       button.setAttribute('aria-pressed', String(RHYTHM_KINDS[i] === kind));
       button.classList.toggle('on', RHYTHM_KINDS[i] === kind);
+    }
+    // Opened from a link, the tab learns whose rhythm it is with the profile.
+    if (untitled) {
+      const who = rows.find((row) => row.kind === 'profile')?.author ?? knownPerson(pubkey);
+      if (who) {
+        untitled = false;
+        env.setTitle(`${plainName(who)} · ${t('view.rhythm')}`);
+      }
     }
     const r = rhythmOf(rows, pubkey, localZone());
     const listed = rows.filter((row) => row.kind !== 'profile').length;
