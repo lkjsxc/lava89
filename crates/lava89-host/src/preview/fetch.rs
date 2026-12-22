@@ -1,7 +1,8 @@
 //! One six-second budget and 512 KiB across redirects, page and oEmbed discovery. A longer page is read up to
 //! its share and parsed from that prefix: metadata sits in the head, and a cut-off page used to show nothing.
-use super::{Preview, metadata, security, x_media, x_post, x_source, youtube};
+use super::{Preview, bluesky, metadata, security, video_page, x_media, x_post, x_source, youtube};
 use lava89_protocol::external_post::{State, XStatus};
+use lava89_protocol::site_links::SiteLink;
 use std::time::Duration;
 use url::Url;
 pub const MAX: usize = 512 * 1024;
@@ -77,6 +78,9 @@ impl Network {
                     Some(
                         "public.test"
                             | "www.youtube.com"
+                            | "www.nicovideo.jp"
+                            | "vimeo.com"
+                            | bluesky::API
                             | "cdn.syndication.twimg.com"
                             | "publish.x.com"
                             | x_media::CDN
@@ -172,6 +176,16 @@ impl Network {
         }
         if let Some(answer) = youtube::lookup(self, url).await {
             return Ok(answer);
+        }
+        if let Some(link) = SiteLink::from_url(url) {
+            let found = tokio::time::timeout(DEADLINE, async {
+                match &link {
+                    SiteLink::Bluesky { account, key } => bluesky::lookup(self, account, key).await,
+                    _ => video_page::lookup(self, &link).await,
+                }
+            });
+            let state = found.await.ok().flatten().unwrap_or(State::Unavailable);
+            return Ok(video_page::answer(link.state(state)));
         }
         tokio::time::timeout(DEADLINE, self.load(url))
             .await

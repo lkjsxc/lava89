@@ -41,6 +41,9 @@ const CASES = [
   ['朝の動画、1分30秒から。', 'ready', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90s'],
   ['A Short.', 'ready', 'https://www.youtube.com/shorts/aqz-KE-bpKQ'],
   ['A video, loading.', 'loading', 'https://www.youtube.com/watch?v=loading0000'],
+  ['ニコニコの動画。', 'ready', 'https://www.nicovideo.jp/watch/sm9'],
+  ['A film.', 'ready', 'https://vimeo.com/76979871'],
+  ['From Bluesky.', 'ready', 'https://bsky.app/profile/aoi.example/post/3kk'],
   ['A removed video.', 'unavailable', 'https://www.youtube.com/watch?v=xxxxxxxxxxx'],
 ];
 const open = async (w, h, theme, tab, lang) => {
@@ -88,7 +91,7 @@ const measure = (note) =>
     const frame = card.querySelector('.xmedia')?.getBoundingClientRect();
     return {
       state: card.dataset.state,
-      video: card.dataset.provider === 'youtube',
+      video: card.classList.contains('xvideo'),
       first: card.firstElementChild?.classList[0] ?? '',
       ratio: frame ? frame.width / frame.height : 0,
       width: box.width,
@@ -165,9 +168,16 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         if (m.video && state === 'ready') {
           // The poster leads with its play mark; the title follows; the channel sits by the source mark.
           if (m.first !== 'xmedia' || m.images !== 1 || m.plays !== 1) bad.push('video poster');
-          if (!m.text || m.who !== 'Komorebi Walks' || m.face) bad.push('video title or channel');
-          if (text === 'A Short.' ? m.ratio > 0.8 : Math.abs(m.ratio - 16 / 9) > 0.05)
+          if (!m.text || !m.who || m.face) bad.push('video title or channel');
+          if (
+            text === 'A Short.'
+              ? m.ratio > 0.8
+              : Math.abs(m.ratio - (text === 'A film.' ? 2.4 : 16 / 9)) > 0.05
+          )
             bad.push(`video frame ${m.ratio.toFixed(2)}`);
+        } else if (text === 'From Bluesky.') {
+          if (!m.face || m.who !== 'Aoi' || !m.time || m.images !== 1 || m.plays) bad.push('post');
+          if (!m.links.includes('https://bsky.app/hashtag/sea')) bad.push('text link');
         } else if (state === 'ready') {
           if (!m.face || m.who !== 'Aoi' || !m.time) bad.push('ready lacks author or time');
           if (m.images !== 2 || m.plays !== 1) bad.push(`media ${m.images}/${m.plays}`);

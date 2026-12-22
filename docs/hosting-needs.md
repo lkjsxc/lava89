@@ -145,6 +145,8 @@ the Worker then keeps links plain. The service binds loopback, with a writable
 bounded cache directory. The edge overwrites X-Real-IP with the real client
 address, disables access and error logs for these routes, and retains the
 site security headers. Do not cache preview JSON or media in shared HTTP caches.
+The release train does not install this binary: a change under crates/lava89-host/src/preview is live only after the
+management repository's saved preview plan is applied.
 The media route serves only checked public X CDN stills, up to 2 MiB per image.
 No new CORS origin, iframe policy, script permission or cookie is required.
 

@@ -13,9 +13,17 @@ Optional same-origin metadata for linked public pages, isolated from accounts.
 - cache.rs: bounded persistent answers and negative cache.
 - fetch_test.rs: redirect, shared-budget and fake-site HTTP regressions.
 - tests.rs: loopback fake pages, refusal, metadata, cache and HTTP checks.
+- youtube.rs, video_page.rs: YouTube, niconico and Vimeo videos as a poster, title and channel.
+- bluesky.rs: a public Bluesky post, its pictures and one quote, from the open AppView.
 - x_source.rs, x_post.rs and x_text.rs cover X syndication and text entities.
 - x_oembed.rs extracts sanitized fallback text from X oEmbed.
 - x_media.rs: same-origin delivery of bounded X CDN still images.
+
+## Release
+
+The [release train](../../../../docs/engine-shipping.md) ships only the static app. This binary is installed by a
+separate host step (docs/hosting-needs.md#optional-preview-route), so a change here is live only after that step.
+Until then the app draws a plain link for a provider the running host does not know.
 
 ## X posts
 

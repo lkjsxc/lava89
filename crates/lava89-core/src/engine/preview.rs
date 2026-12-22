@@ -2,7 +2,7 @@
 use lava89_protocol::external_post::{
     CONTENT_TTL_MS, ExternalPost, MISSING_TTL_MS, State, XStatus,
 };
-use lava89_protocol::youtube::YouTubeVideo;
+use lava89_protocol::{site_links::SiteLink, youtube::YouTubeVideo};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, VecDeque};
 use url::Url;
@@ -67,7 +67,7 @@ impl Previews {
     }
 }
 
-/// A link to a provider post (an X status, a YouTube video) draws provider-shaped while loading and when missing.
+/// A link to a provider post (an X status, a video, a Bluesky post) draws provider-shaped while loading and when missing.
 fn preview_status_card(url: &str, kind: &str, state: State) -> Value {
     let mut card = json!({"url":url,"kind":kind});
     let Ok(parsed) = Url::parse(url) else {
@@ -77,6 +77,8 @@ fn preview_status_card(url: &str, kind: &str, state: State) -> Value {
         card["post"] = json!(post.state(state));
     } else if let Some(video) = YouTubeVideo::from_url(&parsed) {
         card["post"] = json!(video.state(state));
+    } else if let Some(link) = SiteLink::from_url(&parsed) {
+        card["post"] = json!(link.state(state));
     }
     card
 }
@@ -101,6 +103,10 @@ fn settled(source: &str, answer: Option<Value>) -> (Value, u64) {
                 .is_some_and(|s| !s.trim().is_empty())
         {
             return (answer, 86_400_000);
+        } else {
+            // The host answered without a provider state: it does not know this provider, which says nothing about
+            // the post itself. The link stands alone rather than claiming the post is gone.
+            return (json!({"url":source,"kind":"link"}), 3_600_000);
         }
     }
     let answer = preview_status_card(source, "link", State::Unavailable);
@@ -159,6 +165,11 @@ mod tests {
             missing["post"]["url"],
             "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5s"
         );
+        // A host older than the provider answers with a bare link: no claim about the video.
+        p.tick(u64::MAX - 1);
+        assert!(p.begin(url));
+        p.finish(url, Some(json!({"url":url,"kind":"link","title":"/watch"})));
+        assert!(p.cards(&row).is_empty());
         // An ordinary page with no title still leaves only the link.
         let plain = json!({"segments":[{"k":"link","url":"https://example.com/a"}]});
         assert!(p.begin("https://example.com/a"));

@@ -1,4 +1,6 @@
 //! Optional same-origin preview service; no account, cookie, key or relay ownership.
+mod bluesky;
+mod bluesky_text;
 mod cache;
 mod fetch;
 #[cfg(test)]
@@ -7,6 +9,7 @@ mod metadata;
 mod security;
 #[cfg(test)]
 mod tests;
+mod video_page;
 mod x_media;
 mod x_oembed;
 mod x_post;
@@ -25,6 +28,7 @@ use axum::{
 };
 use lava89_protocol::{
     external_post::{ExternalPost, XStatus},
+    site_links::SiteLink,
     youtube::YouTubeVideo,
 };
 use serde::{Deserialize, Serialize};
@@ -151,7 +155,8 @@ async fn preview(
     };
     let key = XStatus::from_url(&url)
         .map(|s| format!("x-embed-v2:{}", s.id))
-        .or_else(|| YouTubeVideo::from_url(&url).map(|v| format!("youtube-v1:{}", v.canonical())));
+        .or_else(|| YouTubeVideo::from_url(&url).map(|v| format!("youtube-v1:{}", v.canonical())))
+        .or_else(|| SiteLink::from_url(&url).map(|l| format!("site-v1:{}", l.canonical())));
     let key = key.as_deref().unwrap_or(url.as_str());
     if let Some(e) = s.cache.lock().ok().and_then(|mut c| c.get(key)) {
         return Json(e.preview).into_response();

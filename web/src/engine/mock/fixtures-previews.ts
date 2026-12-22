@@ -1,7 +1,7 @@
 // Local test double only. No public requests or embed HTML.
 import type { ExternalPost, LinkPreview, Segment } from '../protocol.ts';
 import { photo } from './art.ts';
-import { externalPostFixtures, youtubeFixture } from './fixtures-external-posts.ts';
+import { externalPostFixtures, siteFixtures, youtubeFixture } from './fixtures-external-posts.ts';
 import { LONG_TITLE, LONG_WORD } from './fixtures-stress.ts';
 
 /** x.com and twitter.com status ids 123..127 are the five card states, in the order of the protocol. */
@@ -51,12 +51,12 @@ export function previewFixtures(segments: readonly Segment[]): LinkPreview[] {
           description: '橋から水辺の遊歩道を歩くコース。',
         };
       const u = new URL(url);
-      const post = externalPostFor(u) ?? youtubeFor(u);
+      const post = externalPostFor(u) ?? youtubeFor(u) ?? siteFixtures[url];
       if (post)
         return {
           source: url,
           url,
-          siteName: post.provider === 'youtube' ? 'YouTube' : 'X',
+          siteName: u.host,
           kind: post.state === 'loading' ? 'loading' : 'post',
           post,
         };

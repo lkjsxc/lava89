@@ -567,7 +567,7 @@ export type Counts = {
   readonly partial: boolean;
 };
 
-export type ExternalPostProvider = 'x' | 'bluesky' | 'mastodon' | 'youtube';
+export type ExternalPostProvider = 'x' | 'bluesky' | 'mastodon' | 'youtube' | 'niconico' | 'vimeo';
 
 export type ExternalPostText =
   | { readonly kind: 'text'; readonly text: string }
