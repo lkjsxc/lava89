@@ -149,6 +149,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   selects the tab and gives its content the keyboard.
   Swipe a full bar to scroll its tabs, tap to select, or hold still for 400 ms to lift a tab and drag it. Mouse and pen drag on movement.
   Nothing in a tab is natively draggable, its face included: a long press lifts the tab, never the picture (Post 293051).
+  The dragged tab and its drop marks are above every tile border and bar; a preview's border lies inside its tile (Post 357107).
   A release lands where the preview shows (owner, 2026-12-09); a release point within 12px of it does not move it,
   unless the preview showed no drop or the tab's own place: a release that crossed into a target in that frame lands there.
   A release on no tile (a quick flick carried past an edge into the bar, a divider or off the window) keeps the drop the
