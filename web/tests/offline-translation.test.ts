@@ -12,14 +12,16 @@ vi.mock('../src/shared/translation-models.ts', async (importOriginal) => {
   const real = await importOriginal<typeof import('../src/shared/translation-models.ts')>();
   return {
     ...real,
+    runtime: { ...real.runtime, bytes: 0, unpackedBytes: 0 },
     models: {
       ...real.models,
       'ja>en': [
         {
           role: 'model',
           bytes: 3,
+          unpackedBytes: 3,
           path: 'verified.bin',
-          sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+          digest: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
         },
       ],
     },
@@ -47,7 +49,7 @@ function cacheFixture(): ModelStore {
 
 describe('Bergamot model cache', () => {
   const model = models['ja>en'][0]!;
-  const plan = (cache: ModelStore) => downloadPlan(cache, 'ja>en');
+  const plan = (cache: ModelStore) => downloadPlan(cache, ['ja>en']);
   const load = (cache: ModelStore, allow: boolean) =>
     modelBytes(cache, 'ja>en', model, allow, () => {});
 
@@ -82,7 +84,7 @@ describe('Bergamot model cache', () => {
     await expect(load(cache, true)).rejects.toThrow('digest mismatch');
     expect(await plan(cache)).toEqual({ cachedBytes: 0, downloadBytes: 3 });
 
-    await cache.put('ja>en/model', model.sha256, new TextEncoder().encode('abd').buffer);
+    await cache.put('ja>en/model', model.digest, new TextEncoder().encode('abd').buffer);
     fetch.mockClear();
     expect(await load(cache, false)).toBeUndefined();
     expect(await plan(cache)).toEqual({ cachedBytes: 0, downloadBytes: 3 });
@@ -162,14 +164,14 @@ describe('Bergamot Worker transport', () => {
     await nextTurn();
     expect(worker.postMessage).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ pair: 'en>ja' }),
+      expect.objectContaining({ route: ['en>ja'] }),
     );
     finish();
     await first;
     await nextTurn();
     expect(worker.postMessage).toHaveBeenNthCalledWith(
       3,
-      expect.objectContaining({ pair: 'ja>en' }),
+      expect.objectContaining({ route: ['ja>en'] }),
     );
     finish();
     await Promise.all([early, stopped, second]);
@@ -184,7 +186,7 @@ describe('Bergamot Worker transport', () => {
     expect(await createOfflineTranslator(undefined).translate('text', 'ja', 'en')).toEqual({
       k: 'unsupported',
     });
-    expect(await translator.translate('text', 'fr', 'en')).toEqual({ k: 'unsupported' });
+    expect(await translator.translate('text', 'hi', 'en')).toEqual({ k: 'unsupported' });
     expect(await translator.translate('x'.repeat(16_385), 'ja', 'en')).toEqual({ k: 'too-long' });
     expect(start).not.toHaveBeenCalled();
   });
@@ -195,7 +197,7 @@ describe('Bergamot Worker transport', () => {
     await vi.waitFor(() =>
       expect(worker.postMessage).toHaveBeenLastCalledWith({
         k: 'translate',
-        pair: 'ja>en',
+        route: ['ja>en'],
         text: 'text',
         allowDownload: false,
       }),

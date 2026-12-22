@@ -1,6 +1,14 @@
-import { downloadPlan, modelBytes, storedModels } from './translation-cache.ts';
+import { noteLanguage } from './note-language.ts';
+import { downloadPlan, modelBytes, routeAssets, storedModels } from './translation-cache.ts';
 import { type ModelAsset, models } from './translation-models.ts';
-import { type AlignedBytes, alignModel, infer, openBergamot } from './translation-runtime.ts';
+import type { OfflinePair } from './translation-pairs.ts';
+import {
+  type AlignedBytes,
+  alignModel,
+  infer,
+  openBergamot,
+  openService,
+} from './translation-runtime.ts';
 import { type ModelStore, modelCacheName, openModelStore } from './translation-store.ts';
 import {
   type OfflineMessage,
@@ -11,7 +19,8 @@ import {
 
 const send = (value: OfflineMessage): void => postMessage(value);
 
-async function operate(request: OfflineRequest): Promise<OfflineResult> {
+type Locked = Exclude<OfflineRequest, { k: 'detect' }>;
+async function operate(request: Locked): Promise<OfflineResult> {
   const store = await openModelStore();
   try {
     if (request.k === 'remove') {
@@ -27,20 +36,19 @@ async function operate(request: OfflineRequest): Promise<OfflineResult> {
 
 async function translateOrPlan(
   cache: ModelStore,
-  request: Exclude<OfflineRequest, { k: 'remove' | 'stored' }>,
+  request: Exclude<Locked, { k: 'remove' | 'stored' }>,
 ): Promise<OfflineResult> {
-  const assets = models[request.pair];
-  if (!assets) return { k: 'unsupported' };
-  const plan = await downloadPlan(cache, request.pair);
+  if (!request.route.length || request.route.some((pair) => !models[pair]))
+    return { k: 'unsupported' };
+  const { route } = request;
+  const plan = await downloadPlan(cache, route);
   if (request.k === 'plan') return { k: 'ready', plan };
-  const { text, allowDownload, pair } = request;
+  const { text, allowDownload } = request;
   if (text.length > offlineInputLimit) return { k: 'too-long' };
   if (!text.trim()) return { k: 'done', text };
   if (plan.downloadBytes && !allowDownload) return { k: 'consent', plan };
-  const [wasm, ...files] = assets;
-  if (!wasm) return { k: 'failed' };
-
-  const total = assets.reduce((sum, asset) => sum + asset.bytes, 0);
+  const assets = routeAssets(route);
+  const total = assets.reduce((sum, [, asset]) => sum + asset.bytes, 0);
   let loaded = 0;
   let reported = 0;
   const progress = (bytes: number): void => {
@@ -49,7 +57,7 @@ async function translateOrPlan(
     reported = next;
     send({ k: 'progress', loaded: next, total });
   };
-  const supply = async (asset: typeof wasm) => {
+  const supply = async (pair: OfflinePair, asset: ModelAsset) => {
     const bytes = await modelBytes(cache, pair, asset, allowDownload, progress);
     if (bytes) {
       if (loaded + asset.bytes > reported) progress(asset.bytes);
@@ -57,22 +65,39 @@ async function translateOrPlan(
     }
     return bytes;
   };
-  const runtimeBytes = await supply(wasm);
-  if (!runtimeBytes) return { k: 'consent', plan: await downloadPlan(cache, pair) };
-  const runtime = await openBergamot(runtimeBytes);
-  const aligned = new Map<ModelAsset['role'], AlignedBytes>();
-  for (const file of files) {
-    const bytes = await supply(file);
-    if (!bytes) return { k: 'consent', plan: await downloadPlan(cache, pair) };
-    aligned.set(file.role, alignModel(runtime, file.role, bytes));
+  // An agreed download gets every file before any translating, so its progress is one run from 0 to 100%. Only the
+  // step at work is held in memory: the next one is read from the device when its turn comes.
+  if (plan.downloadBytes) for (const [pair, asset] of assets) await supply(pair, asset);
+  const lacking = async (): Promise<OfflineResult> => ({
+    k: 'consent',
+    plan: await downloadPlan(cache, route),
+  });
+  const stored = (pair: OfflinePair, asset: ModelAsset) =>
+    modelBytes(cache, pair, asset, false, () => {});
+  const [first] = assets;
+  const wasm = first && (await stored(...first));
+  if (!wasm) return lacking();
+  const runtime = await openBergamot(wasm);
+  const service = openService(runtime);
+  let words = text;
+  for (const pair of route) {
+    const aligned = new Map<ModelAsset['role'], AlignedBytes>();
+    for (const file of models[pair]) {
+      const bytes = await stored(pair, file);
+      if (!bytes) return lacking();
+      aligned.set(file.role, alignModel(runtime, file.role, bytes));
+    }
+    const [from = '', to = ''] = pair.split('>');
+    words = infer(runtime, service, from, to, words, aligned);
   }
-  const [from = '', to = ''] = pair.split('>');
-  return { k: 'done', text: infer(runtime, from, to, text, aligned) };
+  return { k: 'done', text: words };
 }
 
 addEventListener(
   'message',
   ({ data }: MessageEvent<OfflineRequest>) => {
+    if (data.k === 'detect')
+      return send({ k: 'result', value: { k: 'language', tag: noteLanguage(data.text) } });
     // Serializes the WASM heap and cache operations across tabs. Worker termination releases the lock.
     void navigator.locks
       .request(modelCacheName, () => operate(data))

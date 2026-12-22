@@ -79,9 +79,14 @@ export function alignModel(
   return memory;
 }
 
+/** One service for the whole operation: the runtime aborts on a second one. */
+export const openService = (runtime: Runtime): Service =>
+  new runtime.BlockingService({ cacheSize: 0 });
+
 /** The parent terminates this one-operation Worker, releasing the whole WASM heap, even after an error. */
 export function infer(
   runtime: Runtime,
+  service: Service,
   from: string,
   to: string,
   text: string,
@@ -96,10 +101,12 @@ export function infer(
   const target = aligned.get('trgvocab');
   if (target) vocab.push_back(target);
   const model = new runtime.TranslationModel(from, to, config, modelBytes, shortlist, vocab, null);
-  const service = new runtime.BlockingService({ cacheSize: 0 });
   const input = new runtime.VectorString();
   input.push_back(text);
   const options = new runtime.VectorResponseOptions();
   options.push_back({ qualityScores: false, alignment: false, html: false });
-  return service.translate(model, input, options).get(0).getTranslatedText();
+  const words = service.translate(model, input, options).get(0).getTranslatedText();
+  // A route's second model needs the room.
+  for (const held of [model, vocab, ...aligned.values()]) held.delete();
+  return words;
 }

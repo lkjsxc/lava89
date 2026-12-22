@@ -2,14 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NoteRow } from '../src/engine/protocol.ts';
 import { h } from '../src/shared/h.ts';
 import { setLang } from '../src/shared/i18n.ts';
+import { scriptLanguage } from '../src/shared/note-script.ts';
 import { readNoteState, writeNoteState } from '../src/shared/note-state.ts';
 import { createSettings } from '../src/shared/settings.ts';
-import {
-  detectLanguage,
-  resetTranslation,
-  scriptLanguage,
-  translateText,
-} from '../src/shared/translate.ts';
+import { detectLanguage, resetTranslation, translateText } from '../src/shared/translate.ts';
 import { translateItems, translationOf } from '../src/views/note-translate.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
 
@@ -60,7 +56,10 @@ describe('the language of a note', () => {
   it('reads the script when no detector answers', () => {
     expect(scriptLanguage('今日はいい天気ですね')).toBe('ja');
     expect(scriptLanguage('안녕하세요')).toBe('ko');
-    expect(scriptLanguage('今天天气很好')).toBe('zh');
+    expect(scriptLanguage('今天天气很好，我们出门了')).toBe('zh');
+    expect(scriptLanguage('今天天氣很好，我們出門了')).toBe('zh-Hant');
+    expect(scriptLanguage('สวัสดีตอนเช้า')).toBe('th');
+    expect(scriptLanguage('The word 気 comes up a lot in this book')).toBeUndefined();
     expect(scriptLanguage('Bonjour à tous')).toBeUndefined();
   });
   it('trusts the detector only when it is sure', async () => {

@@ -10,7 +10,7 @@ import {
   translatedBefore,
   translateText,
 } from '../shared/translate.ts';
-import { modelsFromMozilla } from '../shared/translation-models.ts';
+import { modelsFromMozilla } from '../shared/translation-pairs.ts';
 import { MODELS_CHANGED } from './settings-translation.ts';
 import { bytesText } from './stats-page.ts';
 
@@ -111,7 +111,10 @@ export function createTranslatePanel(text: string, lang: string, hooks: PanelHoo
     switch (r.k) {
       case 'done':
         return [
-          line(t('translate.from', { lang: name(r.from) }), hide()),
+          line(
+            t(r.viaEnglish ? 'translate.fromVia' : 'translate.from', { lang: name(r.from) }),
+            hide(),
+          ),
           h('div', { class: 'text', lang }, r.text),
         ];
       case 'working':
@@ -134,7 +137,7 @@ export function createTranslatePanel(text: string, lang: string, hooks: PanelHoo
           t('translate.get', { size }),
         );
         return [
-          line(t(where, { from: name(r.from), to: name(lang), size })),
+          line(t(where, { from: name(r.from), to: name(lang), size }), ...choice(r.from)),
           h('div', { class: 'tacts' }, get, hide()),
         ];
       }

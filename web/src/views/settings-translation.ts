@@ -5,8 +5,8 @@ import { h } from '../shared/h.ts';
 import { both, getLang, t } from '../shared/i18n.ts';
 import { offlineTranslation } from '../shared/offline-translator.ts';
 import { languageName } from '../shared/translate.ts';
-import type { OfflinePair } from '../shared/translation-models.ts';
-import type { StoredModels } from '../shared/translation-worker-protocol.ts';
+import type { OfflinePair } from '../shared/translation-pairs.ts';
+import type { DownloadPlan, StoredModels } from '../shared/translation-worker-protocol.ts';
 import { type Entry, frame, searchText } from './settings-entry.ts';
 import { bytesText } from './stats-page.ts';
 
@@ -34,14 +34,12 @@ export function translationEntry(): {
   node.dataset.entry = 'translation';
   let disposed = false;
 
-  const pairRow = (pair: OfflinePair, stored: StoredModels): HTMLElement => {
+  // Only the directions with something here: a list of every language would hide them.
+  const pairRow = (pair: OfflinePair, plan: DownloadPlan): HTMLElement => {
     const [from = '', to = ''] = pair.split('>');
-    const plan = stored.pairs[pair];
-    const state = !plan.downloadBytes
-      ? t('translation.ready')
-      : plan.cachedBytes
-        ? t('translation.part', { size: bytesText(plan.downloadBytes) })
-        : t('translation.missing');
+    const state = plan.downloadBytes
+      ? t('translation.part', { size: bytesText(plan.downloadBytes) })
+      : t('translation.ready');
     return h(
       'div',
       { class: 'tmodel' },
@@ -54,7 +52,9 @@ export function translationEntry(): {
 
   const show = (stored: StoredModels): void => {
     rows.replaceChildren(
-      ...(Object.keys(stored.pairs) as OfflinePair[]).map((pair) => pairRow(pair, stored)),
+      ...(Object.entries(stored.pairs) as [OfflinePair, DownloadPlan][]).map(([pair, plan]) =>
+        pairRow(pair, plan),
+      ),
     );
     if (!stored.bytes) return say(t('translation.none'));
     const size = bytesText(stored.bytes);
