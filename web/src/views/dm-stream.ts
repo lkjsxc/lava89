@@ -4,12 +4,16 @@ import { dmSubscription } from './dm-subscription.ts';
 import { dmVisible } from './dm-surface.ts';
 import type { ViewEnv } from './registry.ts';
 
+const capacity = 8000;
+const pageSize = 100;
+
 export function createDmStream(o: {
   env: ViewEnv;
   account: string;
   peers: readonly string[];
   /** Read-only NIP-04 history (protocol 26): the chosen room is opened by key, never by its people. */
   archive?: { readonly conversation: string };
+  anchor?(): string | undefined;
   changed(): void;
 }) {
   let snapshot: DmSnapshot | undefined,
@@ -36,9 +40,20 @@ export function createDmStream(o: {
     }
     room ??= value.conversation;
     for (const message of value.messages) records.set(message.id, message);
-    rows = [...records.values()]
-      .sort((a, b) => b.at - a.at || b.id.localeCompare(a.id))
-      .slice(0, 8000);
+    const merged = [...records.values()].sort((a, b) => b.at - a.at || b.id.localeCompare(a.id));
+    const overflow = merged.length - capacity;
+    let trimmedTail = false;
+    if (overflow > 0) {
+      // Keep the live head for Seen, then take space from the end farthest from the mounted page.
+      const anchor = o.anchor?.() ?? (pageBefore || rows[0]?.id);
+      const at = merged.findIndex((m) => m.id === anchor);
+      if (at >= capacity / 2 || (at < 0 && old)) merged.splice(pageSize, overflow);
+      else {
+        merged.length = capacity;
+        trimmedTail = true;
+      }
+    }
+    rows = merged;
     const kept = new Set(rows.map((m) => m.id));
     for (const id of records.keys()) if (!kept.has(id)) records.delete(id);
     if (!snapshot || old || !page) snapshot = value;
@@ -50,6 +65,7 @@ export function createDmStream(o: {
         undecryptable: value.undecryptable,
         ...(value.phase === 'failed' ? { phase: value.phase, error: value.error } : {}),
       };
+    if (trimmedTail) snapshot = { ...snapshot, more: true };
     if (old || !page) {
       const tail = value.messages.at(-1)?.id ?? '';
       if (
@@ -72,7 +88,7 @@ export function createDmStream(o: {
         account: o.account,
         ...(o.archive ? { archive: true } : {}),
         ...(room ? { conversation: room } : { participants: o.peers }),
-        limit: 100,
+        limit: pageSize,
       },
       (value) => accept(value, false),
     );
@@ -90,7 +106,7 @@ export function createDmStream(o: {
     pageBefore = pageLast = '';
     if (o.archive || (o.env.engine.info.get()?.version ?? 0) >= 8) openHead();
     else
-      head = dmSubscription(o.env, { account: o.account, limit: 100 }, (value) => {
+      head = dmSubscription(o.env, { account: o.account, limit: pageSize }, (value) => {
         if (stopped) return;
         const found = value.conversations.find((c) => same(c.participants));
         if (found) {
@@ -104,8 +120,7 @@ export function createDmStream(o: {
     o.changed();
   };
   const more = (): void => {
-    if (stopped || !dmVisible(o.env) || waiting || !room || rows.length >= 8000 || !snapshot?.more)
-      return;
+    if (stopped || !dmVisible(o.env) || waiting || !room || !snapshot?.more) return;
     const oldest = rows.at(-1)?.id;
     if (!oldest) {
       waiting = loading = true;
@@ -125,7 +140,8 @@ export function createDmStream(o: {
           ...(o.archive ? { archive: true } : {}),
           conversation: room,
           before: oldest,
-          limit: 100,
+          beforeAt: rows.at(-1)?.at,
+          limit: pageSize,
         },
         (value) => accept(value, true),
       );

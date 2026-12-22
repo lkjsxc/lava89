@@ -9,6 +9,7 @@ pub struct Query {
     pub conversation: Option<String>,
     pub participants: Option<Vec<String>>,
     pub before: Option<String>,
+    pub before_at: Option<u64>,
     pub limit: Option<usize>,
     #[serde(default)]
     pub unread_only: bool,

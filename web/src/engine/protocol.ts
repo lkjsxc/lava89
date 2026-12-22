@@ -2344,6 +2344,8 @@ export type DmQuery = {
   readonly participants?: readonly Pubkey[];
   readonly conversation?: string;
   readonly before?: string;
+  /** Timestamp of before, for an exclusive (time, id) boundary if its body was evicted. */
+  readonly beforeAt?: Millis;
   readonly limit?: number;
 };
 export type DmDraft = {

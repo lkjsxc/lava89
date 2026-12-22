@@ -56,9 +56,14 @@ export function privateSnapshot(o: {
     });
   }
   const selected = rows.filter((m) => m.conversation === query.conversation);
-  const start = query.before
-    ? Math.max(0, selected.findIndex((m) => m.id === query.before) + 1)
-    : 0;
+  const { before, beforeAt } = query;
+  let start = before ? selected.findIndex((m) => m.id === before) + 1 : 0;
+  if (before && !start && beforeAt !== undefined) {
+    const older = selected.findIndex(
+      (m) => m.at < beforeAt || (m.at === beforeAt && m.id < before),
+    );
+    start = older < 0 ? selected.length : older;
+  }
   const limit = Math.max(1, Math.min(200, query.limit ?? 100));
   const participants = query.participants ?? selected[0]?.participants ?? [];
   const people = [

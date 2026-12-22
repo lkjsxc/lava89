@@ -4,6 +4,7 @@ pub mod drafts;
 pub mod editors;
 mod lifetime;
 mod projection;
+mod retention;
 pub mod routing;
 pub mod types;
 mod view;
@@ -86,6 +87,14 @@ pub fn draft(account: &str, input: &Draft, now: u64) -> Result<Rumor, &'static s
 impl Inbox {
     /// Accept only a rumor authenticated by the signature-bound seal pipeline.
     pub fn insert(&mut self, account: &str, rumor: Rumor) -> Result<bool, &'static str> {
+        self.insert_reading(account, rumor, [])
+    }
+    pub fn insert_reading<'a>(
+        &mut self,
+        account: &str,
+        rumor: Rumor,
+        readers: impl IntoIterator<Item = &'a Query>,
+    ) -> Result<bool, &'static str> {
         let peers = dm::participants(&rumor).map_err(|_| "rejected")?;
         if !peers.contains(account)
             || peers.len() > MAX_PARTICIPANTS
@@ -112,7 +121,7 @@ impl Inbox {
             segments: Some(segments),
             reply: None,
         };
-        self.insert_message(account, message)
+        self.insert_message(account, message, readers)
     }
     /// Legacy author/recipient and signature are checked before accepting decrypted content.
     pub fn insert_legacy(
@@ -120,6 +129,15 @@ impl Inbox {
         account: &str,
         event: &Event,
         text: String,
+    ) -> Result<bool, &'static str> {
+        self.insert_legacy_reading(account, event, text, [])
+    }
+    pub fn insert_legacy_reading<'a>(
+        &mut self,
+        account: &str,
+        event: &Event,
+        text: String,
+        readers: impl IntoIterator<Item = &'a Query>,
     ) -> Result<bool, &'static str> {
         let peer = lava89_nips::nip04::peer(event, account).map_err(|_| "rejected")?;
         if text.len() > MAX_TEXT {
@@ -143,7 +161,7 @@ impl Inbox {
             segments: Some(segments),
             reply: None,
         };
-        self.insert_message(account, message)
+        self.insert_message(account, message, readers)
     }
     fn messages(&self, archive: bool) -> &BTreeMap<(String, String), Message> {
         if archive {
@@ -158,28 +176,6 @@ impl Inbox {
         } else {
             self.revision
         }
-    }
-    fn insert_message(&mut self, account: &str, message: Message) -> Result<bool, &'static str> {
-        let (messages, revision) = if message.legacy {
-            (&mut self.archive, &mut self.archive_revision)
-        } else {
-            (&mut self.messages, &mut self.revision)
-        };
-        let key = (account.to_owned(), message.id.clone());
-        if messages.contains_key(&key) {
-            return Ok(false);
-        }
-        if messages.len() >= MAX_MESSAGES
-            && let Some(old) = messages
-                .iter()
-                .min_by_key(|(_, m)| (m.at, &m.id))
-                .map(|(k, _)| k.clone())
-        {
-            messages.remove(&old);
-        }
-        messages.insert(key, message);
-        *revision = revision.wrapping_add(1);
-        Ok(true)
     }
     pub fn seen(&mut self, account: &str, room: &str) -> Result<(), &'static str> {
         let key = format!("{account}:{room}");

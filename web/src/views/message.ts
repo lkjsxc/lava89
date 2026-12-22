@@ -45,7 +45,13 @@ function mountConversation(
   let keep: ReturnType<typeof createKeeper> | undefined,
     window: ReturnType<typeof createDmWindow> | undefined;
   const unread = new Map<string, boolean>(); // <=8000 rows, held for this visit to keep bars still
-  const stream = createDmStream({ env, account: owner, peers, changed: () => draw() });
+  const stream = createDmStream({
+    env,
+    account: owner,
+    peers,
+    anchor: () => (restoreWanted ? undefined : window?.anchor()),
+    changed: () => draw(),
+  });
   const head = createDmHead(env, owner, peers);
   const compose = createDmCompose({
     env,

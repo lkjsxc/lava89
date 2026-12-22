@@ -1,6 +1,16 @@
 //! Two decryption jobs at a time, released with account/view lifetime.
 use super::*;
 use lava89_core::engine::upload::Deadline;
+impl State {
+    pub(super) fn reading(&mut self) -> (&mut dm::Inbox, impl Iterator<Item = &dm::Query>) {
+        let readers = self
+            .views
+            .iter()
+            .filter(|((client, _), v)| v.visible && !self.hidden.contains(client))
+            .map(|(_, v)| &v.query);
+        (&mut self.inbox, readers)
+    }
+}
 pub(super) fn pump(host: &Rc<RefCell<Host>>) {
     let mut jobs = Vec::new();
     {
@@ -130,7 +140,8 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
             match outcome {
                 Ok(Decoded::Modern(rumor)) => {
                     let own = rumor.data.pubkey == account;
-                    let inserted = h.dm.inbox.insert(account, rumor);
+                    let (inbox, readers) = h.dm.reading();
+                    let inserted = inbox.insert_reading(account, rumor, readers);
                     let now = h.time();
                     if h.engine.take_live_dm(&event.id, now) && inserted == Ok(true) && !own {
                         h.scope.direct(
@@ -146,8 +157,9 @@ pub(super) fn pump(host: &Rc<RefCell<Host>>) {
                     }
                 }
                 Ok(Decoded::Legacy(text)) => {
+                    let (inbox, readers) = h.dm.reading();
                     let inserted = dm::routing::nips_event(&event)
-                        .and_then(|e| h.dm.inbox.insert_legacy(account, &e, text));
+                        .and_then(|e| inbox.insert_legacy_reading(account, &e, text, readers));
                     if inserted.is_err() {
                         let count = h.dm.archive.failures.entry(account.into()).or_default();
                         *count = count.saturating_add(1);

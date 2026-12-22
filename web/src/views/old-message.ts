@@ -33,6 +33,7 @@ function mountRoom(el: HTMLElement, env: ViewEnv, account: Account): () => void 
     account: owner,
     peers,
     archive: { conversation },
+    anchor: (): string | undefined => window.anchor(),
     changed: () => draw(),
   });
   const head = createDmHead(env, owner, peers, true);
