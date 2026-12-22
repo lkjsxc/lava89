@@ -109,7 +109,9 @@ A lost list often survives only on a relay the reader does not use, so relays al
 asked too. The probe opens no connection of its own.
 
 Each selected relay gets one fresh finite filter with the active author,
-kind 3 and limit 1. At most six diagnostic wires borrow spare slots. Ordinary requests take priority.
+kind 3 and limit 1. At most six diagnostic wires are open at once, one on a relay.
+Each may be one more than the four reads lava89 keeps on a relay, since live reads fill those and never finish. A relay
+that allows fewer than four, or has refused one, gives only a spare slot, and ordinary requests take it back.
 There is no dial, auth job, retry or background refresh. The 15 second deadline includes verification.
 EOSE closes the wire but retains the exact attempt until its admitted rows settle.
 
