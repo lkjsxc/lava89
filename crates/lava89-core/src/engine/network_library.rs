@@ -22,6 +22,15 @@ struct Post {
     deadline: u64,
     answers: BTreeMap<String, Option<(bool, String)>>,
 }
+impl Post {
+    /// Record a relay's first answer and return its progress message.
+    fn answer(&mut self, relay: &str, ok: bool, message: String) -> Option<Value> {
+        let slot = self.answers.get_mut(relay).filter(|a| a.is_none())?;
+        let result = json!({"url":relay,"ok":ok,"message":message});
+        *slot = Some((ok, message));
+        Some(json!({"t":"publish-relay","req":self.req,"result":result}))
+    }
+}
 pub struct LibraryNetwork {
     budgets: LibraryBudgets,
     net: Network,

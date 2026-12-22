@@ -148,7 +148,7 @@ fn declined_auth_answers_current_and_later_writes_before_the_scheduler_retires_t
             lib.enable_auth(&event.pubkey, now).expect("auth");
             lib.message(RELAY, r#"["AUTH","challenge"]"#, now);
         }
-        lib.publish("p".into(), json!(event), now + 1)
+        lib.publish("p".into(), json!(event), 30_000, now + 1)
             .expect("publish");
         let sent = frames(&mut lib)
             .into_iter()
@@ -164,11 +164,13 @@ fn declined_auth_answers_current_and_later_writes_before_the_scheduler_retires_t
             let job = lib.output().pop().expect("signer");
             lib.auth_reply(RELAY, token(&job), None, now + 3);
         }
+        let answer = json!({"url":RELAY,"ok":false,"message":"authentication-declined"});
         assert_eq!(
             lib.output(),
-            [json!({"t":"published","req":"p","result":{
-                "id":event.id,"relays":[{"url":RELAY,"ok":false,"message":"authentication-declined"}]
-            }})]
+            [
+                json!({"t":"publish-relay","req":"p","result":answer}),
+                json!({"t":"published","req":"p","result":{"id":event.id,"relays":[answer]}}),
+            ]
         );
     }
 }

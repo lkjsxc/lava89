@@ -189,7 +189,7 @@ fn final_page_completes_after_event_and_before_due_publication() {
         &json!(["EVENT", wire[1], event]).to_string(),
         NOW + 2,
     );
-    lib.publish("p".into(), json!(event), NOW + 3)
+    lib.publish("p".into(), json!(event), 30_000, NOW + 3)
         .expect("publish");
     lib.message(RELAY, &json!(["EOSE", wire[1]]).to_string(), NOW + 30_003);
     let output = lib.output();

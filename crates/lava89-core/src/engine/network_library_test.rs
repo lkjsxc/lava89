@@ -5,6 +5,8 @@ use lava89_protocol::{EventTemplate, finalize_event, generate_secret_key};
 
 #[path = "network_library_eose_test.rs"]
 mod eose;
+#[path = "network_library_publish_test.rs"]
+mod publish;
 #[path = "network_library_replay_test.rs"]
 mod replay;
 
@@ -59,7 +61,7 @@ fn library_reuses_configured_socket_for_publish_then_releases_idle() {
         &key,
     )
     .expect("signed");
-    lib.publish("p".into(), json!(event), NOW + 5)
+    lib.publish("p".into(), json!(event), 30_000, NOW + 5)
         .expect("publish");
     let frames = frames(&mut lib);
     let sent = frames

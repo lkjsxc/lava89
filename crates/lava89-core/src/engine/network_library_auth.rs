@@ -108,9 +108,10 @@ impl LibraryNetwork {
             let Some(p) = self.net.publications.get(id) else {
                 continue;
             };
-            for (url, answer) in &mut post.answers {
-                if answer.is_none() && p.deliveries.get(url).is_some_and(|v| v == "rejected") {
-                    *answer = Some((false, p.messages.get(url).cloned().unwrap_or_default()));
+            for (url, state) in &p.deliveries {
+                if state == "rejected" {
+                    let message = p.messages.get(url).cloned().unwrap_or_default();
+                    self.output.extend(post.answer(url, false, message));
                 }
             }
         }

@@ -2,7 +2,13 @@
 use super::*;
 use lava89_protocol::{RelayMessage, parse_nostr_event_value, parse_relay_message};
 impl LibraryNetwork {
-    pub fn publish(&mut self, req: String, value: Value, now: u64) -> Result<(), &'static str> {
+    pub fn publish(
+        &mut self,
+        req: String,
+        value: Value,
+        timeout_ms: u64,
+        now: u64,
+    ) -> Result<(), &'static str> {
         let payload = value.to_string().len();
         // Allow a receipt, route state and a bounded answer per destination.
         let charge = payload + self.net.relay_order.len() * 8192;
@@ -38,7 +44,7 @@ impl LibraryNetwork {
             Post {
                 charge,
                 req: req.clone(),
-                deadline: now + 30_000,
+                deadline: now + timeout_ms.clamp(1, 300_000),
                 answers: routes.iter().map(|r| (r.url.clone(), None)).collect(),
             },
         );
@@ -115,10 +121,9 @@ impl LibraryNetwork {
                 .get(event_id)
                 .is_some_and(|p| p.transport_confirmed.contains(relay))
             && let Some(post) = self.posts.get_mut(event_id)
-            && let Some(answer) = post.answers.get_mut(relay)
-            && answer.is_none()
         {
-            *answer = Some((*accepted, message.chars().take(512).collect()));
+            let message = message.chars().take(512).collect();
+            self.output.extend(post.answer(relay, *accepted, message));
         }
         if let Some(event) =
             self.net

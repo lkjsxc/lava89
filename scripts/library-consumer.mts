@@ -3,6 +3,8 @@ import {
   createClient, type ClientOptions, type NostrEvent, type QueryRelayResult, type Signer,
 } from 'lava89lib';
 
+import { decode, encodeNpub, toPubkey } from 'lava89lib/nip19';
+
 declare const signer: Signer;
 const pubkey = await signer.getPublicKey();
 const auth = { pubkey, signEvent: signer.signEvent };
@@ -33,4 +35,10 @@ const invalid: QueryRelayResult = { url: '', status: 'timeout', cause: 'auth-dec
 const publish: Signer['signEvent'] = consent.signEvent;
 // @ts-expect-error The publication signer has no second argument.
 await signer.signEvent(rows[0], { signal: new AbortController().signal });
+const key: string = toPubkey('npub1');
+const pointer = decode('nevent1');
+if (pointer.type === 'nevent') { const relays: string[] = pointer.relays; }
+const npub: string = encodeNpub(key);
+client.subscribe({ kinds: [1] }, { onEvent() {}, eoseTimeout: 3000, onEose({ complete }) { const all: boolean = complete; } });
+await client.publish(rows[0], { timeout: 5000, onResult({ url, ok, message }) { const line: string = url + ok + message; } });
 await client.close();
