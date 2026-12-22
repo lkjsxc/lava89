@@ -718,7 +718,8 @@ export type NotificationReference =
 /** Exact direct event edge; cuts retain the next id without its body or write authority. */
 export type EventContextLink = {
   readonly id: string;
-  readonly relation: 'reply' | 'quote' | 'reaction' | 'repost';
+  /** `zap`: a zap notification's zapped event, which can be any zappable public event (an article, say). */
+  readonly relation: 'reply' | 'quote' | 'reaction' | 'repost' | 'zap';
 } & (
   | { readonly state: 'ok'; readonly note: NoteRow }
   | { readonly state: UnavailableReferenceState | 'cut' | 'cycle'; readonly note?: never }

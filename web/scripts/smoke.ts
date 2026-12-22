@@ -1657,12 +1657,25 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
     'a toggle narrows notifications to its kind',
     (await zapRows.count()) > 0 && (await rows.count()) === (await zapRows.count()),
   );
+  // Owner Post 352180: a profile zap is its sentence alone, an article zap shows the article, an absent target the
+  // shared context line; none says a note is not loaded.
+  const zapCards = await zapRows.evaluateAll((els) =>
+    els.map((e) => (e.querySelector('.nsrc, .nsrc-line') ? 'card' : 'none')),
+  );
+  fact(
+    'zaps say what they are on, and a profile zap has no card',
+    zapCards.includes('none') &&
+      (await count(page, `${notes} .notif[data-type="zap"] .minimissing`)) === 0 &&
+      (await count(page, `${notes} .notif[data-type="zap"] .nsrc .acard`)) === 1 &&
+      (await count(page, `${notes} .notif[data-type="zap"] .cline.c-missing .lnk`)) === 1,
+    { zapCards },
+  );
   await page.reload();
   await zaps.and(page.locator('[aria-pressed="true"]')).waitFor();
   fact('the toggle is remembered', (await count(page, `${notes} .ntype.on`)) === 1);
   // A notification answers a press anywhere, as a note does; a face opens the person, as a name does.
   const npane = `.pane:has(.tab[data-view="notifications"])`;
-  const news = page.locator(`${notes} .notif`).first();
+  const news = page.locator(`${notes} .notif:has(.nsrc)`).first();
   const nbox = await news.boundingBox();
   await page.mouse.click(
     (nbox?.x ?? 0) + (nbox?.width ?? 0) - 6,

@@ -14,8 +14,11 @@ receives finished additive display models.
   Missing links are requested by id under the visible view's ownership. Hiding
   or closing the view releases its contribution to those shared requests.
 - Cycles, malformed ids and unsupported terminal kinds do not become excerpts.
-  Public note kinds 1 and 42 use the existing renderer. Other document kinds
-  require their existing separate engine and interface work.
+  Public note kinds 1 and 42 use the existing renderer. A zap notification also
+  carries one exact `zap` context link to its zapped event through the shared
+  reference resolver, so an article or any other openable public event is shown
+  as a reference card and a missing one settles through the shared lookup state.
+  A profile zap names no event: it has no `sourceId` and no context.
 - A notification's targeted act must belong to its account once the event is
   known. Ordinary-note notifications keep their existing mention semantics. An unresolved target stays provisional without an invented act chip.
   The ownership decision applies to rows, unread totals and read-watermark ties.
