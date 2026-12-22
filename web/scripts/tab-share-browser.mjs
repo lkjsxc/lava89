@@ -200,6 +200,12 @@ export function tabShareBrowser({
     const saved = (await readState()) ?? {};
     assert.equal(saved.shareTestPrivate, undefined);
     const { filter, ...fields } = expected.state;
+    // Signed in, a napplet's identity lives in the account's workspace record, not this tab's
+    // own state (napplet-identity.ts), so its shown name is the evidence.
+    const bound = signedIn && expected.kind === 'napplet';
+    if (bound) delete fields.id;
+    const named = () => active(page).filter({ hasText: 'Clock' }).waitFor();
+    if (bound) await named();
     for (const [name, value] of Object.entries(fields)) assert.deepEqual(saved[name], value, name);
     const { open, shown, ...actual } = saved.filter ?? {};
     const { open: _o, ...wanted } = filter ?? {};
@@ -252,6 +258,7 @@ export function tabShareBrowser({
     await page.reload();
     await view.waitFor();
     assert.deepEqual(await tabs(page), after, 'reload must not replay');
+    if (bound) await named();
   }
   return { cases, ownKinds, unsupportedKinds, profile, showMenu, copyCase, receive, menu };
 }
