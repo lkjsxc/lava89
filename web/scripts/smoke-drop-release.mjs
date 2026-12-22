@@ -192,6 +192,32 @@ const drops = [
   },
 ];
 
+/** The dragged label is above the divider it crosses, and the preview's whole border lies inside its tile (Post 357107). */
+async function stacking(page, cdp, kind) {
+  const from = at(await box(page, '.tab[data-view="settings"]'), 0.3, 0.5);
+  const divider = await box(page, '.wm .split.row > .handle');
+  const io = input(cdp, kind);
+  await io.down(from);
+  // The label hangs 12px right of and 8px below the pointer.
+  await io.move({ x: divider.x - 16, y: divider.y + 200 });
+  await page.locator('.layer .drop:visible').waitFor();
+  await frames(page, 2);
+  const seen = await page.evaluate(() => {
+    const rect = (s) => document.querySelector(s).getBoundingClientRect();
+    const [ghost, line] = [rect('.ghost'), rect('.wm .split.row > .handle')];
+    const [mark, tile] = [rect('.drop'), rect('.pane[data-pane="a"]')];
+    document.querySelector('.ghost').style.setProperty('pointer-events', 'auto', 'important');
+    return {
+      crosses: ghost.left < line.left && ghost.right > line.right,
+      top: document.elementFromPoint(line.left + line.width / 2, ghost.top + ghost.height / 2)
+        ?.className,
+      inside: mark.right <= tile.right + 0.5 && mark.bottom <= tile.bottom + 0.5,
+    };
+  });
+  await io.up();
+  assert.deepEqual(seen, { crosses: true, top: 'ghost', inside: true });
+}
+
 async function drop(page, cdp, kind, c) {
   const [view, to, slip, want = c.want] = await c.run(page);
   if (slip && !c.far)
@@ -259,6 +285,7 @@ try {
   const checks = [
     ...drops.map((c) => [c.name, (page, cdp, kind) => drop(page, cdp, kind, c)]),
     ['divider, slip back', resize],
+    ['drag marks above the divider', stacking],
   ];
   let failures = 0;
   for (const width of [1440, 390])
