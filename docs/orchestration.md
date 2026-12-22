@@ -140,10 +140,21 @@ and watches shared with a view or an edit bypass that delay. The scheduler
 uses existing turns and checks current ownership each time. Quiet turns skip
 ranking when no read can send.
 
+A read plan selects current windows without drawing them. The turn draws
+once after updating history bounds, even when a relay answer arrives with
+new notes. The first Home preview can still draw between batches.
+
+With visible views, an automatic plan due at or just after a background
+redraw can yield until 250 ms past its two-second interval. It stays
+pending for the next eligible turn. Commands and publication changes
+bypass the delay.
+
 The engine scheduler owner checks aggregate socket opens and frames in short
 windows after a simultaneous disconnect, including relays with equal event
 counts. Per-relay spacing alone can still synchronize the whole set. Check
 verified catch-up and fresh delivery after idle on the same fixture.
+Compare Home and Global duplicates with Fresh messages and CPU in that interval.
+Check inactive mentions with kind 42 on one route to exclude Global.
 
 ## Stats and protocol
 

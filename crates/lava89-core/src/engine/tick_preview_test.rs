@@ -107,3 +107,32 @@ fn quiet_visitor_global_keeps_a_preview_around_its_latest_note() {
     assert_eq!(engine.views["recent-first"].rows.len(), 1);
     assert_eq!(engine.views["recent-first"].rows[0].id, recent.id);
 }
+
+#[test]
+fn relay_answer_and_due_plan_draw_the_same_window_once() {
+    let mut engine = Engine::new();
+    let now = 1_800_000_000_000;
+    engine.input(
+        Input::Open {
+            sub: "feed".into(),
+            query: Query {
+                source: Source::Global,
+                ..Default::default()
+            },
+        },
+        now,
+    );
+    engine.set_background(true);
+    engine.tick(now);
+    engine.drain();
+    // A new note dirties the feed while EOSE asks for another read plan.
+    engine.views.get_mut("feed").expect("open view").dirty = true;
+    engine.network.profiles_changed = true;
+    engine.tick(now + 3_000);
+    let draws = engine
+        .drain()
+        .into_iter()
+        .filter(|out| matches!(out, Output::Fresh { sub, .. } if sub == "feed"))
+        .count();
+    assert_eq!(draws, 1);
+}

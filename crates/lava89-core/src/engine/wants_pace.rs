@@ -2,6 +2,9 @@
 use super::super::Engine;
 /// Spacing of plans nobody is waiting on (see `set_background`).
 const BACKGROUND_REPLAN_MS: u64 = 2000;
+/// One ordinary background turn. Keep automatic plans apart from redraws
+/// without starving them on sparse ticks or when a tab is throttled.
+const PLAN_YIELD_MS: u64 = 250;
 /// Longest a plan waits for a signed post to be written to a relay.
 const SEND_FIRST_MS: u64 = 3000;
 /// Spacing of the renders new events cause, so a burst of arrivals is shown in one batch.
@@ -40,29 +43,11 @@ impl Engine {
         let changed = std::mem::take(&mut self.network.profiles_changed) || delivery_changed;
         self.pace.due |= changed;
         if delivery_changed {
-            self.plan_in_turn(now);
+            self.replan(now);
         } else {
             self.plan_when_due(now);
         }
         changed
-    }
-
-    /// A plan a turn runs. Views that changed render before the plan rather than after it, so
-    /// the plan reads the windows the reader is about to see instead of selecting each one from
-    /// the whole store again. A background plan (one per BACKGROUND_REPLAN_MS at most) always
-    /// does; other plans only when this turn's flush is due, so arrivals still render in batches.
-    fn plan_in_turn(&mut self, now: u64) {
-        let render_first = self.pace.background || self.flush_due(now);
-        let stale: Vec<_> = self
-            .views
-            .iter()
-            .filter(|(_, v)| render_first && v.visible && v.dirty && v.window.is_some())
-            .map(|(sub, _)| sub.clone())
-            .collect();
-        for sub in stale {
-            self.render(&sub, false);
-        }
-        self.replan(now);
     }
 
     pub(in crate::engine) fn flush_due(&self, now: u64) -> bool {
@@ -75,9 +60,23 @@ impl Engine {
     }
 
     fn plan_when_due(&mut self, now: u64) {
-        let rested = now.saturating_sub(self.pace.last) >= BACKGROUND_REPLAN_MS;
-        if !(self.pace.due && (self.pace.prompt || !self.pace.background || rested)) {
+        if !self.pace.due {
             return;
+        }
+        if self.pace.background && !self.pace.prompt {
+            let elapsed = now.saturating_sub(self.pace.last);
+            if elapsed < BACKGROUND_REPLAN_MS {
+                return;
+            }
+            // A two-second plan tends to coincide with every other one-second
+            // redraw. Leave the plan due for a later turn, even if verification
+            // wakes us again immediately after the draw.
+            if elapsed < BACKGROUND_REPLAN_MS + PLAN_YIELD_MS
+                && (self.flush_due(now) || now.saturating_sub(self.last_flush) < PLAN_YIELD_MS)
+                && self.views.values().any(|v| v.visible)
+            {
+                return;
+            }
         }
         // A read plan can take a second or more once many authors are open, and the Worker
         // does nothing else meanwhile. While a post or reaction the reader just signed has not
@@ -92,6 +91,54 @@ impl Engine {
         } else {
             self.pace.held_for_send = None;
         }
-        self.plan_in_turn(now);
+        // The plan selects current windows itself. Leave drawing to the flush
+        // after relay answers and history changes have been applied.
+        self.replan(now);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::protocol::{Input, Query, Source};
+
+    #[test]
+    fn automatic_plan_yields_to_a_redraw_once_but_commands_do_not_wait() {
+        let mut engine = Engine::new();
+        let now = 1_800_000_000_000;
+        engine.input(
+            Input::Open {
+                sub: "feed".into(),
+                query: Query {
+                    source: Source::Global,
+                    ..Default::default()
+                },
+            },
+            now,
+        );
+        engine.set_background(true);
+        engine.tick(now);
+        let due = now + BACKGROUND_REPLAN_MS;
+        engine.network.profiles_changed = true;
+        engine.tick(due);
+        assert!(engine.pace.due);
+        assert_eq!(engine.last_flush, due);
+        assert_eq!(engine.pace.last, now);
+        engine.tick(due + 4);
+        assert_eq!(engine.pace.last, now);
+        let resumed = due + PLAN_YIELD_MS;
+        engine.tick(resumed);
+        assert_eq!(engine.pace.last, resumed);
+
+        // Even if throttling allows turns only at redraw time, a plan runs.
+        let late = resumed + BACKGROUND_REPLAN_MS + BACKGROUND_FLUSH_MS;
+        engine.network.profiles_changed = true;
+        engine.tick(late);
+        assert_eq!(engine.pace.last, late);
+        engine.defer_plans(Some(true));
+        engine.replan(late + 1);
+        engine.defer_plans(None);
+        engine.tick(late + 2);
+        assert_eq!(engine.pace.last, late + 2);
     }
 }
