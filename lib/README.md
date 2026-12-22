@@ -4,8 +4,8 @@ Read, follow and publish Nostr events from a web page. Relay connections,
 signature checks and duplicate removal run in a Web Worker, so your page
 stays responsive.
 
-- One `subscribe()` call reads several relays, verifies every event and keeps
-  listening for new ones.
+- One `subscribe()` call reads from several relays, verifies every event and
+  keeps listening for new ones.
 - A slow or silent relay does not hold back the others.
 - Posting uses the visitor's NIP-07 extension. The library never handles
   secret keys.
@@ -30,12 +30,12 @@ With Vite 7 or earlier, add this to `vite.config.js`. Vite 8 works without it.
 export default { optimizeDeps: { exclude: ['lava89lib'] } };
 ```
 
-Other bundlers are covered under
+For other bundlers, see
 [Browser support and bundlers](#browser-support-and-bundlers).
 
 ## Examples
 
-The three pages below are complete scripts, tested on every change. To run
+The three examples below are complete scripts, tested on every change. To run
 them with their HTML:
 
 ```sh
@@ -170,7 +170,7 @@ $('form').addEventListener('submit', async submit => {
   other replaceable events can arrive in several versions. Keep the newest.
 - Use `subscribe()` to show results as they arrive. `query()` returns once,
   after every relay has answered or the timeout has passed.
-- `onEose({ complete })` runs once. `complete` is `false` when a relay was
+- `onEose({ complete })` runs once. `complete` is `false` when a relay is
   still silent after `eoseTimeout`. Live events continue either way.
 - Result URLs are normalized: `wss://relay.example` becomes
   `wss://relay.example/`.
@@ -178,7 +178,7 @@ $('form').addEventListener('submit', async submit => {
 
 ## Identifiers
 
-`lava89lib/nip19` converts public identifiers without loading the engine.
+`lava89lib/nip19` converts public identifiers without loading the Wasm engine.
 
 | Function | Result |
 | --- | --- |
@@ -186,8 +186,8 @@ $('form').addEventListener('submit', async submit => {
 | `decode(value)` | Typed fields of an npub, note, nprofile, nevent or naddr |
 | `encodeNpub(pubkey)`, `encodeNote(id)` | The npub or note form of a hex value |
 
-All accept an optional `nostr:` prefix when decoding, throw a `TypeError` for
-invalid input and refuse `nsec` secret keys.
+`toPubkey` and `decode` accept an optional `nostr:` prefix and refuse `nsec`
+secret keys. All functions throw a `TypeError` for invalid input.
 
 ## How it works
 
