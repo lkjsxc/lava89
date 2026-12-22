@@ -138,7 +138,7 @@ try {
 
   async function composer(page) {
     await page.locator('.acct.out').click();
-    await view(page, 'account').locator('[data-f="extension"]').click();
+    await view(page, 'login').locator('[data-f="extension"]').click();
     await page.locator('.acct:not(.out)').waitFor();
     await tab(page, 'compose').click();
     const area = view(page, 'compose').locator('textarea.ctext');
