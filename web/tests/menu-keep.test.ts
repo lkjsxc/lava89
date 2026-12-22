@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { h } from '../src/shared/h.ts';
+import { bindRowPointer } from '../src/views/row-pointer.ts';
 import { createRowMenuAnchor } from '../src/wm/menu-row-anchor.ts';
 import { correctMenuScroll, openMenu, popoverOpen } from '../src/wm/menus.ts';
 
@@ -35,6 +36,23 @@ it('resolves a replaced exact post only in its own feed row', () => {
   expect(tracked.resolve()).toBe(replacement.querySelector('button'));
   replacement.remove();
   expect(tracked.resolve()).toBeUndefined();
+});
+
+it('tells a reply from the note it answers in the same row', () => {
+  const reply = () => {
+    const row = note('a');
+    row.prepend(h('div', { class: 'ref-acts', 'data-ref': 'p' }, h('button', { class: 'a-more' })));
+    return row;
+  };
+  const { row, list } = fixture();
+  row.remove();
+  const first = reply();
+  list.append(first);
+  const buttons = () => [...list.querySelectorAll('button')];
+  const [parent, own] = buttons().map((button) => createRowMenuAnchor(button)!);
+  first.replaceWith(reply());
+  expect(parent!.resolve()).toBe(buttons()[0]);
+  expect(own!.resolve()).toBe(buttons()[1]);
 });
 
 it('does not retarget a grouped activity menu to another act in the same row', () => {
@@ -96,4 +114,20 @@ it('keeps the menu and focused item, restores focus to the replacement, and dism
   await new Promise((r) => requestAnimationFrame(r));
   expect(popoverOpen()).toBe(false);
   expect(list.children.length).toBe(0);
+});
+
+it('closes on a press beside it without opening the row there, and the next press opens it', () => {
+  const { button, layer, row } = fixture();
+  const open = vi.fn();
+  bindRowPointer(row, 'button', open);
+  const press = () => {
+    row.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  };
+  openMenu(layer, button, [{ label: 'x', run: () => {} }]);
+  press();
+  expect(popoverOpen()).toBe(false);
+  expect(open).not.toHaveBeenCalled();
+  press();
+  expect(open).toHaveBeenCalledOnce();
 });

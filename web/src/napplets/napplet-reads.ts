@@ -58,6 +58,41 @@ export const settled = (state: SubState | undefined): boolean =>
   (state.phase === 'failed' ||
     (state.phase === 'done' && state.relaysAsked > 0 && state.relaysAnswered >= state.relaysAsked));
 
+/** Whether a filter asks for this event (NIP-01). A `search` is the relay's to judge, so it never rules one out. */
+function matches(filter: Selector, event: AppletEvent): boolean {
+  const has = (key: string, value: unknown): boolean => {
+    const list = filter[key];
+    return !Array.isArray(list) || list.includes(value);
+  };
+  const { since, until } = filter;
+  return (
+    has('ids', event.id) &&
+    has('authors', event.pubkey) &&
+    has('kinds', event.kind) &&
+    !(typeof since === 'number' && event.created_at < since) &&
+    !(typeof until === 'number' && event.created_at > until) &&
+    Object.entries(filter).every(
+      ([key, list]) =>
+        !/^#[A-Za-z]$/.test(key) ||
+        !Array.isArray(list) ||
+        event.tags.some((tag) => tag[0] === key[1] && list.includes(tag[1])),
+    )
+  );
+}
+
+/** A subscription's first page: of the newest-first `events`, each filter's newest `limit`. */
+export function firstPage(
+  filters: readonly Selector[],
+  events: readonly AppletEvent[],
+): Set<AppletEvent> {
+  return new Set(
+    filters.flatMap((filter) => {
+      const found = events.filter((event) => matches(filter, event));
+      return typeof filter.limit === 'number' ? found.slice(0, filter.limit) : found;
+    }),
+  );
+}
+
 export const rawEvents = (rows: readonly Row[]): AppletEvent[] =>
   rows.flatMap((row) => (row.kind === 'applet-event' && row.event ? [row.event] : []));
 

@@ -57,6 +57,7 @@ try {
       await context.addInitScript(() => {
         if (window !== window.top) return;
         localStorage.setItem('lkjstr:mock', '{"live":false}');
+        if (localStorage.getItem('lkjstr:layout:main')) return; // a reload keeps the tabs the reader had
         const state = {
           type: 'pane',
           id: 'fixture',
@@ -83,6 +84,16 @@ try {
             .map((view) => [view.dataset.kind, view.scrollTop]),
           pageScroll: scrollY,
         }));
+      // Rows that arrive above the link move scrollTop while the link holds its place on screen: wait them out.
+      const settled = async () => {
+        for (let last = await snapshot(), same = 0; ; ) {
+          await page.waitForTimeout(100);
+          const next = await snapshot();
+          same = JSON.stringify(next) === JSON.stringify(last) ? same + 1 : 0;
+          if (same === 5) return next;
+          last = next;
+        }
+      };
       const input = async (link, mode) => {
         if (mode === 'enter') return page.keyboard.press('Enter');
         if (mode === 'mouse') return link.click();
@@ -93,10 +104,11 @@ try {
       };
       const verify = async (kind, link, expected, modes = ['mouse', 'touch', 'enter']) => {
         for (const mode of modes) {
-          await link.scrollIntoViewIfNeeded();
+          // A row still arriving can be redrawn under the scroll: find it once more.
+          await link.scrollIntoViewIfNeeded().catch(() => link.scrollIntoViewIfNeeded());
           await page.bringToFront();
           if (mode === 'enter') await link.focus();
-          const before = await snapshot();
+          const before = await settled();
           assert.ok(before.active.length > 0, 'lava89 has an active tab');
           const count = opened;
           const [pop] = await Promise.all([
@@ -124,7 +136,11 @@ try {
       await verify('inline twitter.com', anchor(home, '.text a', twitter), twitter);
       await verify('X post', anchor(home, '.xsrc', x), x);
       await verify('Twitter post', anchor(home, '.xsrc', twitter), twitter);
-      await verify('post entity', home.locator('.xlink').first(), 'https://x.com/hashtag/Reading');
+      await verify(
+        'post entity',
+        anchor(home, '.xlink', 'https://x.com/hashtag/Reading'),
+        'https://x.com/hashtag/Reading',
+      );
       await verify(
         'link card',
         home.locator('.link-card[href="https://news.example/picture"]').first(),

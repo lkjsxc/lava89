@@ -106,6 +106,10 @@ export async function checkPage(browser, base, width, options, run) {
 export async function draftDate(browser, base, width, lang) {
   await checkPage(browser, base, width, { lang, tab: 'articles' }, async (page) => {
     await page.goto(base);
+    await page
+      .locator('.view[data-kind="articles"]:visible')
+      .getByRole('tab', { name: lang === 'ja' ? '自分の記事' : 'Yours', exact: true })
+      .click();
     const drafts = page.locator('.view[data-kind="articles"]:visible .wdrafts');
     const draft = drafts.locator('.wdraft-open');
     await draft.waitFor();

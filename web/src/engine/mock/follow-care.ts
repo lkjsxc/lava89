@@ -1,19 +1,27 @@
 // Follow care in the mock (docs/engine-proposals/2026-12-14-follow-care.md): this device's list is the reader's
 // follows; a probe hears four of the reader's relays settle differently: one has the same list, one an older copy
 // with people since dropped, one none, one never answers. Timings leave the asking state on screen for shots.
+
 import type { FollowCareProgress, FollowCareUpdate, FromEngine, ToEngine } from '../protocol.ts';
 import type { Core } from './engine.ts';
+import { mutedPerson } from './follow-packs.ts';
 import { byHandle } from './people.ts';
 
 const DAY_S = 86_400;
 const DEVICE = 'c3'.repeat(32);
 const OLDER = 'b7'.repeat(32);
 const key = (handle: string): string => byHandle(handle).author.pubkey;
-const progress = (sent: number, terminal: number, verified: number): FollowCareProgress => ({
-  eligibleRelays: 4,
+const progress = (
+  sent: number,
+  terminal: number,
+  verified: number,
+  outside = 0,
+): FollowCareProgress => ({
+  eligibleRelays: 4 + outside,
   skipped: { offline: 1, blocked: 1, disabled: 0, unconfigured: 3 },
-  selectedRelays: 4,
-  scheduledFilters: 4,
+  selectedRelays: 4 + outside,
+  outsideRelays: outside,
+  scheduledFilters: 4 + outside,
   sentFilters: sent,
   terminalFilters: terminal,
   verifiedFilters: verified,
@@ -55,6 +63,11 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
       send({ kind: 'finished', outcome: { kind: 'failed', error }, progress: NONE });
       return true;
     }
+    // Relays open for other people's notes; the first still has the older copy.
+    const others = Array.from(
+      { length: core.followCare === 'many' ? 8 : 0 },
+      (_, i) => `wss://outbox${i + 1}.example.com`,
+    );
     const probe = msg.query.mode === 'probe';
     const nowS = Math.floor(asOfMs / 1000);
     const device = [...core.world.state.following];
@@ -65,7 +78,7 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
       ...(core.followCare === 'many'
         ? Array.from({ length: 60 }, (_, i) => `a${i.toString(16)}`.padStart(64, 'e'))
         : []),
-    ];
+    ].filter((k) => !mutedPerson(core.world, k)); // the Worker leaves muted people out
     // Another client's newer list, which this device never received.
     const newer = core.followCare === 'newer';
     const NEWER = 'd1'.repeat(32);
@@ -91,7 +104,7 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
       kind: 'started',
       account: me,
       cohortBase: { kind: 'held', id: DEVICE, createdAtS: deviceAtS },
-      planned: probe ? progress(0, 0, 0) : NONE,
+      planned: probe ? progress(0, 0, 0, others.length) : NONE,
     });
     list(DEVICE, deviceAtS, device, null);
     if (!probe) {
@@ -109,6 +122,7 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
         kind: 'relayProgress',
         observation: {
           relay,
+          outside: others.includes(relay),
           status: { kind },
           snapshot:
             kind !== 'eoseVerified' ? null : relay !== same ? OLDER : newer ? NEWER : DEVICE,
@@ -116,10 +130,15 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
         },
       });
     at(250, () => {
-      for (const relay of [same, old, empty, silent]) seen(relay, 'sent');
+      for (const relay of [same, old, empty, silent, ...others]) seen(relay, 'sent');
     });
     at(900, () => (seen(same, 'eoseVerified'), seen(old, 'verifying')));
-    at(1500, () => (seen(old, 'eoseVerified'), seen(empty, 'eoseNoMatching')));
+    at(1500, () => {
+      seen(old, 'eoseVerified');
+      seen(empty, 'eoseNoMatching');
+      for (const relay of others)
+        seen(relay, relay === others[0] ? 'eoseVerified' : 'eoseNoMatching');
+    });
     at(4000, () => {
       send({
         kind: 'relayProgress',
@@ -133,7 +152,17 @@ export function createFollowCareMock(core: Core, post: (msg: FromEngine) => void
       if (newer) list(NEWER, nowS - DAY_S, [...device, key('priya')], same);
       else list(DEVICE, deviceAtS, device, same);
       list(OLDER, nowS - 41 * DAY_S, older, old);
-      send({ kind: 'finished', outcome: { kind: 'partial' }, progress: progress(4, 4, 2) });
+      if (others[0]) list(OLDER, nowS - 41 * DAY_S, older, others[0]);
+      send({
+        kind: 'finished',
+        outcome: { kind: 'partial' },
+        progress: progress(
+          4 + others.length,
+          4 + others.length,
+          others.length ? 3 : 2,
+          others.length,
+        ),
+      });
       req = undefined;
     });
     return true;

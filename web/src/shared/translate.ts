@@ -1,13 +1,19 @@
 // On-device translation uses the browser's APIs or explicitly installed Bergamot models.
+import { chinese, scriptLanguage } from './note-script.ts';
 import { offlineTranslation } from './offline-translator.ts';
-import { offlineSources } from './translation-models.ts';
+import { modelTag, offlineRoute, offlineSources } from './translation-pairs.ts';
 import type { DownloadPlan } from './translation-worker-protocol.ts';
 
 /** What a translation came to. `from` is a BCP 47 primary tag. `consent`: the downloadable model is needed and
  *  `plan.downloadBytes` are still to fetch; nothing is fetched until the reader agrees. `failed` with `download`
  *  failed while fetching an agreed model. */
 export type Translated =
-  | { readonly k: 'done'; readonly from: string; readonly text: string }
+  | {
+      readonly k: 'done';
+      readonly from: string;
+      readonly text: string;
+      readonly viaEnglish?: boolean;
+    }
   | { readonly k: 'same'; readonly from: string }
   | { readonly k: 'unknown' }
   | { readonly k: 'unsupported' }
@@ -50,17 +56,9 @@ const api = <T>(name: string): T | undefined =>
   (globalThis as unknown as Record<string, T | undefined>)[name];
 const primary = (tag: string): string => tag.toLowerCase().split(/[-_]/)[0] ?? '';
 
-/** A script check for when no detector answers: kana is Japanese, hangul Korean, Han alone Chinese. Latin and
- * the rest are shared by too many languages to name one. */
-export function scriptLanguage(text: string): string | undefined {
-  if (/[぀-ヿ]/.test(text)) return 'ja';
-  if (/[가-힯ᄀ-ᇿ]/.test(text)) return 'ko';
-  if (/\p{Script=Han}/u.test(text)) return 'zh';
-  return undefined;
-}
-
 let detector: ReturnType<DetectorApi['create']> | undefined;
-/** The note's language: the browser's detector when it is sure enough, else the script check. */
+/** The note's language: the browser's detector when it is sure enough, else lava89's own in the translation Worker, else
+ *  what the letters alone say. */
 export async function detectLanguage(text: string): Promise<string | undefined> {
   const d = api<DetectorApi>('LanguageDetector');
   if (d) {
@@ -70,12 +68,15 @@ export async function detectLanguage(text: string): Promise<string | undefined> 
         const best = (await (await detector).detect(text))[0];
         // Below half the detector is guessing; "und" is its own word for not knowing.
         if (best && best.confidence >= 0.5 && best.detectedLanguage !== 'und')
-          return primary(best.detectedLanguage);
+          return primary(best.detectedLanguage) === 'zh'
+            ? chinese(text)
+            : primary(best.detectedLanguage);
       }
     } catch {
       detector = undefined;
     }
   }
+  if (offlineTranslation.enabled()) return offlineTranslation.language(text);
   return scriptLanguage(text);
 }
 
@@ -139,9 +140,9 @@ export async function translateText(
   if (known) return known;
   const t = api<TranslatorApi>('Translator');
   if (!t && !offlineTranslation.enabled()) return { k: 'unsupported' };
-  const from = options.from ? primary(options.from) : await detectLanguage(text);
+  const from = options.from ? modelTag(options.from) : await detectLanguage(text);
   if (!from) return { k: 'unknown' };
-  if (from === primary(to)) return { k: 'same', from };
+  if (from === modelTag(to)) return { k: 'same', from };
   const offline = async (fallback: Translated): Promise<Translated> => {
     if (!offlineTranslation.enabled()) return fallback;
     const r = await offlineTranslation.translate(text, from, to, {
@@ -149,7 +150,13 @@ export async function translateText(
       signal: options.signal,
       onProgress: (loaded, total) => options.progress?.(total ? loaded / total : 0, total),
     });
-    if (r.k === 'done') return remember(key, { k: 'done', from, text: r.text });
+    if (r.k === 'done')
+      return remember(key, {
+        k: 'done',
+        from,
+        text: r.text,
+        viaEnglish: (offlineRoute(from, to)?.length ?? 0) > 1,
+      });
     if (r.k === 'consent') return { k: 'consent', from, plan: r.plan };
     if (r.k === 'unsupported') return fallback;
     if (r.k === 'too-long' || r.k === 'cancelled') return { k: r.k };
@@ -166,15 +173,14 @@ export async function translateText(
   }
 }
 
-// The browser's Translator cannot list its languages; these are the ones most written on Nostr. The downloadable
-// models add their own sources.
-const COMMON = ['en', 'ja', 'zh', 'ko', 'es', 'pt', 'fr', 'de', 'ru'];
+// The browser's Translator cannot list its languages; these are the ones most written on Nostr.
+const COMMON = ['en', 'ja', ...offlineSources('en')];
 /** Languages the reader can name as a note's language, when detection failed or guessed one that cannot be
  *  translated: those this device can translate into `to`, without `to` itself and the language already tried. */
 export function sourceChoices(to: string, tried?: string): string[] {
   const offline = offlineTranslation.enabled() ? offlineSources(to) : [];
   const browser = api<TranslatorApi>('Translator') ? COMMON : [];
-  return [...new Set([...offline, ...browser])].filter((l) => l !== primary(to) && l !== tried);
+  return [...new Set([...offline, ...browser])].filter((l) => l !== modelTag(to) && l !== tried);
 }
 
 /** A language's name in the interface language ("Japanese", 「日本語」), or its tag when the browser has none. */

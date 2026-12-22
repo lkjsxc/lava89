@@ -26,7 +26,7 @@ export function createInvoiceDisplay(
     manual() {
       if (Date.now() < invoice.expiresAt) node.replaceChildren(invoiceHandoff(invoice, valid, pay));
     },
-    update(line: HTMLElement, outcome: WalletPhase): boolean {
+    update(line: HTMLElement, outcome: WalletPhase, unsent = false): boolean {
       const remaining = invoice.expiresAt - Date.now();
       const amount = zapSats(invoice.amountMsat);
       const text =
@@ -40,7 +40,9 @@ export function createInvoiceDisplay(
                 ? t('zap.walletWaiting')
                 : remaining <= 0
                   ? t('zap.expired')
-                  : t('zap.waiting', { amount, minutes: Math.ceil(remaining / 60_000) });
+                  : unsent
+                    ? t('zap.walletUnsent')
+                    : t('zap.waiting', { amount, minutes: Math.ceil(remaining / 60_000) });
       if (line.textContent !== text) line.textContent = text;
       if (remaining > 0 || expired || outcome !== 'manual') return false;
       expired = true;

@@ -97,7 +97,7 @@ impl Engine {
         }
     }
 
-    /// Release at most twelve diagnostic candidates, in descending queue
+    /// Release at most forty diagnostic candidates, in descending queue
     /// order. A promoted ordinary row keeps its own ID and byte charge.
     pub(in crate::engine) fn yield_care_queue(&mut self) {
         let indices: Vec<_> = self
@@ -124,7 +124,7 @@ impl Engine {
     }
 
     pub fn follow_care_deadline(&self) -> Option<u64> {
-        self.network.care.as_ref().map(Probe::deadline)
+        self.network.care.as_ref().map(Probe::wake_at)
     }
 
     pub fn start_follow_care(&mut self, client: u64, start: Start, now: u64) -> Vec<Output> {

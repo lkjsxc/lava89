@@ -17,7 +17,6 @@ pub mod prefetch;
 pub mod relays;
 pub mod requests;
 pub mod store;
-pub mod timeline;
 pub mod view;
 
 pub use view::{LauncherChoice, View, launcher_choices};

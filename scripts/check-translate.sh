@@ -15,7 +15,8 @@ trap 'rm -rf "$scratch"' EXIT
 export TMPDIR="$scratch"
 cd web
 node_modules/.bin/vitest run tests/note-translate.test.ts tests/translate-panel.test.ts \
-  tests/offline-translation.test.ts tests/translation-stored.test.ts tests/guide.test.ts
+  tests/offline-translation.test.ts tests/translation-stored.test.ts tests/translation-models.test.ts \
+  tests/note-language.test.ts tests/guide.test.ts
 node scripts/check.ts --static-only
 node_modules/.bin/biome format scripts src tests
 node_modules/.bin/tsc -p .

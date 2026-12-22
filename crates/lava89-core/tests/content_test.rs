@@ -74,6 +74,58 @@ fn bare_web_urls_end_before_japanese_and_trailing_punctuation() {
 }
 
 #[test]
+fn enclosing_parenthesis_is_not_part_of_a_url_with_its_own_pair() {
+    for (url, after) in [
+        ("https://en.wikipedia.org/wiki/Rust_(film)", ")"),
+        ("https://en.wikipedia.org/wiki/Rust_(film)", ")."),
+        ("https://en.wikipedia.org/wiki/Rust_(film)", "."),
+    ] {
+        assert_eq!(
+            segments(&format!("(see {url}{after}"), &[]),
+            vec![
+                Segment::Text("(see ".into()),
+                Segment::Link(url.into()),
+                Segment::Text(after.into()),
+            ],
+        );
+    }
+    assert_eq!(
+        segments("(https://example.com/cat_(1).png)", &[]),
+        vec![
+            Segment::Text("(".into()),
+            Segment::Image("https://example.com/cat_(1).png".into()),
+            Segment::Text(")".into()),
+        ],
+    );
+}
+
+#[test]
+fn hashtags_end_before_japanese_closing_punctuation() {
+    for (tag, after) in [
+        ("日本語", "。"),
+        ("nostr", "、"),
+        ("nostr", "！"),
+        ("nostr", "」。"),
+        ("ที่", "。"),
+        ("हिन्दी", "!"),
+        ("nostr", "❤\u{fe0f}"),
+    ] {
+        let text = format!("#{tag}{after}");
+        assert_eq!(
+            segments(&text, &[]),
+            vec![Segment::Hashtag(tag.into()), Segment::Text(after.into())],
+        );
+        assert_eq!(
+            lava89_protocol::content_derived_tags(&text, &[], &[]),
+            vec![vec!["t".to_owned(), tag.to_owned()]],
+        );
+    }
+    for plain in ["#", "#。", "#a/b。", "#\u{fe0f}\u{20e3}"] {
+        assert_eq!(segments(plain, &[]), vec![Segment::Text(plain.into())]);
+    }
+}
+
+#[test]
 fn full_checksummed_web_path_segments_match_native_nostr_references()
 -> Result<(), lava89_protocol::Nip19Error> {
     let key = "a".repeat(64);

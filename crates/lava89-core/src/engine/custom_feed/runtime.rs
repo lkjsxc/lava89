@@ -7,7 +7,20 @@ use lava89_protocol::NostrFilter;
 use std::collections::HashSet;
 
 pub(in crate::engine) fn events(store: &Store, query: &Query) -> Vec<Event> {
-    candidates(store, &compile(store, query).branches)
+    let branches = compile(store, query).branches;
+    let Some(read) = query.filters.applet.as_ref().filter(|read| read.finite) else {
+        return candidates(store, &branches);
+    };
+    let mut seen = HashSet::new();
+    let mut events = Vec::new();
+    for branch in &branches {
+        let mut page = candidates(store, std::slice::from_ref(branch));
+        page.retain(|event| !read.events || super::applet::raw(event));
+        page.sort_by(|a, b| (b.created_at, &a.id).cmp(&(a.created_at, &b.id)));
+        page.truncate(branch.filter.limit.unwrap_or(50) as usize);
+        events.extend(page.into_iter().filter(|e| seen.insert(e.id.clone())));
+    }
+    events
 }
 
 pub(in crate::engine) fn candidates(store: &Store, branches: &[Branch]) -> Vec<Event> {

@@ -87,7 +87,7 @@ function row(w: World, s: Spec, i: number, me: string): FollowPackRow {
   };
 }
 
-const mutedPerson = (w: World, pubkey: string): boolean =>
+export const mutedPerson = (w: World, pubkey: string): boolean =>
   w.state.mutes.some((m) => m.k === 'person' && m.pubkey === pubkey);
 
 /** Members in the pack's order; a muted member has `author.muted`, as on both engine read paths. */
@@ -124,6 +124,13 @@ export function packMembers(w: World, q: Query): PersonRow[] | undefined {
 /** Refuses what the engine refuses: another revision, nonmembers, self, muted or already followed people. */
 export function followMany(core: Core, me: string, a: FollowManyAction): boolean {
   const w = core.world;
+  if (a.as === me && a.address === undefined && a.revision === undefined) {
+    const people = a.pubkeys.filter((k) => !w.state.following.has(k));
+    if (!people.length || people.some((k) => k === me || mutedPerson(w, k))) return false;
+    for (const pubkey of people) w.state.following.add(pubkey);
+    core.resync(undefined, true);
+    return true;
+  }
   const at = SPECS.findIndex((s) => address(s) === a.address);
   const spec = SPECS[at];
   if (a.as !== me || !spec || a.revision !== hex(at + 1)) return false;

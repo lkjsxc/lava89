@@ -196,7 +196,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   the filter still focuses it. The New tab shortcut focuses the filter on every device,
   and a fine primary pointer also focuses it when New tab opens.
   `N` goes to the Post tab that is open (a setting: always a new one).
-- Menus close on outside press, Escape, a reader's scroll and after choosing. Only a scroll that carries the menu's
+- Menus close on outside press, Escape, a reader's scroll and after choosing. The press that closes a menu does not
+  also open the row under it; a button under it still works. Only a scroll that carries the menu's
   anchor counts: another tile's list settling (after a resize, a picture) leaves an open menu in place. A note's or act's three-dot menu
   follows the exact row through redraws and reading-position corrections, keeping its keyboard focus; if its
   target leaves the list, it closes. No close buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
@@ -853,23 +854,26 @@ explains how built-in hints coexist with Vimium.
   720px. A visitor sees one line and Sign in; a read-only account reads everything with its Follow buttons off.
 - Open reads this device's list once (no relay traffic): a faint label, then "412 people · signed 2026/12/03 14:02" in
   15px tabular figures, or that the device holds no list yet, or that its list could not be used and why. A list with
-  muted people left out says so. Under it one filled button, Ask relays, and the faint sentence that it asks up to six
-  connected read relays once and signs or saves nothing. The button is the only control that reaches relays.
+  muted people left out says so. Under it one filled button, Ask relays, and the faint sentence that it asks up to twenty
+  connected relays once, the reader's own first, and signs or saves nothing. The button is the only control that reaches relays.
 - While asking, the button reads Stop (the same node, so the keyboard keeps it) and the sentence counts the relays.
   Relay copies follow as ledger lines at hairlines: the relay's address cut on its own, its state on the right
   (Waiting, Asked, Checking the signature, No follow list here, or one plain reason such as no answer in 15 seconds),
   and once settled the copy against this device: Same as this device, Older copy, Newer than this device, or another
   list signed at the same second, with a faint line of its size, date and how many it names that yours does not.
-  The head carries the time of the ask; the answers are a sample, never "your relays".
+  The head carries the time of the ask; the answers are a sample, never "your relays". Past six relays only copies
+  that differ from this device stay out; one closed line counts the rest and opens to list them.
 - One faint coverage sentence follows: asked N of your M relays (sent requests, not receipts), the ones not asked by
-  reason (offline, private or needing sign-in, reading off, past the first six), and that other relays may hold other
-  copies. Relays outside the reader's list are counted only in its tooltip: they are not the reader's relays and an
-  outbox reader can hold dozens.
+  reason (offline, private or needing sign-in, reading off, past the first twenty), and that other relays may hold other
+  copies. It adds how many open relays outside the reader's list were asked too, since a lost list often survives only
+  there, and each such copy says so. Those that could not be asked are counted only in its tooltip.
 - Only in relay copies, with the count, lists the people some copy names and this device's list does not, most copies
   first, then the newest copy. They are ordinary person rows (face, name, about, Follow) with one faint line of how
   many copies name them and the newest copy's date; 32 at a time through one subscription, Previous and Next with
-  "33–64 of 412" between them. Each Follow is one press on the usual follow action, so nothing is followed in bulk or
-  by default. Without a list on this device, or while some copy is newer or signed at the same second, no one is
+  "33–64 of 412" between them. Each Follow is one press on the usual follow action. Above them one filled button,
+  Follow all N again, returns everyone in one signed edit that removes nobody; the sentence beside it gives the size
+  of the list before and after, and the one under the heading says the names include people the reader unfollowed.
+  Without a list on this device, or while some copy is newer or signed at the same second, no one is
   offered and one sentence says why: following from there would replace that copy. The Worker refuses such an edit
   too (follow-list-newer), from any tab, while the read that saw the copy lives.
 - Answers live only in the tab. Hiding the page, a change of account, mutes or relay settings clears them with one

@@ -2,7 +2,7 @@
 ## Purpose
 [Emoji set coverage](engine-proposals/2026-12-22-emoji-limits.md) and [live participant counts](engine-proposals/2026-12-22-live-participants.md) are available.
 Protocol 38 adds the Follow packs tab ([engine contract](engine-proposals/2026-12-15-follow-packs.md), [design](design.md#follow-packs)).
-Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) reads for its tab ([design](design.md#follow-care)); no dormancy or history.
+Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) reads; 39 [follows a lost list again](engine-proposals/2026-12-23-follow-again.md).
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
 Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
 Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) share shortcodes.
@@ -13,7 +13,7 @@ The picker holds 4096 custom emoji and says when cut; zap lists page older ([lim
 NIP-19 tokens and URIs share lookup. [Kind-0 profile quotes](engine-proposals/2026-12-05-profile-address-quotes.md) open Profile.
 The [train](engine-shipping.md) shares three verification slots and publishes exclusively. The one-second cold-name target and public-host CORS remain open.
 The [library](../lib/README.md) has [budgets](engine-proposals/2026-12-22-library-budgets.md), detailed queries and cancelable AUTH with saved refusals.
-The [Bergamot Worker](interface-translate.md) translates Japanese and English on this device after consent. Models come from `/translation-assets`.
+The [Bergamot Worker](interface-translate.md) translates 22 languages into English and Japanese on this device after consent (`/translation-assets`).
 ## Napplet tabs (2026-12-01)
 Protocol 24 runs [napplet artifacts](interface-napplets.md) in sandboxed tabs; shared links pass relay hints. Protocol 27 adds [picks](napplet-picks.md).
 Verified manifests enter the local store. Napplet Home uses ordinary post rows, and runners reuse verified artifact bytes on wake.

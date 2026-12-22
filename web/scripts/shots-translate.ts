@@ -64,7 +64,7 @@ async function standIn(page: Page, lang: 'ja' | 'en', detected: string): Promise
         }),
       };
       const Real = Worker;
-      const total = lang === 'ja' ? 54_562_072 : 59_729_687;
+      const total = lang === 'ja' ? 39_851_000 : 40_911_063;
       const pending = { cachedBytes: 4_960_506, downloadBytes: total - 4_960_506 };
       // The app calls it with new, so it stays a constructor; other Workers are the real ones.
       g.Worker = new Proxy(Real, {
@@ -83,14 +83,17 @@ async function standIn(page: Page, lang: 'ja' | 'en', detected: string): Promise
                   value: {
                     k: 'stored',
                     stored: {
-                      bytes: 59_729_687 + 4_128_360 + 796_275,
+                      bytes: 59_729_687 + 37_014_089 + 5_633_000,
                       pairs: {
-                        'ja>en': { cachedBytes: 59_729_687, downloadBytes: 0 },
-                        'en>ja': { cachedBytes: 9_885_141, downloadBytes: 44_676_931 },
+                        'ja>en': { cachedBytes: 40_911_063, downloadBytes: 0 },
+                        'es>en': { cachedBytes: 30_039_169, downloadBytes: 0 },
+                        'en>ja': { cachedBytes: 9_885_141, downloadBytes: 29_965_859 },
                       },
                     },
                   },
                 });
+              else if (req.k === 'detect')
+                say({ k: 'result', value: { k: 'language', tag: detected } });
               else if (req.k === 'translate' && !req.allowDownload)
                 say({ k: 'result', value: { k: 'consent', plan: pending } });
               else if (req.k === 'translate')
@@ -110,12 +113,12 @@ async function standIn(page: Page, lang: 'ja' | 'en', detected: string): Promise
 }
 
 async function offline(page: Page, lang: 'ja' | 'en', step: 'consent' | 'getting' | 'choose') {
-  await standIn(page, lang, step === 'choose' ? 'zh' : lang === 'ja' ? 'en' : 'ja');
+  await standIn(page, lang, step === 'choose' ? 'hi' : lang === 'ja' ? 'en' : 'ja');
   const row = page.locator('.view[data-kind="home"]:visible .note[data-note]:has(.text)').first();
   await row.locator('.acts:not(.ref-acts) > .a-more').click();
   await page.getByRole('menuitem', { name: lang === 'ja' ? '翻訳する' : 'Translate' }).click();
   await row.locator('.trans > .tline').waitFor();
-  if (step === 'choose') return void (await row.locator('.trans .tline .lnk').first().waitFor());
+  if (step === 'choose') return void (await row.locator('.trans .tline select.tfrom').waitFor());
   await row.locator('.trans > .tacts .btn').waitFor();
   if (step === 'getting') {
     await row.locator('.trans > .tacts .btn').click();

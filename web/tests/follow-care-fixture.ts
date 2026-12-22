@@ -88,9 +88,9 @@ export const seen = (
 export const DEVICE_KEYS = [k('1'), k('2'), k('3')];
 export const OLD_KEYS = [k('1'), k('4'), k('5')];
 
-export function setup() {
+export function setup(version = 33) {
   vi.useFakeTimers();
-  const x = vaultEnv({}, 33);
+  const x = vaultEnv({}, version);
   const queries: FollowCareQuery[] = [];
   const closes: ReturnType<typeof vi.fn>[] = [];
   let receive: (s: FollowCareState) => void = () => {};

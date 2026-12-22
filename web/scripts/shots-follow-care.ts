@@ -38,6 +38,14 @@ export async function followCareShots(
     ask('done', '.fc-lost .fc-say'),
     '{"live":false,"followCare":"newer"}',
   );
+  // One press for everyone: the sentence that says how many came back.
+  await scene('follow-care-again', '/', async (page) => {
+    await ask('done', person)(page);
+    await page.locator(`${tab} [data-f="fc-all"]`).click();
+    await page.locator(`${tab} .fc-act .said`).waitFor({ timeout: 20_000 });
+  });
+  // More than six relays: only the copies that differ stand alone.
+  await scene('follow-care-many', '/', ask('done', person), '{"live":false,"followCare":"many"}');
   // Past 32 people: the pager under the first page, scrolled into view.
   await scene(
     'follow-care-pages',

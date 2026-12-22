@@ -21,6 +21,7 @@ fn admitted_applet_heads_share_visible_priority_and_last_owner() {
                 relays: vec![],
                 events: true,
                 manifests: false,
+                finite: false,
             }),
             ..Default::default()
         },

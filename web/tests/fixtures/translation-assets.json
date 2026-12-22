@@ -2,39 +2,359 @@
   "source": "https://firefox-settings-attachments.cdn.mozilla.net",
   "files": [
     {
-      "path": "main-workspace/translations-models/2b066368-11b5-4cee-92e8-e6156b334f80.bin",
-      "bytes": 43977787,
-      "sha256": "3a603e20bfe1be86071913f9e23ab5129075bc0a8490151020ac4821e4f17302"
+      "path": "main-workspace/translations-models-v2/113f0d05-ad64-4311-b74f-9366f2a8c628.zst",
+      "bytes": 347743,
+      "sha256": "48763c078bb47d9be23559a1e50971545874382fc68a51faa7a39c2ff922768b"
     },
     {
-      "path": "main-workspace/translations-models/4e19636e-4644-4072-8a05-9ef695d4a3ae.bin",
-      "bytes": 43849787,
-      "sha256": "59ae659f9bb63e4f81f474fe3c03d3f4499434b5f9e779fab7c12a45f31fd562"
+      "path": "main-workspace/translations-models-v2/172680a0-ffd1-4c00-8b35-216898c4f462.zst",
+      "bytes": 21611407,
+      "sha256": "1a1d3db174f2e555a2d5d11abc303cc839a84dace2de1dcc46d65e3a217d3a7c"
     },
     {
-      "path": "main-workspace/translations-models/4e6b3270-8a2f-491d-b717-f99749328622.bin",
-      "bytes": 9348172,
-      "sha256": "525f412f0d210536c2933c78ae395fa0bf2b5ee6cc5dda61ebc2e79410ebaee4"
+      "path": "main-workspace/translations-models-v2/193c17c2-1c17-4fd3-b810-7de7d376a4ea.zst",
+      "bytes": 22030075,
+      "sha256": "f2543035eb4e0cf7814d373e7ae69a10d6b48bdcb47121b372ae7b796bbdf9e6"
     },
     {
-      "path": "main-workspace/translations-models/5c1a663f-5736-4100-b681-c6737fe79cb5.spm",
-      "bytes": 827144,
-      "sha256": "3b3d9f8f3a034d98d0a476f1794fa79c01e4e98a967ceb6777a66ba2d03ec1e1"
+      "path": "main-workspace/translations-models-v2/20260901210120--f62bc4c8-4ab7-4393-ba90-c6424e407eed--df7c8cfe-6ab9-457c-940a-d4436ed73b9f.zst",
+      "bytes": 22222762,
+      "sha256": "7ea801682242498cb1ab3fcd7c17ed78d27849608cb9277781d27fe963b0c8bc"
     },
     {
-      "path": "main-workspace/translations-models/6f4898e3-ebaa-4a79-a1af-93a4f65b96fa.spm",
-      "bytes": 1443222,
-      "sha256": "5cb217758bae05877bb3f0c2f612e4e7c1e4cb03c10db11f4a47098d7ae62919"
+      "path": "main-workspace/translations-models-v2/20260901210122--ae25ce40-fafe-4007-b46e-a6102be02380--869477ea-0384-4cda-be95-823dfc66f128.zst",
+      "bytes": 366313,
+      "sha256": "db7d5931908ba7597ec12fcbab9109c5e254c582b1fe515e7d76ab2cd36388c6"
     },
     {
-      "path": "main-workspace/translations-models/87258444-8fac-4d3c-a175-9275e9d10ffa.bin",
-      "bytes": 4128360,
-      "sha256": "edfb7eb47b98a2689b804ab3614c31b24f1257aa54b1154da3d85e1ae8152d9f"
+      "path": "main-workspace/translations-models-v2/20260901210123--a88cb304-587e-4b4f-8ae2-14c56187aa8d--7ca1a627-9daa-4458-b7a1-d06b83fd952b.zst",
+      "bytes": 1553356,
+      "sha256": "e22557093855eb6e81170ffd91512fa49eac4bd17ffb1159eedc4339c6638aca"
     },
     {
-      "path": "main-workspace/translations-models/cdea5422-fe0d-4941-a653-ca090423e8f8.spm",
-      "bytes": 796275,
-      "sha256": "970c98d174fc01e0339fbabbf45af36a4be3f26f819ec1a5ea1189f71e091889"
+      "path": "main-workspace/translations-models-v2/21949f07-8131-4ccb-8b47-3c8ad47371cf.zst",
+      "bytes": 1420635,
+      "sha256": "58e1e76d4c74e19ada9e24a571104090b09df3cc785cfabbbb20f878bfe4bd56"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/21bd4fc2-ddd2-406c-a6fe-ae65381baff8.zst",
+      "bytes": 22425194,
+      "sha256": "27c4f9cc9d2ade0cfaaf3734c667342033a6687b7831051bd8eda48e3ba272c7"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/2239f64b-dfc4-41c1-9e06-d532dce7b246.zst",
+      "bytes": 348996,
+      "sha256": "76b9ef220b22cec379f097852ca6312cabf065d5ddfb05149d5af31aa050ec22"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/24527d9a-7ab8-40e3-a240-f894e0244371.zst",
+      "bytes": 22858815,
+      "sha256": "5d3d5a8c463cd9f3a35d99d72165281f66c4637d5297c15418fe1e7cda49856a"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/272b125f-2638-40e7-b69a-ed0eba5fd04d.zst",
+      "bytes": 1858085,
+      "sha256": "e942f0004bb2f4bc32a551097c6d26a3ce78fb5acaca76a899096dc47b5e4ad3"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/279d0bdb-1a73-4fb9-a0f8-3b8287159336.zst",
+      "bytes": 1817446,
+      "sha256": "589ccd8040ee6072e72d82f3ace02062491c26a61afd41ddd94089bc54fed3ce"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/3187809f-ec68-4da1-8149-f9c4b0f36644.zst",
+      "bytes": 352776,
+      "sha256": "688bd61fce9ff1a1f93b81f0f039f9a850a3f345b0a82e044a743ff48b71ffbc"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/324af319-7174-4574-a0e5-dc047a78aa33.zst",
+      "bytes": 349058,
+      "sha256": "4e7256a9b84ae2773a5b32a234418d1c111a018b9e1bf2580ad83972d5166687"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/32debe3a-b7f3-4e08-a771-e0cfa573d1fa.zst",
+      "bytes": 33343885,
+      "sha256": "5409128464ba483dcc9b8a9994a232fbc3499be55c1bfc3dafc21e8219285a45"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/352a4445-9c4b-43df-a292-c76cb040f428.zst",
+      "bytes": 346942,
+      "sha256": "ad75fd13305e6dc6ec6cc95e43fbb3cb2fe8b7ea60332f195785541325555db8"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/35d7b065-8aca-4f7e-82dd-9b2cc287a7f6.zst",
+      "bytes": 1850036,
+      "sha256": "30d224e25a2e1bdc3aa31af7398f4e317d96d71d463efe3284d4aef230f951c7"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/368f948b-0144-48a6-a0e5-996d2ec6ded1.zst",
+      "bytes": 1348373,
+      "sha256": "6df9cd1e2d5708666002c6b310e853a769772741e516b2b47839ea0dced6ae03"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/369efa59-d98e-4aa9-8a91-363ba16c3ba7.zst",
+      "bytes": 611595,
+      "sha256": "4f9c18c3665d995845a4e3ff71476a881a2c4257a5caf88a042237f4d1f14e58"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/38107fa5-ef4b-4eb8-b6a7-8ef468b61121.zst",
+      "bytes": 595536,
+      "sha256": "0ada2b1c9fde85c727ee88d702d1444f9ae427fa85a5bc269035b936ba4a6673"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/38730585-56ad-4a6a-a1a0-f3bc638ab0a6.zst",
+      "bytes": 344405,
+      "sha256": "4e901bd72e6b8ea9cb4d772bf599bb961cbb950458bd8db915f9a367c58db85b"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/39fe7f77-a90a-4954-b9d3-801e9a7e2049.zst",
+      "bytes": 12760071,
+      "sha256": "eb86a2f722748313dc709baf74f8fdbcf75c1cd772d2d463d0f63d370addd495"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/3a84a714-bfc7-4e52-81a1-b08d5d9421d2.zst",
+      "bytes": 22712124,
+      "sha256": "aba908645fa802706cf9ab0bcbf95a6b1ff1281e65402c9225893c923bd73f9a"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/41aa5107-53e3-44b5-b701-8bd3ae65debd.zst",
+      "bytes": 352840,
+      "sha256": "18158b030337d5774e251174227999737fcafa5b277ed1b56bc35e2b2d984e3f"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/42020f06-3938-4cc4-952d-94acc032e5f0.zst",
+      "bytes": 349477,
+      "sha256": "4e9d279e681372a4dd9b81a737a5a06692d08ed1ecad3b58067e0576e838e5cc"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/45addfe7-9c60-4124-abb9-f493c412b09c.zst",
+      "bytes": 336276,
+      "sha256": "73c670866bbc24a46d1afe3f27514d4699e6714741659a642b22a498f0df1734"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/505ecdab-e15c-4c3a-8bb3-d8e81520e0e1.zst",
+      "bytes": 1646914,
+      "sha256": "5dd4e3082a661fe63f4f279f091be69a6ca21d5496849dbc9f270cab51dd14e4"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/55f9a9f0-891f-448b-85b7-d62488b45b1e.zst",
+      "bytes": 3359102,
+      "sha256": "571403c44adfa4d545e9e4d537e0e7e56ab6bc3858669db7545c70b0bf39f31e"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/58727ad3-0e4c-4eec-ad0e-26a0f6e3c6f0.zst",
+      "bytes": 318635,
+      "sha256": "5d23256e5834fa7dbab6ad4c6a33f7482a4c3431b08e4ba10c3d9b79368cd9cb"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/5e139d66-ff65-435b-8b43-3602b0b492cf.zst",
+      "bytes": 21997629,
+      "sha256": "bac2aaa11d0dd40aae999929702b3e97dd4c6e8780920a55edb58b40705593e5"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/5fef8e32-9215-4eda-b63d-b4105b9820f6.zst",
+      "bytes": 1623998,
+      "sha256": "0dc3d51a8e41da0ee6f53784e04b2cd044e20e15f15b09aa9c1d96047de803b4"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/60cfe659-d12a-42b4-9749-d2b0493e1239.zst",
+      "bytes": 1559590,
+      "sha256": "650cbc194a71ea4bc5e7f90980802d226cf17137f8aa6d22249221a4c29550f2"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/64090225-9ac6-458f-95a4-96ffdd7e6ba8.zst",
+      "bytes": 350374,
+      "sha256": "f9955569c41ac41578c5f9923bb7d7dbe62ed343f6475cf31078608bd9f753d4"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/64f16997-3cf3-4cc8-a069-b143760b1173.zst",
+      "bytes": 1880457,
+      "sha256": "5c3aae52d8fddeb2e09098171cdecf059ea453474633edcebc77375b04cbcaee"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/671f09a0-12a2-436e-94d8-2575a4594c2a.zst",
+      "bytes": 348946,
+      "sha256": "61c982758a3e7dc880a8dbc11aaf0fb04a1e4f5d2d7a36ee11bc419323f2ca80"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/6a146710-1ffc-415e-995e-18588e56f40d.zst",
+      "bytes": 1878098,
+      "sha256": "b5855a724527cb0a41dbe0b83de9682a389dab2300904ab84c2a12f4e9056c2e"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/6effeb07-6e36-486c-ac11-8cc162366001.zst",
+      "bytes": 22410920,
+      "sha256": "2b80cd9797707ae096e7c167b827ed37b973aa41f1ac104351b5f4a2c454638d"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/703e4a10-1fa6-427b-b167-30a9ca897b2e.zst",
+      "bytes": 337469,
+      "sha256": "1ba884da79738377c300bd84d7c7b06ce9c7ade7eb1447a4fb22f9e3b2fb8510"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/7179995b-36d8-4a3d-bf3c-4cf8afb554cc.zst",
+      "bytes": 349554,
+      "sha256": "e3b7133eb69572fc04634c0d0ec5926657fa5eb36d31d715781fe3413abed368"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/7238348a-b118-40f8-9e17-327fb54b2dc8.zst",
+      "bytes": 1959170,
+      "sha256": "97d54df5179b2c7909eb075367765829f6a17ac2304ba3dba28accff09fe26e2"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/74c6f502-909a-4683-a5f3-e1283ad086a9.zst",
+      "bytes": 31973916,
+      "sha256": "dadb385632174c77ab57c130c9e3cab1cd1a6874fe85b799a8b0af439fe78c91"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/81d8e67d-e982-47c3-bf18-678070003fb6.zst",
+      "bytes": 12526822,
+      "sha256": "65b9ab7471535d8a542e8bd059fa442caa3a2fba548026dd7bc06a989cb9b34a"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/83e22dc9-40c4-4ac1-8c25-5d3877b5f628.zst",
+      "bytes": 1751977,
+      "sha256": "8954d5b63432366992b22ad2aaa11895e2643014835049fe677655540a705915"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/859d2cbf-a174-4747-84cf-73740298ac9f.zst",
+      "bytes": 22287863,
+      "sha256": "68317506ddfb9c6b0ca38aaa47da82837a20764de83de54e9fe14f5a6c215f46"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/87ba9213-f69e-4e31-9251-aa2e297d1f26.zst",
+      "bytes": 1953706,
+      "sha256": "a308bd1cae2bf372a352d2e37b9ba286616d2cf386d14bdf848b54f8eb1d7408"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/89d75d11-df6a-4974-ae4a-0e3fb549ff80.zst",
+      "bytes": 11959737,
+      "sha256": "7797f95b4b44a62de8ff4233530e7b752e62d90aa17622a63631e7e706891be1"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/8bb74789-fad9-40e0-8f49-d3e017106138.zst",
+      "bytes": 32186434,
+      "sha256": "37af47d465cd0bfdf5cf3c6452e860c6682519a7109f86c33cf5f332a3f4cfa4"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/930af1f1-d3de-4e83-852c-81ffe530b8f1.zst",
+      "bytes": 22001741,
+      "sha256": "4337cb340c250f93360af3449e32cbfe059d9ba655ac1f2226d16180b93e8bac"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/931f8f78-1b3e-4c16-8514-2b17df2cf9cf.zst",
+      "bytes": 2360209,
+      "sha256": "45332eaa996fe1b1c00c1a9fe084dfa513d84fc963c02fa84a0e9d247593685f"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/981d1f3a-8b0f-4773-bde8-1fb82af4e654.zst",
+      "bytes": 354022,
+      "sha256": "7f71a3343b2ba095545e64ad7799f5b1dae978ab5dbeea0702b6ec948654bde7"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/9c331ae2-c079-425a-908b-c1a3192dcfaa.zst",
+      "bytes": 617539,
+      "sha256": "f41f32e36f879643a47fedbd0616fa12f416da62e23af8620ee4fc7705217acc"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/9d2ac72f-05c7-4054-b960-ee1835831e6c.zst",
+      "bytes": 12465964,
+      "sha256": "e396481ae9e04d359a46772ec222a164738dc2f5eac7cdb7df380940a2194df4"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/a01a5318-41c7-4266-8fe1-66c105d6d711.zst",
+      "bytes": 32431590,
+      "sha256": "f92259b9904812350b71f440c3328f3e2e856f31c1a3ab6002756380dd908e00"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/a2261cbe-7fe7-498d-a128-c08d918b42fc.zst",
+      "bytes": 3427789,
+      "sha256": "59d9e4341d8cd4403ea1d12fc54c6100c4f25a7529df1f21f3d35952808e7d45"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/a28acc03-8d4b-468e-a781-67f395ce66c6.zst",
+      "bytes": 351738,
+      "sha256": "7926a0be1849310fe58241d9b9539fe65f796dffcc7a8c52daa4a78234ebb2c0"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/a3f88fe4-3c98-4f73-bc79-91840786da56.zst",
+      "bytes": 12864875,
+      "sha256": "d194f9019a65a121ff31d8ace97162a453afa646f233b54700564af9635edafc"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/a74e89d6-f632-4f28-8218-450968b2e35c.zst",
+      "bytes": 1974176,
+      "sha256": "1d739818fbc6bc2afeea12ecd382bfd22c5ec9847e26910080ef759ef5e047ce"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/ae51a6b3-800f-4198-8b27-c805216f1979.zst",
+      "bytes": 348792,
+      "sha256": "5b2ef32ade5c06aa3503186dc8c73e0ff21374e097a071f04d73f8bb1ab0e052"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/bf697ced-51fc-43c9-8600-51d7e2109505.zst",
+      "bytes": 1809189,
+      "sha256": "9ba237b1684337cd937e20205d2947fec2db65c08fa17b555e52236e87a41b09"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/c1fc44d3-7b80-415e-9b74-57c4ee027559.zst",
+      "bytes": 22770191,
+      "sha256": "beed6b0da7378dfe256a9c0604a0d07dcb2b9ad4ce5295ac1ea6f1c5815eed65"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/d10e4482-b9ba-4565-ab44-5ba3cebcf94b.zst",
+      "bytes": 345747,
+      "sha256": "dd1e93d625d9a8d8a42f75255343f302ea37527933eda1a490652b66a7408a64"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/d88dadc1-efb7-4523-9c3b-6007a4a1bca7.zst",
+      "bytes": 1602459,
+      "sha256": "1642fe7f66f47337ad7d9915022be622f761e73a1c4eadc55c1a2c8633ab99da"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/dc20c451-7d9f-451d-8164-c0b5fd2ef42f.zst",
+      "bytes": 372594,
+      "sha256": "d4ed7d2c170c75e9e08bc9e012b80d889018fb1d79f9945edb73907de58c5bc5"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/ddf23afb-4563-40ee-82b8-ae3b393c5540.zst",
+      "bytes": 12667710,
+      "sha256": "729fe5d1804d099655244ccb36c4c141f85ab5915bfc565f65ac9ba9cf577eb1"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/e54d177c-1131-4fbf-90ea-6741a98d6675.zst",
+      "bytes": 361180,
+      "sha256": "5384abf34f0e1298f795bd14909a577272059041e60f91a5eb10500e35d0ee98"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/f07e5bf9-0061-451f-b28e-35e12a5ddbde.zst",
+      "bytes": 320841,
+      "sha256": "2d4efe0a4791974e9377de5d63e9f5ac5f35c559cc8600481ec0dc9555b4cfd6"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/f2f178de-95be-447e-8c1c-18a8c52b7972.zst",
+      "bytes": 1326961,
+      "sha256": "3e4c7f4c847aba15f6bf190eea994a02faabef63ff5bc46a860045d6bfebaa30"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/f3f6dfe9-476d-4d7b-a66e-37180d0164c1.zst",
+      "bytes": 1817316,
+      "sha256": "e86a893872b19a02286b260b189c1c98c602b09eea2e05e8eb0af8d389bb7844"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/f4de8251-2ac0-4a4d-b0d4-d229ef050314.zst",
+      "bytes": 31458175,
+      "sha256": "439031098a88a1975b0d3bfaccf99ea5a6c8448345a54e64ac9e1f032af07e7f"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/fbd16dc3-f550-4754-9b0b-ba88120ff8cc.zst",
+      "bytes": 3119058,
+      "sha256": "e09289af785ede03003a4ba0671095711211e203a0c10b966be0bb61d7c62010"
+    },
+    {
+      "path": "main-workspace/translations-models-v2/fccccf6a-6d29-407d-82a5-0cf73b23d892.zst",
+      "bytes": 22849210,
+      "sha256": "7d1a512f3d3c420a0d87e52dccf6c83bf7eba7f4c54608824d3f86b757993a3e"
     },
     {
       "path": "main-workspace/translations-wasm/05082c31-aee8-4249-9e01-c1865afd7520.wasm",

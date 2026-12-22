@@ -4,6 +4,8 @@ import type { FollowCareQuery, FollowCareState, FromEngine } from './protocol.ts
 
 /** The protocol that brought these reads (docs/engine-proposals/2026-12-14-follow-care.md). */
 export const FOLLOW_CARE_SINCE = 33;
+/** `follow.many` for the people recovered copies name, without a pack. */
+export const FOLLOW_AGAIN_SINCE = 39;
 
 /** `replaced`: another owner on this page took the one request. It is not scope loss: the replaced owner waits
  * for its reader rather than reclaiming the request, so two Follow care tabs never revoke each other in turn. */

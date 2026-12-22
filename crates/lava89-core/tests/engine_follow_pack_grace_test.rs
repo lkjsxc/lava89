@@ -35,8 +35,8 @@ fn setup() -> (Engine, Queue, FollowSelection, Query) {
         vec![vec!["d".into(), "pack".into()], p(3), p(4)],
     );
     let selection = FollowSelection {
-        address: format!("39089:{}:pack", pk(3)),
-        revision: pack.id.clone(),
+        address: Some(format!("39089:{}:pack", pk(3))),
+        revision: Some(pack.id.clone()),
         pubkeys: vec![pk(3)],
     };
     e.store.insert(pack, None);
@@ -176,5 +176,5 @@ fn retained_follows_beyond_the_relay_filter_survive_two_hundred_newer_empty_pack
     assert!(!authors.contains(&pk(3)));
     let local = query::events(&e.store, &q);
     assert_eq!(local.len(), 1);
-    assert_eq!(local[0].id, s.revision);
+    assert_eq!(Some(&local[0].id), s.revision.as_ref());
 }

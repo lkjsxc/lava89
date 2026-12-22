@@ -3,6 +3,7 @@ import type { ViewEnv } from '../views/registry.ts';
 import type { Envelope } from './napplet-inner.ts';
 import {
   finiteNappletRead,
+  firstPage,
   nappletRead,
   object,
   rawEvents,
@@ -21,10 +22,10 @@ const types = new Set([
   'relay.publish',
   'relay.publishEncrypted',
 ]);
-const readQuery = (env: ViewEnv, filters: readonly Selector[]): Query => ({
+const readQuery = (env: ViewEnv, filters: readonly Selector[], finite = false): Query => ({
   source: 'custom',
   account: env.engine.me() || undefined,
-  applet: { filters, events: true },
+  applet: { filters, events: true, finite },
 });
 const filterList = (value: unknown): Selector[] | undefined => {
   if (!Array.isArray(value) || value.length === 0 || value.length > 4) return;
@@ -107,7 +108,8 @@ export function createNappletRelay(
     }
   }
 
-  function readSubscription(subId: string, query: Query, send: Send): void {
+  function readSubscription(subId: string, filters: readonly Selector[], send: Send): void {
+    const query = readQuery(env, filters);
     let installed = new Set<string>(); // Bounded by the visible window of 100 rows.
     let eose = false;
     let disconnect: (() => void) | undefined;
@@ -124,8 +126,16 @@ export function createNappletRelay(
               return;
             }
             const events = boundedEvents(rows);
+            // Before EOSE a filter's `limit` bounds what this device already holds; every later event is new.
+            const page = eose
+              ? undefined
+              : firstPage(
+                  filters,
+                  events.map(({ event }) => event),
+                );
             for (const result of events) {
-              if (!installed.has(result.event.id)) send({ type: 'relay.event', subId, result });
+              if (installed.has(result.event.id) || (page && !page.has(result.event))) continue;
+              send({ type: 'relay.event', subId, result });
             }
             installed = new Set(events.map(({ event }) => event.id));
             if (!eose && settled(state)) {
@@ -197,7 +207,7 @@ export function createNappletRelay(
       if (live.has(subId)) return;
       if (!filters || live.size >= 8 || relay !== undefined)
         return send({ type: 'relay.closed', subId, reason: 'denied' });
-      readSubscription(subId, readQuery(env, filters), send);
+      readSubscription(subId, filters, send);
       return;
     }
     if (!filters || queries.size >= 4) return send({ ...response, error: 'denied' });
@@ -209,7 +219,7 @@ export function createNappletRelay(
     );
     const answer = await finiteNappletRead(
       env.engine,
-      readQuery(env, filters),
+      readQuery(env, filters, true),
       windowSize,
       ctrl.signal,
       (rows, end, state) => {

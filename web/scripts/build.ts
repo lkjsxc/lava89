@@ -212,7 +212,16 @@ async function build(): Promise<void> {
   );
   emit(
     'BERGAMOT-LICENSE.txt',
-    ['SOURCE.md', 'LICENSE'].map((name) => readFileSync(join(vendor, name), 'utf8')).join('\n'),
+    // The Worker also holds eld's language table and the fzstd unpacker.
+    [
+      join(vendor, 'SOURCE.md'),
+      join(vendor, 'LICENSE'),
+      join(here, 'vendor/eld/SOURCE.md'),
+      join(here, 'vendor/eld/LICENSE'),
+      join(here, 'node_modules/fzstd/LICENSE'),
+    ]
+      .map((path) => readFileSync(path, 'utf8'))
+      .join('\n'),
   );
   const app = await bundle('src/main.ts', {
     ...define,

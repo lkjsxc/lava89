@@ -120,7 +120,7 @@ fn cache_redacts_muted_keys_deduplicates_and_never_exports_raw_fields() {
 fn serialized_limit_rolls_back_whole_chunks_and_keeps_terminal() {
     let tags = (0..4096).map(|i| tag("p", &format!("{i:064x}"))).collect();
     let list = sign("01", 3, 900, tags, "");
-    let urls: Vec<_> = (0..6)
+    let urls: Vec<_> = (0..20)
         .map(|i| format!("wss://r{i}.test/{}", "p".repeat(225)))
         .collect();
     let mut e = engine(&urls.iter().map(String::as_str).collect::<Vec<_>>());
@@ -128,10 +128,8 @@ fn serialized_limit_rolls_back_whole_chunks_and_keeps_terminal() {
     let mut rows =
         states(e.start_follow_care(1, request(&"\u{1}".repeat(64), ReadMode::Probe), NOW));
     e.tick(NOW);
-    for i in 0..3 {
-        let wires = requests(&mut e);
-        assert_eq!(wires.len(), 2);
-        for (relay, wire) in wires {
+    for i in 0..4 {
+        for (relay, wire) in requests(&mut e) {
             row(&mut e, &relay, &wire, &list);
             eose(&mut e, &relay, &wire);
         }
@@ -142,7 +140,7 @@ fn serialized_limit_rolls_back_whole_chunks_and_keeps_terminal() {
         .iter()
         .map(|x| serde_json::to_vec(x).expect("message").len())
         .sum();
-    assert!(bytes <= 2 * 1024 * 1024);
+    assert!(bytes <= 6 * 1024 * 1024);
     assert_eq!(terminal(&rows)["kind"], "partial");
     assert_eq!(chunks(&rows).len() % 32, 0);
     assert!(

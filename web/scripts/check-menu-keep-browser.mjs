@@ -113,9 +113,15 @@ try {
           f.snapshot = snapshot;
           f.rows = [...snapshot.rows];
           f.key = key;
-          f.identity = anchor.dataset.act || anchor.closest('[data-note]')?.dataset.note;
+          f.name = (a) =>
+            a.dataset.act ||
+            a.closest('.ref-acts')?.dataset.ref ||
+            a.closest('[data-note]')?.dataset.note;
+          f.identity = f.name(anchor);
           f.selector = anchor.classList.contains('a-more') ? 'button.a-more' : 'button.actx-more';
-          return { key, identity: f.identity, selector: f.selector };
+          // A reply row also holds the ⋯ of the note it answers, so the row's own place says which one this is.
+          const place = [...row.querySelectorAll(f.selector)].indexOf(anchor);
+          return { key, identity: f.identity, selector: f.selector, place };
         });
         const owner = view.locator(`[data-key="${info.key}"]`);
         // A grouped notification can have more than one act control in the same row.
@@ -123,9 +129,7 @@ try {
         const exact =
           info.selector === 'button.actx-more'
             ? owner.locator(`${info.selector}[data-act="${info.identity}"]`)
-            : owner
-                .locator(info.selector)
-                .and(view.locator(`[data-note="${info.identity}"] ${info.selector}`));
+            : owner.locator(info.selector).nth(info.place);
         let button = exact.filter({ visible: true });
         const menu = page.locator('.menu[role="menu"]');
         const open = async () => {
@@ -148,7 +152,7 @@ try {
             const menu = document.querySelector('.menu[role="menu"]');
             const row = document.querySelector(`[data-key="${CSS.escape(f.key)}"]`);
             const anchor = [...(row?.querySelectorAll(f.selector) ?? [])].find(
-              (a) => (a.dataset.act || a.closest('[data-note]')?.dataset.note) === f.identity,
+              (a) => f.name(a) === f.identity,
             );
             if (!menu || !anchor) return { menu: !!menu, anchor: !!anchor };
             const a = anchor.getBoundingClientRect(),
@@ -261,14 +265,22 @@ try {
             await owner.locator('.hline').waitFor();
             await menu.waitFor({ state: 'detached' });
             await change('restore');
+            await page.waitForTimeout(450); // the restored row settles before a hand could reach it
             await open();
           }
           // Deliver deletion before scrolling changes the finite activity read's generation.
           await change('remove');
           await menu.waitFor({ state: 'detached' });
-          button = view
-            .locator(selector)
-            .nth(Math.min(3, (await view.locator(selector).count()) - 1));
+          await page.waitForTimeout(450);
+          // Any row drawn now, named by its key: the list drops far rows while it scrolls.
+          const pick = async () => {
+            const key = await view.locator(`[data-key]:has(${selector})`).evaluateAll((rows) => {
+              const shown = rows.filter((r) => r.getBoundingClientRect().bottom > 0);
+              return shown[Math.min(1, shown.length - 1)].dataset.key;
+            });
+            button = view.locator(`[data-key="${key}"]`).locator(selector).last();
+          };
+          await pick();
           await open();
           await page.keyboard.press('Escape');
           await menu.waitFor({ state: 'detached' });
@@ -284,6 +296,8 @@ try {
           await page.mouse.move(box.x + 3, box.y + 4);
           await page.mouse.wheel(0, 1000);
           await menu.waitFor({ state: 'detached' });
+          await page.waitForTimeout(450);
+          await pick();
           await open();
           await view.evaluate((node) => {
             node.scrollTop = node.scrollTop > 10 ? 0 : node.scrollHeight;

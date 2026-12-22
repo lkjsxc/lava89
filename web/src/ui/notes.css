@@ -44,7 +44,13 @@
 .emo.efail.held { font-size: 0.6em; height: 2.0833em; line-height: 2.0833em; vertical-align: -0.4167em; text-align: center; }
 /* The name wins (owner, 2026-12-02): the NIP-05 shrinks a thousand times faster than the name, so the name keeps its
    whole width until the address is gone, and the address gives way to an ellipsis (its title says it whole). */
-.nip { display: inline-flex; align-items: center; gap: 2px; flex: 0 1000 auto; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.nip { display: inline-flex; align-items: center; gap: 2px; flex: 0 1000 auto; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12.5px; white-space: nowrap; }
+/* Under 7em of room the address would be a lone mark and "...", so it goes whole: it wraps to a second line that the
+   one-line height hides. The first line is an empty character, which also keeps the baseline. */
+.nhead > .nip { flex-wrap: wrap; gap: 0; height: 1.4em; }
+.nhead > .nip::before { content: "\200b"; }
+.nhead > .nip > span { flex: 1 1 7em; min-width: 0; max-width: max-content; overflow: hidden; text-overflow: ellipsis; }
+.nhead > .nip .i { margin-right: 2px; vertical-align: -0.1em; }
 .nip .i { width: 12px; height: 12px; color: var(--ok); }
 .nhead time, .qhead time, .nfaces time { flex: none; margin-left: auto; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .ctx { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0 0 3px calc(var(--avatar, 36px) - 6px); color: var(--faint); font-size: 12.5px; line-height: 1.4; }

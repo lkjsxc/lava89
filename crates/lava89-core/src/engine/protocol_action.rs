@@ -74,22 +74,32 @@ pub enum Action {
     },
 }
 
-/// A selection is meaningful only on the pack revision on which it was made.
+/// People to follow in one edit. From a pack, the selection is meaningful only
+/// on the revision on which it was made. Without a pack (`address` and
+/// `revision` both absent) the reader picked them from recovered list copies.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FollowSelection {
-    pub address: String,
-    pub revision: String,
+    pub address: Option<String>,
+    pub revision: Option<String>,
     #[serde(deserialize_with = "selection_keys")]
     pub pubkeys: Vec<String>,
 }
 
 impl FollowSelection {
     pub(crate) fn validate(&self) -> Result<(), &'static str> {
+        use super::super::follow_packs::{ADDRESS_BYTES, MEMBERS};
         let mut seen = std::collections::HashSet::new();
-        if self.address.len() > super::super::follow_packs::ADDRESS_BYTES
-            || !lava89_protocol::is_event_id(&self.revision)
-            || self.pubkeys.is_empty()
-            || self.pubkeys.len() > super::super::follow_packs::MEMBERS
+        let most = match (&self.address, &self.revision) {
+            (Some(address), Some(revision))
+                if address.len() <= ADDRESS_BYTES && lava89_protocol::is_event_id(revision) =>
+            {
+                MEMBERS
+            }
+            (None, None) => LIST,
+            _ => return Err("rejected"),
+        };
+        if self.pubkeys.is_empty()
+            || self.pubkeys.len() > most
             || self
                 .pubkeys
                 .iter()
@@ -101,22 +111,24 @@ impl FollowSelection {
     }
 }
 
+/// People in the longest list a recovery reads (`follow_recovery`).
+const LIST: usize = 4096;
+
 fn selection_keys<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
-    use super::super::follow_packs::MEMBERS;
     use serde::de::{Error, SeqAccess, Visitor};
     struct Keys;
     impl<'de> Visitor<'de> for Keys {
         type Value = Vec<String>;
         fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str("at most 500 public keys")
+            f.write_str("at most 4096 public keys")
         }
         fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-            if seq.size_hint().is_some_and(|n| n > MEMBERS) {
+            if seq.size_hint().is_some_and(|n| n > LIST) {
                 return Err(A::Error::custom("too-large"));
             }
             let mut keys = vec![];
             while let Some(key) = seq.next_element::<String>()? {
-                if keys.len() == MEMBERS || !lava89_protocol::is_pubkey(&key) {
+                if keys.len() == LIST || !lava89_protocol::is_pubkey(&key) {
                     return Err(A::Error::custom("rejected"));
                 }
                 keys.push(key);

@@ -198,6 +198,7 @@ impl Network {
             let wanted = self.read_wanted(&url)
                 || (r.online && self.delivery_connection_wanted(&url, now))
                 || self.act_check_wanted(&url, now)
+                || self.care_wanted(&url)
                 || self.note_reconnect_scheduled(&url, now)
                 || self.publications.values().any(|p| p.pending_on(&url, now));
             if !wanted {

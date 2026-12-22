@@ -12,6 +12,8 @@ mod measure;
 #[cfg(any(all(target_arch = "wasm32", not(feature = "library-only")), test))]
 mod turn_pace;
 #[cfg(any(all(target_arch = "wasm32", not(feature = "library-only")), test))]
+mod wallet_grant;
+#[cfg(any(all(target_arch = "wasm32", not(feature = "library-only")), test))]
 mod work_counters;
 
 #[cfg(test)]

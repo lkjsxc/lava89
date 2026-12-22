@@ -14,10 +14,14 @@ export type CareList = FollowCareSnapshot & { readonly members: string[]; comple
 export type CareRelay = {
   readonly url: string;
   status: FollowCareObservation['status'];
+  /** Not one of the reader's own relays. */
+  outside?: boolean;
   list?: CareList;
 };
 export type CareRead = {
   readonly probe: boolean;
+  /** Whose lists these are. Many clients list the owner too; nobody follows themselves again here. */
+  account?: string;
   base?: FollowCareBase;
   /** This device's canonical list (the chunk with no relay). */
   device?: CareList;
@@ -41,10 +45,13 @@ export function applyCare(read: CareRead, state: FollowCareState): void {
   const u = state.update;
   read.asOfMs ??= state.asOfMs;
   if (u.kind === 'started') {
+    read.account = u.account;
     read.base = u.cohortBase;
     read.progress = u.planned;
   } else if (u.kind === 'relayProgress') {
-    relayOf(read, u.observation.relay).status = u.observation.status;
+    const relay = relayOf(read, u.observation.relay);
+    relay.status = u.observation.status;
+    relay.outside = u.observation.outside;
   } else if (u.kind === 'recoveryChunk') {
     const owner = u.relay === null ? undefined : relayOf(read, u.relay);
     let list = owner ? owner.list : read.device;
@@ -89,9 +96,9 @@ export function newerCopy(read: CareRead): CareList | undefined {
   return undefined;
 }
 
-/** How many of `list`'s people are not in `device`. */
-export function notIn(list: CareList, device: CareList): number {
-  const have = new Set(device.members);
+/** How many of `list`'s people are not in `device`, the owner aside. */
+export function notIn(list: CareList, device: CareList, account?: string): number {
+  const have = new Set([...device.members, account]);
   let n = 0;
   for (const key of list.members) if (!have.has(key)) n++;
   return n;
@@ -107,11 +114,11 @@ export type Candidate = {
 };
 
 /** Every person only relay copies name, most copies first, then the newest copy, then key. Bounded by the
- * Worker's output (at most six relays, 4096 keys each). */
+ * Worker's output (at most twenty relays, 4096 keys each). */
 export function candidates(read: CareRead): Candidate[] {
   const device = deviceList(read);
   if (!device) return [];
-  const have = new Set(device.members);
+  const have = new Set([...device.members, read.account]);
   const seen = new Map<string, { copies: number; newestS: number }>();
   for (const relay of read.relays.values()) {
     const list = relay.list;
@@ -135,7 +142,7 @@ export function candidates(read: CareRead): Candidate[] {
     );
 }
 
-/** Relays the Worker did not ask, by reason, with the eligible ones beyond its six. Zero for a cache read. */
+/** Relays the Worker did not ask, by reason, with the eligible ones beyond its twenty. Zero for a cache read. */
 export function skipped(progress: FollowCareProgress | undefined) {
   const s = progress?.skipped;
   return {
@@ -144,5 +151,17 @@ export function skipped(progress: FollowCareProgress | undefined) {
     disabled: s?.disabled ?? 0,
     unconfigured: s?.unconfigured ?? 0,
     omitted: progress?.omitted ?? 0,
+  };
+}
+
+/** Of the reader's own relays and of the others, how many were asked. The Worker asks its own first. */
+export function asked(p: FollowCareProgress) {
+  const s = skipped(p);
+  const eligible = p.eligibleRelays - (p.outsideRelays ?? 0);
+  const own = Math.min(p.sentFilters, eligible);
+  return {
+    own,
+    total: eligible + s.offline + s.blocked + s.disabled,
+    outside: p.sentFilters - own,
   };
 }

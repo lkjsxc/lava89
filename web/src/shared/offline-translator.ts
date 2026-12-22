@@ -1,4 +1,4 @@
-import { offlinePair } from './translation-models.ts';
+import { offlineRoute } from './translation-pairs.ts';
 import {
   type OfflineMessage,
   type OfflineRequest,
@@ -46,8 +46,8 @@ export function createOfflineTranslator(start: (() => Worker) | undefined) {
   return {
     enabled,
     async plan(from: string, to: string): Promise<OfflineResult> {
-      const pair = offlinePair(from, to);
-      return pair ? request({ k: 'plan', pair }) : { k: 'unsupported' };
+      const route = offlineRoute(from, to);
+      return route ? request({ k: 'plan', route }) : { k: 'unsupported' };
     },
     async translate(
       text: string,
@@ -55,13 +55,19 @@ export function createOfflineTranslator(start: (() => Worker) | undefined) {
       to: string,
       options: OfflineOptions = {},
     ): Promise<OfflineResult> {
-      const pair = offlinePair(from, to);
-      if (!pair) return { k: 'unsupported' };
+      const route = offlineRoute(from, to);
+      if (!route) return { k: 'unsupported' };
       if (text.length > offlineInputLimit) return { k: 'too-long' };
       return request(
-        { k: 'translate', pair, text, allowDownload: options.allowDownload === true },
+        { k: 'translate', route, text, allowDownload: options.allowDownload === true },
         options,
       );
+    },
+    /** The language of a text, or undefined when it cannot be told. Uses no model, so it never waits for one. */
+    async language(text: string): Promise<string | undefined> {
+      if (!start || !enabled()) return undefined;
+      const r = await exchange(start, { k: 'detect', text: text.slice(0, offlineInputLimit) }, {});
+      return r.k === 'language' ? r.tag : undefined;
     },
     stored: (): Promise<OfflineResult> => request({ k: 'stored' }),
     remove: (): Promise<OfflineResult> => request({ k: 'remove' }),

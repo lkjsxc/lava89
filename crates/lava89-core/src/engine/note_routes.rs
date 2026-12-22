@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct NoteRoutes {
     // One record per locally known owner within the device budget; each route list has at most 64 entries.
     accounts: BTreeMap<String, (Option<Vec<RelayConfig>>, Option<WriteRelayList>)>,
-    defaults: Vec<String>,
+    pub(super) defaults: Vec<String>,
 }
 
 pub(super) struct NoteRoutePolicy {

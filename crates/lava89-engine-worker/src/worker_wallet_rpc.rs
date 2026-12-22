@@ -6,12 +6,13 @@ pub(in crate::worker) fn pump(host: &Rc<RefCell<Host>>) {
     }
     let mut h = host.borrow_mut();
     let pending = std::mem::take(&mut h.wallets.pending);
-    for (task, method) in pending {
+    for (mut task, method) in pending {
         let data =
             h.db.clone()
                 .zip(h.accounts.wallets.get(&task.owner.account).cloned())
                 .filter(|_| valid(&h, &task.owner));
         let (Some((db, record)), Ok(controller)) = (data, AbortController::new()) else {
+            failed(&mut h, &mut task, "wallet-unavailable");
             h.scope.direct(
                 task.client,
                 &Session::failure(task.req, "wallet-unavailable"),
@@ -53,7 +54,10 @@ pub(in crate::worker) fn pump(host: &Rc<RefCell<Host>>) {
                         Session::accepted(task.req)
                     }
                     Ok(_) => Session::failure(task.req, "wallet-refused"),
-                    Err(code) => Session::failure(task.req, code),
+                    Err(code) => {
+                        failed(&mut h, &mut task, code);
+                        Session::failure(task.req, code)
+                    }
                 };
                 h.scope.direct(task.client, &output);
             }

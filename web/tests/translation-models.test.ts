@@ -2,7 +2,8 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { modelBase, models } from '../src/shared/translation-models.ts';
+import { models, runtime } from '../src/shared/translation-models.ts';
+import { modelBase, offlinePairs, offlineRoute } from '../src/shared/translation-pairs.ts';
 
 // The GitOps services/lkjstr/translation-assets.json manifest is authoritative
 // for hosted bytes. The checked-in copy makes the comparison available in CI.
@@ -17,13 +18,33 @@ it('requests exactly the assets in the hosting manifest', () => {
     readFileSync(process.env.LAVA89_TRANSLATION_ASSETS ?? manifest, 'utf8'),
   ) as { source: string; files: Asset[] };
   const requested = new Map<string, Asset>();
-  for (const { path, bytes, sha256 } of Object.values(models).flat()) {
+  for (const { path, bytes, sha256 } of [runtime, ...Object.values(models).flat()]) {
     const asset = { path, bytes, sha256 };
     const previous = requested.get(path);
-    // The runtime is shared by both directions; all references must agree.
     if (previous) expect(previous).toEqual(asset);
     requested.set(path, asset);
   }
   expect(modelBase).toBe(hosted.source);
   expect(sorted([...requested.values()])).toEqual(sorted(hosted.files));
+});
+
+it('has a whole model for every direction it offers', () => {
+  for (const pair of offlinePairs) {
+    const roles = models[pair].map((asset) => asset.role).sort();
+    expect([
+      ['lex', 'model', 'vocab'],
+      ['lex', 'model', 'srcvocab', 'trgvocab'],
+    ]).toContainEqual(roles);
+  }
+});
+
+it('goes through English between two other languages, and only over models that exist', () => {
+  expect(offlineRoute('es-MX', 'en-US')).toEqual(['es>en']);
+  expect(offlineRoute('en', 'ja')).toEqual(['en>ja']);
+  expect(offlineRoute('ko', 'ja')).toEqual(['ko>en', 'en>ja']);
+  expect(offlineRoute('zh-TW', 'en')).toEqual(['zh-Hant>en']);
+  expect(offlineRoute('zh-Hans', 'en')).toEqual(['zh>en']);
+  expect(offlineRoute('hi', 'ja')).toBeUndefined();
+  expect(offlineRoute('ja', 'fr')).toBeUndefined();
+  expect(offlineRoute('ja-JP', 'ja')).toBeUndefined();
 });

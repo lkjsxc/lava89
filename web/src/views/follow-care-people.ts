@@ -1,8 +1,8 @@
 // The people only relay copies name, as ordinary person rows (face, name, about, Follow). Profiles come from the
 // `people` source 32 at a time, the most it takes, through one subscription that Previous and Next move: the tab
 // never holds more than one of the port's open queries, however many people the copies name. Each Follow is the
-// reader's own press on the existing follow action, one person and one signed list edit at a time: nothing here
-// follows in bulk.
+// reader's own press on the existing follow action, one person and one signed list edit at a time; everyone at once
+// is the tab's own button (follow-care-draw.ts).
 import type { Subscription } from '../engine/client.ts';
 import { applyOps } from '../engine/ops.ts';
 import type { PersonRow, Row } from '../engine/protocol.ts';

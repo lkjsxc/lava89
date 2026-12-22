@@ -38,6 +38,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
   let invoices: readonly ZapInvoice[] = [];
   let index = 0;
   let outcome: WalletPhase = 'manual';
+  let unsent = false; // The last try never reached the wallet, so it may be tried again.
   let closed = false;
   const active = () => !closed && env.visible.get();
   let settled = false;
@@ -235,6 +236,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     if (!selected || settled || !active()) return;
     const invoice = selected;
     outcome = 'manual';
+    unsent = false;
     payment.hidden = false;
     const valid = () => active() && !settled && invoice === invoices[index];
     const canPay = !restored && (wallet.textContent || 'webln' in window);
@@ -261,13 +263,14 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
       if (!valid() || walletPayment !== controller) return;
       walletPayment = undefined;
       outcome = paid;
+      unsent = paid === 'manual';
       if (paid === 'manual') display.manual();
       saveInvoice();
       updateInvoice();
     }
   }
   function updateInvoice(): void {
-    if (invoiceLive?.update(note, outcome)) saveInvoice();
+    if (invoiceLive?.update(note, outcome, unsent)) saveInvoice();
   }
   function acceptReceipts(evidence: readonly ZapReceipt[]): void {
     const start = index;
@@ -288,12 +291,8 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     note.classList.add('zapped');
     form.hidden = true;
     if (ecash !== undefined) entry.finishEcash(ecash);
-    note.textContent = t(ecash === undefined ? 'zap.done' : 'zap.ecash.done', {
-      amount: zapSats(
-        ecash === undefined
-          ? invoices.reduce((sum, invoice) => sum + invoice.amountMsat, 0)
-          : ecash * 1000,
-      ),
-    });
+    const paid = invoices.reduce((sum, invoice) => sum + invoice.amountMsat, 0);
+    const amount = zapSats(ecash === undefined ? paid : ecash * 1000);
+    note.textContent = t(ecash === undefined ? 'zap.done' : 'zap.ecash.done', { amount });
   }
 }

@@ -32,8 +32,8 @@ fn setup(keys: &[u8]) -> (Engine, FollowSelection) {
         ],
     );
     let selection = FollowSelection {
-        address: format!("39089:{}:pack", pack.pubkey),
-        revision: pack.id.clone(),
+        address: Some(format!("39089:{}:pack", pack.pubkey)),
+        revision: Some(pack.id.clone()),
         pubkeys: keys.iter().copied().map(pk).collect(),
     };
     e.store.insert(pack, None);
@@ -96,7 +96,11 @@ fn a_silent_relay_never_allows_cached_edit_and_absence_needs_all_answers() {
     request(&mut e, selection.clone());
     e.tick(NOW + 20_050);
     support::error(e.drain(), "list-not-fresh");
-    let mut empty = engine(&e.store.get(&selection.revision).expect("pack"));
+    let mut empty = engine(
+        &e.store
+            .get(selection.revision.as_deref().expect("revision"))
+            .expect("pack"),
+    );
     let draft = pending(&mut empty, selection);
     assert_eq!(draft.tags, vec![p(3)]);
 }
@@ -134,7 +138,13 @@ fn changes_during_lookup_or_while_signing_abort_without_replacing_the_base() {
                     "",
                     vec![vec!["d".into(), "pack".into()], p(4)],
                 ),
-                _ => event(9, 5, 960, "", vec![vec!["a".into(), selection.address]]),
+                _ => event(
+                    9,
+                    5,
+                    960,
+                    "",
+                    vec![vec!["a".into(), selection.address.expect("address")]],
+                ),
             };
             e.store.insert(mutation, None);
             let base = e.store.replaceable(&pk(1), 3).expect("base");
@@ -197,20 +207,30 @@ fn replacing_or_removing_original_signer_cancels_delayed_approval_but_switching_
 
 #[test]
 fn raw_selection_bounds_and_required_identity_are_checked_at_wire_ingress() {
-    let (_, s) = setup(&[3]);
+    let (mut e, s) = setup(&[3]);
     let valid = json!({"a":"follow.many","as":pk(1),"address":s.address,"revision":s.revision,"pubkeys":s.pubkeys});
     let decode = serde_json::from_value::<wire::actions::Action>;
     assert!(decode(valid.clone()).is_ok());
     for keys in [
         vec![pk(3); 50_000],
-        (0..501).map(|n| format!("{n:064x}")).collect(),
+        (0..4097).map(|n| format!("{n:064x}")).collect(),
         vec!["f".repeat(1_000_000)],
     ] {
         let mut invalid = valid.clone();
         invalid["pubkeys"] = json!(keys);
         assert!(decode(invalid).is_err());
     }
-    let mut missing = valid;
-    missing.as_object_mut().expect("object").remove("revision");
-    assert!(decode(missing).is_err());
+    // More people than a pack holds, or a pack without its revision.
+    let many = FollowSelection {
+        pubkeys: (0..501).map(|n| format!("{n:064x}")).collect(),
+        ..s.clone()
+    };
+    let missing = FollowSelection {
+        revision: None,
+        ..s
+    };
+    for selection in [many, missing] {
+        let out = act(&mut e, &pk(1), Action::FollowMany(selection));
+        assert_eq!(refused(&out), Some("rejected"));
+    }
 }

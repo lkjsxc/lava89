@@ -95,6 +95,7 @@ mod tests {
             relays: vec![],
             events: true,
             manifests: false,
+            finite: false,
         };
         let plan = plan(&read(json!({"kinds":[1], "#t":["nostr"], "limit":200})));
         assert_eq!(plan.branches[0].filter.limit, Some(100));
@@ -114,6 +115,7 @@ mod tests {
             relays: vec![],
             events: true,
             manifests: false,
+            finite: false,
         };
         assert_eq!(plan(&read).branches.len(), 2);
         read.filters = Some(vec![json!({"kinds":[1]}); 5]);

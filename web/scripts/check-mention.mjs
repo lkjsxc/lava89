@@ -212,7 +212,9 @@ try {
       await rendered(view('home'), postMark, 'Ada Followed', width, true);
       await front(page, 'global');
       await page
-        .locator(`${view('global')} .note`, { hasText: 'Followed fixture parent' })
+        .locator(`${view('global')} .note:not(:has(.ref-acts))`, {
+          hasText: 'Followed fixture parent',
+        })
         .first()
         .locator('.a-reply')
         .click();

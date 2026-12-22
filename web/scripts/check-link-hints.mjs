@@ -47,7 +47,7 @@ async function docs(page, language, shot) {
   assert.match(await paragraph.textContent(), /Vimium/);
   assert.match(
     await section.textContent(),
-    language === 'en' ? /Show link hints, open beside/ : /リンクヒントを表示\(横に開く\)/,
+    language === 'en' ? /Show link hints, open beside/ : /リンクヒントを表示（横に開く）/,
   );
   if (shot) {
     await paragraph.scrollIntoViewIfNeeded();

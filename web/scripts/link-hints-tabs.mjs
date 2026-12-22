@@ -53,8 +53,10 @@ export async function checkTabControls(page, show, exerciseDrag) {
   await page.keyboard.press('k');
   assert.equal(await selected.getAttribute('data-note'), first);
 
-  const closeCompose = page.locator('.tab[data-view="compose"] > button.x');
-  await closeCompose.click();
+  // Narrow tabs show the close button on the front one only.
+  const composeTab = page.locator('.tab[data-view="compose"]');
+  await composeTab.click();
+  await composeTab.locator('> button.x').click();
   await compose.waitFor({ state: 'detached' });
   if (!exerciseDrag) return;
 

@@ -1,8 +1,8 @@
 import type { AppletEvent } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { ability } from '../views/can.ts';
-import { plainName } from '../views/parts.ts';
+import { ability, failureText } from '../views/can.ts';
+import { plainName, toast } from '../views/parts.ts';
 import type { ViewEnv } from '../views/registry.ts';
 
 export type Publication = Pick<AppletEvent, 'kind' | 'content' | 'tags'>;
@@ -50,7 +50,12 @@ export function confirmAppletPost(
     }
     void engine
       .act({ a: 'publish', as: pubkey, what: { k: 'applet', ...event } })
-      .then((answer) => respond({ ok: answer.ok, value: answer.id, error: answer.error?.code }))
+      .then((answer) => {
+        // A whole follow list that leaves people out is refused; the reader hears it, not only the napplet.
+        if (!answer.ok && event.kind === 3)
+          toast(env.layer, failureText(answer.error, 'fail.what.publish'));
+        respond({ ok: answer.ok, value: answer.id, error: answer.error?.code });
+      })
       .catch(() => respond({ ok: false, error: 'internal' }));
   };
   const dismiss = h(

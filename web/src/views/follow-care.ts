@@ -1,14 +1,15 @@
 // Follow care tab (docs/design.md#follow-care): this device's signed follow list, and on request each relay's copy,
 // with the people only those copies still name. Reads are finite and owned by this tab: a cache read on open, a
 // relay probe only when asked. Evidence lives in memory until close, replacement or scope loss; nothing is saved.
-import { FOLLOW_CARE_SINCE } from '../engine/client-follow-care.ts';
+import { FOLLOW_AGAIN_SINCE, FOLLOW_CARE_SINCE } from '../engine/client-follow-care.ts';
 import type { FollowCareOutcome } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
-import type { Key } from '../shared/i18n.ts';
+import { type Key, t } from '../shared/i18n.ts';
 import { drawDevice, drawLost, drawRelays } from './follow-care-draw.ts';
 import { applyCare, type CareRead, createRead, finished } from './follow-care-model.ts';
 import { createCarePeople } from './follow-care-people.ts';
 import { gated } from './gated.ts';
+import { act } from './note-actions.ts';
 import type { ViewDef, ViewEnv } from './view-def.ts';
 
 export const followCareView: ViewDef = {
@@ -41,7 +42,9 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
 
   let read: CareRead | undefined;
   let close: (() => void) | undefined;
-  let notice: Key | undefined;
+  let notice: string | undefined;
+  /** Follow all again is on its way to the relays. */
+  let following = false;
   let unavailable = false;
   /** Another Follow care tab on this page took the read: this one waits for a press. */
   let elsewhere = false;
@@ -88,7 +91,7 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
         close = undefined;
         read = undefined;
         if (reason === 'replaced') return void ((elsewhere = true), draw());
-        if (reason === 'revoked') notice = mine.probe ? 'fc.cleared' : notice;
+        if (reason === 'revoked') notice = mine.probe ? t('fc.cleared') : notice;
         // A hidden page cannot read; it reads this device again once shown. Anything else waits for the engine.
         if (document.visibilityState === 'hidden' || reason === 'revoked')
           whenShown(() => start(false));
@@ -103,7 +106,7 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
     if (outcome.kind !== 'failed' && outcome.kind !== 'cancelled') return;
     close = undefined;
     read = undefined;
-    notice = outcome.kind === 'failed' ? (FAILED[outcome.error] ?? 'fc.failed') : 'fc.stopped';
+    notice = t(outcome.kind === 'failed' ? (FAILED[outcome.error] ?? 'fc.failed') : 'fc.stopped');
     // The Worker has no committed account (still loading, or signed out there): the account change reads again.
     if (outcome.kind === 'failed' && outcome.error === 'accountUnavailable') return;
     if (mine.probe) start(false);
@@ -117,8 +120,24 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
     start(true);
   };
   const stop = (): void => {
-    notice = 'fc.stopped';
+    notice = t('fc.stopped');
     start(false);
+  };
+  /** One signed edit for everyone only the copies name, built on the newest list the relays answer with. */
+  const followAll = (pubkeys: readonly string[]): void => {
+    const mine = account;
+    if (following || !pubkeys.length || env.engine.me() !== mine) return;
+    following = true;
+    draw();
+    void act(env, (as) => ({ a: 'follow.many', as, pubkeys })).then((ok) => {
+      following = false;
+      if (ac.signal.aborted || env.engine.me() !== mine) return;
+      if (!ok) return draw();
+      const count = pubkeys.length;
+      notice =
+        count === 1 ? t('fc.followed.one') : t('fc.followed', { count: count.toLocaleString() });
+      start(false);
+    });
   };
 
   function draw(): void {
@@ -138,7 +157,8 @@ export function mountFollowCare(el: HTMLElement, env: ViewEnv): () => void {
                 : 'reading';
     drawDevice(device, env, { read, notice, unavailable, elsewhere, asking, ask, stop, take });
     drawRelays(relays, read);
-    drawLost(lost, read, people);
+    const can = (env.engine.info.get()?.version ?? 0) >= FOLLOW_AGAIN_SINCE;
+    drawLost(lost, read, people, can ? { following, followAll } : undefined);
   }
 
   const offAccounts = env.engine.accounts.subscribe(() => {

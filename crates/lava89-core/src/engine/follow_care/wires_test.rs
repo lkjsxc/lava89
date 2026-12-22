@@ -82,56 +82,61 @@ fn closed_timeout_loss_and_malformed_never_become_empty_eose() {
 }
 
 #[test]
-fn only_connected_public_readers_get_six_single_attempts_two_at_once() {
-    let urls: Vec<_> = (0..10).map(|i| format!("wss://r{i}.test/")).collect();
+fn twenty_connected_public_relays_get_one_attempt_each_six_at_once() {
+    let urls: Vec<_> = (0..22).map(|i| format!("wss://r{i:02}.test/")).collect();
     let mut relays: Vec<_> = urls.iter().map(String::as_str).collect();
     relays.extend(["wss://localhost/", "wss://other.test/"]);
     let mut e = engine(&relays);
-    e.network.relays.get_mut(&urls[7]).expect("relay").online = false;
+    e.network.relays.get_mut(&urls[19]).expect("relay").online = false;
     e.network
         .relays
-        .get_mut(&urls[8])
+        .get_mut(&urls[20])
         .expect("relay")
         .auth_required = true;
-    e.network.configured_reads.insert(urls[9].clone(), false);
+    e.network.configured_reads.insert(urls[21].clone(), false);
     e.network.configured_reads.remove("wss://other.test/");
-    e.network.relays.remove(&urls[9]);
+    e.network.relays.remove(&urls[21]);
+    let more = ["wss://more1.test/", "wss://more2.test/"];
+    let hints = urls[..21].iter().map(String::as_str);
+    let hints = hints.chain(["wss://other.test/"]).chain(more);
+    e.network
+        .configure_hints(hints.map(String::from).collect(), NOW);
+    for url in more {
+        e.network.relay_opened(url, NOW);
+    }
+    e.network.drain_effects();
     let start = start(&mut e);
     let planned = &start[0]["update"]["planned"];
-    assert_eq!(planned["eligibleRelays"], 7);
-    assert_eq!(planned["selectedRelays"], 6);
-    assert_eq!(planned["omitted"], 1);
+    assert_eq!(planned["eligibleRelays"], 22);
+    assert_eq!(planned["selectedRelays"], 20);
+    assert_eq!(planned["outsideRelays"], 3);
+    assert_eq!(planned["omitted"], 2);
     assert_eq!(
         planned["skipped"],
-        json!({"offline":1,"blocked":2,"disabled":1,"unconfigured":1})
+        json!({"offline":1,"blocked":2,"disabled":1,"unconfigured":0})
     );
-    assert!(!start[0].to_string().contains("localhost"));
     let mut seen = HashSet::new();
-    for i in 0..3 {
+    for (i, count) in [6, 6, 6, 2].into_iter().enumerate() {
         let wires = requests(&mut e);
-        assert_eq!(wires.len(), 2);
-        assert_eq!(e.network.open_wires().len(), 2);
+        assert_eq!(wires.len(), count);
+        assert_eq!(e.network.open_wires().len(), count);
         for (relay, wire) in wires {
-            assert!(urls[..6].contains(&relay));
             assert!(seen.insert(relay.clone()));
             eose(&mut e, &relay, &wire);
         }
-        e.tick(NOW + 2 + i);
+        e.tick(NOW + 2 + i as u64);
     }
+    // The reader's own relays come first; one place is left for another.
+    assert!(urls[..19].iter().all(|url| seen.contains(url)));
     let result = poll(&mut e, NOW + 10);
     assert_eq!(terminal(&result)["kind"], "partial");
-    assert_eq!(
-        result.last().expect("end")["update"]["progress"]["skipped"],
-        planned["skipped"]
-    );
+    let progress = &result.last().expect("end")["update"]["progress"];
+    assert_eq!(progress["skipped"], planned["skipped"]);
+    assert_eq!(progress["sentFilters"], 20);
     assert!(
-        !serde_json::to_string(&result)
+        !serde_json::to_string(&(start, result))
             .expect("wire")
             .contains("localhost")
-    );
-    assert_eq!(
-        result.last().expect("end")["update"]["progress"]["sentFilters"],
-        6
     );
     assert!(requests(&mut e).is_empty());
 }
@@ -151,6 +156,7 @@ fn occupied_capacity_or_verification_pressure_cannot_force_a_request() {
     assert_eq!(terminal(&result)["kind"], "partial");
 }
 
+/// Four live reads never give a slot back on the reader's own relay.
 #[test]
 fn ordinary_reader_reclaims_the_only_physical_slot_before_dispatch() {
     for drained in [true, false] {

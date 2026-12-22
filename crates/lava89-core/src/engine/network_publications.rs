@@ -169,6 +169,7 @@ impl Network {
                     && !self.read_outboxes.contains(*url)
                     && !self.custom_readers.contains(*url)
                     && !self.act_check_wanted(url,self.now)
+                    && !self.care_wanted(url)
                     && !(self.relays[*url].online && self.delivery_connection_wanted(url, self.now))
                     && !self.requests.values().any(|r| &r.relay == *url)
                     && !self

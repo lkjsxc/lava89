@@ -33,13 +33,14 @@ export type FollowPackRow = {
   readonly mine?: true;
 };
 
-/** 38: add several people to the reader's follow list in one signed edit (1 to 500 distinct keys). */
+/** 38: add several people to the reader's follow list in one signed edit (1 to 500 distinct keys of one pack).
+ * 39: `address` and `revision` both absent adds people picked from recovered list copies (1 to 4096). */
 export type FollowManyAction = {
   readonly a: 'follow.many';
   readonly as: Pubkey;
   /** The exact address and key of the pack whose membership the reader selected from. */
-  readonly address: string;
-  readonly revision: RowKey;
+  readonly address?: string;
+  readonly revision?: RowKey;
   readonly pubkeys: readonly Pubkey[];
 };
 

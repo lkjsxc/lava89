@@ -2,6 +2,7 @@
 // progress and Cancel, a retryable failed download, naming the note's language, and Settings' stored models.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../src/shared/i18n.ts';
+import { scriptLanguage } from '../src/shared/note-script.ts';
 import { resetTranslation } from '../src/shared/translate.ts';
 import { translationEntry } from '../src/views/settings-translation.ts';
 import { createTranslatePanel } from '../src/views/translate-panel.ts';
@@ -14,12 +15,16 @@ type Options = {
 const offline = vi.hoisted(() => ({
   enabled: vi.fn(() => true),
   translate: vi.fn(),
+  language: vi.fn(),
   stored: vi.fn(),
   remove: vi.fn(),
 }));
 vi.mock('../src/shared/offline-translator.ts', () => ({ offlineTranslation: offline }));
 
-beforeEach(() => offline.translate.mockResolvedValue({ k: 'unsupported' }));
+beforeEach(() => {
+  offline.translate.mockResolvedValue({ k: 'unsupported' });
+  offline.language.mockImplementation(async (text: string) => scriptLanguage(text));
+});
 afterEach(() => {
   vi.resetAllMocks();
   offline.enabled.mockReturnValue(true);
@@ -117,16 +122,30 @@ describe('the note’s language', () => {
     await settle();
     expect(p.words()).toBe("Couldn't tell which language this note is in.");
     offline.translate.mockResolvedValueOnce({ k: 'done', text: 'lol' });
-    p.press('Translate from Japanese');
+    const list = p.el.querySelector<HTMLSelectElement>('select')!;
+    list.value = 'ja';
+    list.dispatchEvent(new Event('change'));
     await settle();
     expect(p.hooks.choose).toHaveBeenCalledWith('ja');
     expect(offline.translate.mock.lastCall?.slice(1, 3)).toEqual(['ja', 'en']);
     expect(p.words()).toBe('Translated from Japanese on this device');
   });
   it('says a language without a model cannot be translated here', async () => {
-    const p = panel('안녕하세요');
+    const p = panel('नमस्ते दुनिया');
     await settle();
-    expect(p.words()).toBe("This browser can't translate Korean into English yet.");
+    expect(p.words()).toBe("This browser can't translate Hindi into English yet.");
+  });
+  it('can be corrected before a download is agreed to', async () => {
+    offline.translate.mockResolvedValue({ k: 'consent', plan: plan(36_000_000) });
+    const p = panel('今日はいい天気ですね');
+    await settle();
+    const list = p.el.querySelector<HTMLSelectElement>('select')!;
+    expect([...list.options].map((o) => o.value)).not.toContain('ja');
+    list.value = 'zh';
+    list.dispatchEvent(new Event('change'));
+    await settle();
+    expect(p.words()).toContain('Translating Chinese into English');
+    expect(offline.translate.mock.lastCall?.[3]).toMatchObject({ allowDownload: false });
   });
 });
 
