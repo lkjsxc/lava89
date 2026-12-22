@@ -113,7 +113,7 @@ snapshots do not clone events or the store and keep the 256-event slice bound.
 Private DM lists (`messages` inbox conversations ordered newest-first by latest
 message time, and `message` conversation timelines ordered newest-first) reuse
 `mountTimeRail` via `web/src/views/dm-rail.ts` over their already-projected
-rows (bounded at 200 conversations and 8000 messages) without putting private
+rows (200 conversations and a [message byte budget](dm.md)) without putting private
 bodies into public caches. In `message`, jumps mount the target slice in
 `dm-window.ts` on demand and preserve the return place; unexhausted DM history
 (`more`) fades the lower marks.

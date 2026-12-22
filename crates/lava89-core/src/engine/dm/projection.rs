@@ -51,6 +51,7 @@ impl Inbox {
             .filter(|message| self.unread(&query.account, message))
             .count();
         let mut snapshot = Snapshot {
+            retention_bytes: self.budget(),
             account: query.account.clone(),
             conversations: vec![],
             messages: vec![],

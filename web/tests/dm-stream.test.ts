@@ -60,7 +60,7 @@ it('acknowledges cached history from the Seen request without marking newer arri
 });
 
 it.each([false, true])(
-  'pages past 8000 and holds the mounted page on arrivals (archive %s)',
+  'pages past a byte budget and holds the mounted page on arrivals (archive %s)',
   async (archive) => {
     const x = dmEnv({}, 26);
     let anchor = '';
@@ -72,9 +72,12 @@ it.each([false, true])(
       ...(archive ? { archive: { conversation: ROOM } } : {}),
       changed() {},
     });
+    const retentionBytes = 1_200_000;
     const id = (i: number) => i.toString(16).padStart(64, '0');
     const page = (n: number) =>
-      Array.from({ length: 100 }, (_, i) => message({ id: id(n - i), at: 1000, legacy: archive }));
+      Array.from({ length: 100 }, (_, i) =>
+        message({ id: id(n - i), at: 1000, legacy: archive, retainedBytes: 2000 }),
+      );
     try {
       await tick();
       const head = x.sent.find((m) => m.t === 'dm.open');
@@ -88,14 +91,14 @@ it.each([false, true])(
             query: { before: id(n + 1), beforeAt: 1000 },
           });
         }
-        x.answer({ conversation: ROOM, messages: page(n), more: n > 100 });
-        expect(stream.rows().length).toBeLessThanOrEqual(8000);
+        x.answer({ conversation: ROOM, retentionBytes, messages: page(n), more: n > 100 });
+        expect(stream.rows().length).toBeLessThanOrEqual(600);
         expect(stream.rows().at(-1)?.id).toBe(id(n - 99));
         if (anchor) expect(stream.known(anchor)).toBeDefined();
       }
       anchor = id(51);
-      x.answer({ conversation: ROOM, messages: page(8300), more: true }, head.sub);
-      expect(stream.rows()).toHaveLength(8000);
+      x.answer({ conversation: ROOM, retentionBytes, messages: page(8300), more: true }, head.sub);
+      expect(stream.rows()).toHaveLength(600);
       expect(stream.rows()[0]?.id).toBe(id(8300));
       expect(
         stream
@@ -104,9 +107,19 @@ it.each([false, true])(
           .map((m) => m.id),
       ).toEqual(page(100).map((m) => m.id));
       anchor = id(8300);
-      x.answer({ conversation: ROOM, messages: page(8400), more: true }, head.sub);
+      x.answer({ conversation: ROOM, retentionBytes, messages: page(8400), more: true }, head.sub);
       expect(stream.known(anchor)).toBeDefined();
       expect(stream.snapshot()?.more).toBe(true);
+      x.answer(
+        {
+          conversation: ROOM,
+          retentionBytes,
+          messages: page(8400).map((m) => ({ ...m, retainedBytes: 6000 })),
+        },
+        head.sub,
+      );
+      expect(stream.rows()).toHaveLength(400);
+      expect(stream.known(anchor)).toBeDefined();
     } finally {
       stream.dispose();
       x.dispose();

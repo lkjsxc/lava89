@@ -2358,6 +2358,8 @@ export type DmDraft = {
   readonly subject?: string;
 };
 export type DmMessage = {
+  /** Estimated byte charge including the projected segments and reply. */
+  readonly retainedBytes?: number;
   /** Inert text/link/emoji display data; media addresses remain links. */
   readonly segments?: readonly Segment[];
   readonly reply?: { readonly id: string; readonly author: Pubkey; readonly excerpt: string };
@@ -2381,6 +2383,8 @@ export type DmConversation = {
   readonly unread: number;
 };
 export type DmSnapshot = {
+  /** Byte budget for cached private message models. */
+  readonly retentionBytes?: number;
   readonly conversation?: string;
   readonly people?: readonly Author[];
   /** Only participants whose inbox absence or invalid list has been established. */

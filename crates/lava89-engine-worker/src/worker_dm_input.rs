@@ -101,6 +101,7 @@ pub(super) fn input(h: &mut Host, id: u64, input: &I) -> bool {
             true
         }
         I::Hint { hint } => {
+            h.dm.inbox.observe_memory(hint.device_memory);
             if hint.page_hidden {
                 h.dm.hidden.insert(id);
             } else {
