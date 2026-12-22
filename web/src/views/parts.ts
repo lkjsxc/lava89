@@ -270,7 +270,6 @@ export const nipMark = (a: Author): HTMLElement | null =>
           class: a.verified ? 'nip ok' : 'nip',
           title: `${a.nip05}\n${a.verified ? t('nip05.ok') : t('nip05.unchecked')}`,
         },
-        a.verified ? icon('check') : null,
-        a.nip05,
+        h('span', null, a.verified ? icon('check') : null, a.nip05),
       )
     : null;

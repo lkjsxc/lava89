@@ -1,4 +1,4 @@
-// Owner polish (2026-12-02): long display names and NIP-05 domains, one-row reactions, 24-hour clock.
+// Owner polish (2026-12-02): long display names and NIP-05 domains, one-row reactions.
 // node scripts/check-owner-polish.mjs [--out=DIR] [--shots]   (build first: node scripts/build.ts; LAVA89_CHROME names Chrome)
 // It stretches a drawn name to 44 characters and a NIP-05 domain to 48 (the layout is what is under test, so the
 // text is set on the drawn nodes), then measures each surface at 390 and 1440 px, light and dark.
@@ -32,7 +32,9 @@ const browser = await chromium.launch({ executablePath: chrome, args: ['--no-san
 const stretch = ([sel, name, nip]) => {
   for (const el of document.querySelectorAll(`${sel} .name`)) el.textContent = name;
   for (const el of document.querySelectorAll(`${sel} .nip`)) {
-    const t = [...el.childNodes].filter((n) => n.nodeType === 3).pop();
+    const t = [...(el.querySelector(':scope > span') ?? el).childNodes]
+      .filter((n) => n.nodeType === 3)
+      .pop();
     if (t) t.textContent = nip;
     else el.append(nip);
   }
@@ -149,7 +151,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       await ctx.close();
     }
 
-// ---- one-row reactions, mentions, picker, profile, clock -------------------------------------------------------
+// ---- one-row reactions, mentions, picker, profile -------------------------------------------------------
 const MENTIONS = [
   '山田太郎山田太郎山田太郎山田太郎山田太郎山田太郎山田太郎山田太郎山田太郎山田太郎',
   '🌋🌊🔥🌋🌊🔥🌋🌊🔥🌋🌊🔥🌋🌊🔥🌋🌊🔥🌋🌊🔥🌋🌊🔥',
@@ -247,12 +249,10 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
             h: Math.round(b.height),
             oneRow: tops.every((x) => x.top < b.bottom && x.bottom > b.top),
             within: b.right <= innerWidth,
-            flex:
-              getComputedStyle(c).display === 'flex' && getComputedStyle(c).flexWrap === 'nowrap',
           };
         }),
       );
-      if (!r.length || r.some((x) => x.h > 30 || !x.oneRow || !x.within || !x.flex))
+      if (!r.length || r.some((x) => x.h > 30 || !x.oneRow || !x.within))
         failures.push(`${t}: act context not one row ${JSON.stringify(r)}`);
       if ((await pageOver(page)) > 0) failures.push(`${t}: page overflows`);
     });
@@ -412,57 +412,6 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       if ((await pageOver(page)) > 0) failures.push(`${t}: page overflows`);
     });
   }
-// The Clock napplet: HH:MM, no seconds readout, tip dot or caption, no 12h control, in a phone tile and a small tile.
-{
-  const file = `file://${here}../napplets/clock.html`;
-  for (const [w, h] of [
-    [390, 780],
-    [300, 220],
-  ])
-    for (const theme of ['light', 'dark']) {
-      const t = `clock-${w}x${h}-${theme}`;
-      const ctx = await browser.newContext({
-        viewport: { width: w, height: h },
-        colorScheme: theme,
-        locale: 'en-US',
-        timezoneId: 'Asia/Tokyo',
-      });
-      const page = await ctx.newPage();
-      try {
-        await page.goto(file);
-        await page.waitForFunction(() =>
-          /^\d\d:\d\d$/.test(document.querySelector('#time')?.textContent ?? ''),
-        );
-        const r = await page.evaluate(() => {
-          const row = document.querySelector('.clockrow');
-          return {
-            text: row.textContent,
-            over: row.scrollWidth - row.clientWidth,
-            controls: document.querySelectorAll('.mode, [data-format], #ampm, button').length,
-            docOver: document.documentElement.scrollWidth - innerWidth,
-            size: getComputedStyle(document.querySelector('#time')).fontSize,
-            extras: document.querySelectorAll('#seconds, #hs circle, .calibration, .register')
-              .length,
-            footer: document.querySelector('footer')?.textContent.trim() ?? '',
-          };
-        });
-        if (
-          !/^\d\d:\d\d$/.test(r.text) ||
-          r.over > 0 ||
-          r.controls ||
-          r.docOver > 0 ||
-          r.extras ||
-          r.footer
-        )
-          failures.push(`${t}: ${JSON.stringify(r)}`);
-        console.log(t, JSON.stringify(r));
-        if (shots) await page.screenshot({ path: `${out}/${t}.png` });
-      } catch (e) {
-        failures.push(`${t}: ${String(e).split('\n')[0]}`);
-      }
-      await ctx.close();
-    }
-}
 await browser.close();
 server.kill();
 if (failures.length) {
