@@ -52,6 +52,9 @@ export function correctMenuScroll(el: HTMLElement, top: number): void {
 }
 /** A menu or panel is open: single keys belong to it, not to what is behind. */
 export const popoverOpen = (): boolean => current !== undefined;
+let closing = false;
+/** The press now ending is the one that closed a menu (row-pointer.ts): what lies under it does not open. */
+export const closedMenu = (): boolean => closing;
 export const currentPopover = (): HTMLElement | undefined => panel;
 export const POPOVER_CLOSED = 'lava89-popover-closed';
 
@@ -92,7 +95,18 @@ export function openPopover(
     if (held && back.isConnected) back.focus({ preventScroll: true });
     opts.closed?.();
   };
-  const outside = (e: PointerEvent): void => void (inside(e) || close());
+  const outside = (e: PointerEvent): void => {
+    if (inside(e)) return;
+    close();
+    closing = true;
+    const over = (): void => {
+      closing = false;
+      window.removeEventListener('pointerdown', over, true);
+      window.removeEventListener('keydown', over, true);
+    };
+    window.addEventListener('pointerdown', over, true);
+    window.addEventListener('keydown', over, true);
+  };
   // A list that scrolls without carrying the anchor (another tile's feed settling after a resize or a picture)
   // moves nothing under the popover: the reader's own scrolls there already close it as a wheel or a press.
   const away = (e: Event): void =>

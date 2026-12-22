@@ -3,6 +3,8 @@
 // ruling, 2026-12-10); the second click of a mouse double-click opens nothing more (an open item's tab is not
 // brought forward: owner Post 198021). A tap is never taken for a repeat: Chrome counts a tap on the spot of the last
 // one as a second click even after the reader went elsewhere with another pointer, and that tap must still open.
+// A press beside an open menu only closes the menu: the row under it stays shut, while a button under it still works.
+import { closedMenu } from '../wm/menus.ts';
 
 /** The second (or later) click of a mouse or pen double-click. */
 export const repeated = (event: MouseEvent): boolean =>
@@ -41,7 +43,7 @@ export function bindRowPointer(
   const selected = trackSelection(row);
   const go = (event: MouseEvent): void => void (selected() || open(event));
   row.addEventListener('click', (event) => {
-    if (repeated(event)) return;
+    if (repeated(event) || closedMenu()) return;
     if (plain(event) && !selected()) (primary ?? open)(event);
   });
   row.addEventListener('mousedown', (event) => {

@@ -8,7 +8,11 @@ export function createRowMenuAnchor(initial: HTMLElement) {
   const isAct = initial.classList.contains('actx-more');
   const selector = isAct ? 'button.actx-more:not(.off)' : 'button.a-more';
   const identity = (button: HTMLElement): string | undefined =>
-    isAct ? button.dataset.act : button.closest<HTMLElement>('[data-note]')?.dataset.note;
+    isAct
+      ? button.dataset.act
+      : // A reply row also holds the ⋯ of the note it answers or quotes (note-card.ts), which has its own id.
+        (button.closest<HTMLElement>('.ref-acts')?.dataset.ref ??
+        button.closest<HTMLElement>('[data-note]')?.dataset.note);
   const id = identity(initial);
   if (!list || !view || !key || !id) return undefined;
 

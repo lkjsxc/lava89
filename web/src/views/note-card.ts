@@ -17,7 +17,7 @@ import { momentTime } from './their-home.ts';
 
 /** Reply, Repost and ⋯ for a note drawn as a reference; none for a reaction or repost drawn as one (it has its own). */
 export const referenceActions = (note: NoteRow, env: ViewEnv): HTMLElement | null =>
-  actionRow(note, env, false, h('div', { class: 'acts ref-acts' }), true);
+  actionRow(note, env, false, h('div', { class: 'acts ref-acts', 'data-ref': note.id }), true);
 
 /** A reference's pictures: the same boxes, policy and release as the note's own, drawn small, waiting in the list's
  * image lane when there is one. A warned note keeps only the mark, as its text keeps only the reason. */
