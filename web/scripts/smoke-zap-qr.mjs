@@ -211,7 +211,7 @@ const words = {
   refused: 'Your signer refused to sign',
   'invoice-refused': 'Their Lightning service declined to make an invoice. Nothing was paid',
   offline: 'You are offline',
-  'no-address': 'They have not set a Lightning address, so they cannot be zapped',
+  'no-address': 'They have not set a Lightning address',
 };
 async function connectWallet(page) {
   wallet.mode = 'pay';
@@ -360,7 +360,7 @@ async function run(width, scenario) {
       if (scenario === 'offline') await context.setOffline(true);
       await submit.click();
     }
-    const status = zap.locator('.zap-line');
+    const status = zap.locator('.zap-line[role="status"]');
     if (words[scenario]) {
       await status
         .getByText(words[scenario], { exact: false })
