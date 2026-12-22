@@ -17,7 +17,7 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.again': 'もう一度聞く',
   'fc.stop': '中止',
   'fc.ask.note':
-    'つながっているリレー（自分のリレーから順に最大20件）に、リストの控えを一度だけ問い合わせます。署名も保存もしません。',
+    '最大20件のリレー（自分のリレーが先、次に公開リレー）に、リストの控えを一度だけ問い合わせます。署名も保存もしません。',
   'fc.asking': '{count}件のリレーに問い合わせています…',
   'fc.asking.one': '1件のリレーに問い合わせています…',
   'fc.relays': 'リレーの控え · {clock}',
@@ -37,7 +37,7 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.status.eoseNoMatching': 'フォローリストなし',
   'fc.reason.timeout': '15秒以内に応答なし',
   'fc.reason.capacity': '問い合わせに使える接続がない',
-  'fc.reason.closed': '接続が切れた',
+  'fc.reason.closed': '接続できなかった',
   'fc.reason.rateLimited': '間隔を空けるよう求められた',
   'fc.reason.malformed': '壊れたリストが届いた',
   'fc.reason.invalidSignature': '署名の正しくないリストが届いた',
@@ -47,8 +47,7 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.reason.excessRows': '別々のリストがいくつも届いた',
   'fc.reason.policyChanged': 'リレーの設定が変わった',
   'fc.asked': '{total}件のリレーのうち{asked}件に問い合わせました。',
-  'fc.asked.more':
-    '自分のリレー{total}件のうち{asked}件と、ほかに接続中の{count}件に問い合わせました。',
+  'fc.asked.more': '自分のリレー{total}件のうち{asked}件と、ほかの{count}件に問い合わせました。',
   'fc.notAsked': '問い合わせていないもの：{list}。',
   'fc.skip.offline': 'オフライン {count}',
   'fc.skip.blocked': '非公開または認証が必要 {count}',

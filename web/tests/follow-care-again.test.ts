@@ -114,7 +114,5 @@ it('folds relays with nothing to compare once there are more than six', () => {
   expect(open).toHaveLength(1);
   expect(open[0]!.textContent).toContain('2 not in yours · not in your relay list');
   expect(x.text('.fc-more summary')).toBe('7 more relays with the same list, no list or no answer');
-  expect(x.text('.fc-relays > .fc-note')).toContain(
-    'Asked 3 of your 5 relays and 5 others already open.',
-  );
+  expect(x.text('.fc-relays > .fc-note')).toContain('Asked 3 of your 5 relays and 5 more.');
 });

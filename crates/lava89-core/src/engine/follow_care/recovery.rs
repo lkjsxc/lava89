@@ -1,7 +1,8 @@
 use super::*;
 
 /// Relays asked in one probe. A lost list often survives only on a relay the
-/// reader does not use, so relays already open for other people are asked too.
+/// reader does not use, so relays already open for other people are asked too,
+/// then a few that are not open: leaving Home closes most of the others.
 const RELAYS: usize = 20;
 const WIRES: usize = 6;
 
@@ -23,11 +24,22 @@ impl Engine {
                 reason: (*reason).into(),
             },
         };
-        let (routes, skipped) = if probe {
+        let (mut routes, skipped) = if probe {
             self.network.care_routes(now)
         } else {
             Default::default()
         };
+        let open = routes.len();
+        if probe {
+            let lists = cache.iter().flatten();
+            let people = lists.flat_map(|list| list.members.iter().map(encode_id));
+            let room = RELAYS.saturating_sub(open);
+            let usual = &self.note_routes.defaults;
+            let dialed = self
+                .network
+                .care_dial(usual, people, &self.store, room, now);
+            routes.extend(dialed);
+        }
         let selected = routes.len().min(RELAYS);
         let outside: Vec<_> = routes
             .iter()
@@ -87,6 +99,7 @@ impl Engine {
             .enumerate()
             .map(|(index, relay)| Attempt {
                 outside: outside.contains(&relay),
+                dialing: index >= open,
                 relay,
                 wire: format!("fc-{}-{index}", owner.generation),
                 dispatch: Dispatch::Waiting,
@@ -112,12 +125,15 @@ impl Engine {
         let p = self.network.care.as_ref()?;
         let client = p.owner.client;
         let expired = now >= p.deadline();
+        let dial_over = now >= p.dial_deadline();
         let mut out = vec![];
         let mut close = vec![];
         let mut p = self.network.care.take()?;
         for a in &mut p.attempts {
             let revoked = !self.network.care_permitted(&a.relay);
-            let lost = !self.network.relays.get(&a.relay).is_some_and(|r| r.online);
+            let online = self.network.relays.get(&a.relay).is_some_and(|r| r.online);
+            a.dialing &= !online && !dial_over && self.network.care_dialing(&a.relay, now);
+            let lost = !online && !a.dialing;
             if revoked || (expired && !a.settled()) || (lost && !a.ended) {
                 if a.open() {
                     close.push((&a.relay, &a.wire));
@@ -221,17 +237,6 @@ impl Network {
         } else {
             a.ended = true;
             a.issue = Some(Reason::Closed);
-        }
-    }
-
-    pub(in crate::engine) fn interrupt_care(&mut self, relay: &str, reason: Reason) {
-        if let Some(p) = self.care.as_mut()
-            && let Some(a) = p.attempts.iter_mut().find(|a| a.relay == relay && a.open())
-        {
-            a.ended = true;
-            a.issue.get_or_insert(reason);
-            let wire = a.wire.clone();
-            self.close_care(relay, &wire);
         }
     }
 }

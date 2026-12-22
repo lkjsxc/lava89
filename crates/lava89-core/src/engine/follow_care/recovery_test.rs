@@ -12,6 +12,8 @@ mod fence;
 mod fence_copies;
 #[path = "ownership_test.rs"]
 mod ownership;
+#[path = "press_test.rs"]
+mod press;
 #[path = "scope_test.rs"]
 mod scope;
 #[path = "validation_test.rs"]

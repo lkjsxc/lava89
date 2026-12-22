@@ -8,7 +8,7 @@ pub(super) type RelayRoutes = std::rc::Rc<Vec<(String, bool, bool)>>;
 pub(super) type RouteCache = std::cell::RefCell<BTreeMap<[u8; 32], RelayRoutes>>;
 
 /// The first 64 entries of an author's verified relay list, as strict relay URLs.
-fn relay_routes(store: &Store, cache: &RouteCache, author: &str) -> Option<RelayRoutes> {
+pub(super) fn relay_routes(store: &Store, cache: &RouteCache, author: &str) -> Option<RelayRoutes> {
     let id = *store.replaceable_lease(author, 10002)?.id();
     let mut routes = cache.borrow_mut();
     if let Some(known) = routes.get(&id) {

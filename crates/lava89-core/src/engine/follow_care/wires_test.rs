@@ -158,42 +158,6 @@ fn occupied_capacity_or_verification_pressure_cannot_force_a_request() {
 
 /// Four live reads never give a slot back on the reader's own relay.
 #[test]
-fn a_press_is_asked_beside_four_live_reads() {
-    for (max, refused, asked) in [(4, false, 1), (3, false, 0), (4, true, 0)] {
-        let mut e = engine(&[A]);
-        e.network.relays.get_mut(A).expect("relay").max_reqs = max;
-        let wants = (0..4)
-            .map(|i| {
-                let filter = lava89_protocol::NostrFilter {
-                    authors: Some(vec![account()]),
-                    kinds: Some(vec![30_000 + i]),
-                    limit: Some(1),
-                    ..Default::default()
-                };
-                (format!("live-{i}"), filter, Default::default())
-            })
-            .collect();
-        e.network.plan(wants, &e.store, NOW + 1);
-        for r in e.network.requests.values_mut() {
-            r.ready_at = NOW;
-        }
-        // A relay is sent one read each 100 ms.
-        for i in 0..=max as u64 {
-            e.network.tick_with_store(NOW + 100 * i, Some(&e.store));
-        }
-        assert_eq!(e.network.open_wires()[A], max);
-        e.network.drain_effects();
-        if refused {
-            e.network.relays.get_mut(A).expect("relay").capacity = Some((4, NOW + 20_000));
-        }
-        e.start_follow_care(1, request("r", ReadMode::Probe), NOW + 600);
-        e.network.tick_with_store(NOW + 600, Some(&e.store));
-        assert_eq!(requests(&mut e).len(), asked, "{max} {refused}");
-        assert_eq!(e.network.open_wires()[A], max + asked);
-    }
-}
-
-#[test]
 fn ordinary_reader_reclaims_the_only_physical_slot_before_dispatch() {
     for drained in [true, false] {
         check_yield(drained);

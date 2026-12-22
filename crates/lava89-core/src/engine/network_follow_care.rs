@@ -122,6 +122,12 @@ impl Network {
         }
     }
 
+    pub(in crate::engine) fn interrupt_care(&mut self, relay: &str, reason: Reason) {
+        if let Some(wire) = self.care.as_mut().and_then(|p| p.interrupt(relay, reason)) {
+            self.close_care(relay, &wire);
+        }
+    }
+
     pub(in crate::engine) fn close_care(&mut self, relay: &str, wire: &str) {
         // A revocation can happen before the Worker drains this turn's effects.
         let prefix = format!(r#"["REQ","{wire}","#);

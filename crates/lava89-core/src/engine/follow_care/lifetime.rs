@@ -124,7 +124,7 @@ impl Engine {
     }
 
     pub fn follow_care_deadline(&self) -> Option<u64> {
-        self.network.care.as_ref().map(Probe::deadline)
+        self.network.care.as_ref().map(Probe::wake_at)
     }
 
     pub fn start_follow_care(&mut self, client: u64, start: Start, now: u64) -> Vec<Output> {

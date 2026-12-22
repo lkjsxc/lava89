@@ -154,7 +154,7 @@ export function skipped(progress: FollowCareProgress | undefined) {
   };
 }
 
-/** Of the reader's own relays and of the others already open, how many were asked. The Worker asks its own first. */
+/** Of the reader's own relays and of the others, how many were asked. The Worker asks its own first. */
 export function asked(p: FollowCareProgress) {
   const s = skipped(p);
   const eligible = p.eligibleRelays - (p.outsideRelays ?? 0);

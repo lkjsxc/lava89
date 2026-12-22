@@ -92,6 +92,8 @@ enum Dispatch {
 struct Attempt {
     relay: String,
     outside: bool,
+    // Not open when the press came: its one connection attempt is still running.
+    dialing: bool,
     wire: String,
     dispatch: Dispatch,
     ended: bool,
@@ -149,8 +151,38 @@ impl Probe {
             .map(|a| a.relay.as_str())
     }
 
+    /// A relay this press still needs. One that answered stays until the whole press
+    /// ends: a relay already let go counts as withdrawn, and takes its copy with it.
+    pub(super) fn waits_on(&self, relay: &str) -> bool {
+        self.attempts
+            .iter()
+            .any(|a| a.relay == relay && (!a.ended || a.issue.is_none()))
+    }
+
+    /// Ends the open read on a relay and names its wire, for the network to close.
+    pub(super) fn interrupt(&mut self, relay: &str, reason: Reason) -> Option<String> {
+        let mut open = self.attempts.iter_mut();
+        let a = open.find(|a| a.relay == relay && a.open())?;
+        a.ended = true;
+        a.issue.get_or_insert(reason);
+        Some(a.wire.clone())
+    }
+
     fn deadline(&self) -> u64 {
         self.owner.as_of.saturating_add(15_000)
+    }
+
+    /// A relay that has not opened by now does not hold up the answer.
+    fn dial_deadline(&self) -> u64 {
+        self.owner.as_of.saturating_add(6_000)
+    }
+
+    fn wake_at(&self) -> u64 {
+        if self.attempts.iter().any(|a| a.dialing && !a.ended) {
+            self.dial_deadline()
+        } else {
+            self.deadline()
+        }
     }
 }
 

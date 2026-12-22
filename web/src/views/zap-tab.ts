@@ -291,12 +291,8 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     note.classList.add('zapped');
     form.hidden = true;
     if (ecash !== undefined) entry.finishEcash(ecash);
-    note.textContent = t(ecash === undefined ? 'zap.done' : 'zap.ecash.done', {
-      amount: zapSats(
-        ecash === undefined
-          ? invoices.reduce((sum, invoice) => sum + invoice.amountMsat, 0)
-          : ecash * 1000,
-      ),
-    });
+    const paid = invoices.reduce((sum, invoice) => sum + invoice.amountMsat, 0);
+    const amount = zapSats(ecash === undefined ? paid : ecash * 1000);
+    note.textContent = t(ecash === undefined ? 'zap.done' : 'zap.ecash.done', { amount });
   }
 }

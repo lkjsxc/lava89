@@ -96,7 +96,7 @@ census and report zeros. Skipped routes expose no names.
 - `skipped.disabled` counts configured routes with reading switched off.
 - `skipped.blocked` counts remaining routes without public read permission, including private and authentication gates.
 - `skipped.offline` counts remaining routes without an online reader, including deferred routes.
-- `eligibleRelays` counts the remaining connected, public, configured readers and the open public relays outside the settings.
+- `eligibleRelays` counts the remaining connected, public, configured readers and the public relays outside the settings, open or dialed.
 - `outsideRelays` counts those outside the settings among the eligible. `observation.outside` marks one in its answer.
 - `selectedRelays` counts the first twenty at most: configured readers first, then the others, each by quality then URL.
   `omitted` counts other eligible routes. A relay the reader switched off is never asked.
@@ -106,13 +106,15 @@ census and report zeros. Skipped routes expose no names.
 - `verifiedFilters` counts attempts with a verified snapshot retained for output.
 
 A lost list often survives only on a relay the reader does not use, so relays already open for other people's notes are
-asked too. The probe opens no connection of its own.
+asked too. Leaving Home closes most of those, so a press also dials up to twelve closed ones: the default relays first,
+since a wiped list names nobody, then the relays most people in the held list write to. Each gets one connection attempt
+of at most six seconds, and the connection is dropped when the press ends.
 
 Each selected relay gets one fresh finite filter with the active author,
 kind 3 and limit 1. At most six diagnostic wires are open at once, one on a relay.
 Each may be one more than the four reads lava89 keeps on a relay, since live reads fill those and never finish. A relay
 that allows fewer than four, or has refused one, gives only a spare slot, and ordinary requests take it back.
-There is no dial, auth job, retry or background refresh. The 15 second deadline includes verification.
+There is no auth job, retry or background refresh. The 15 second deadline includes verification.
 EOSE closes the wire but retains the exact attempt until its admitted rows settle.
 
 Each relay admits at most two rows. Multiple distinct valid rows mark excess. Greatest signed timestamp

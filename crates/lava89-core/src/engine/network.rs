@@ -11,6 +11,8 @@ mod batch;
 mod cancellation;
 #[path = "network_capacity.rs"]
 mod capacity;
+#[path = "network_care_dials.rs"]
+mod care_dials;
 #[path = "network_config.rs"]
 mod configuration;
 #[path = "network_count_routes.rs"]
