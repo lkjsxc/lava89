@@ -16,11 +16,10 @@ It has no account, key vault, UI, backend or default relay list.
 npm install lava89lib
 ```
 
-Once a release is available, you can optionally install `lava89lib` from its
-GitHub tarball.
+To install the same version from its GitHub release archive, run
 
 ```sh
-npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.2.1/lava89lib-0.2.1.tgz
+npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.4.0/lava89lib-0.4.0.tgz
 ```
 
 ## Read

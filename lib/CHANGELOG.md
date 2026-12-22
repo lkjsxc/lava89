@@ -4,9 +4,14 @@
 
 Record changes to the standalone lava89lib package.
 
-## Unreleased
+## Contents
 
-Planned as 0.4.0. Not tagged or published.
+- 0.4.0
+- 0.3.0
+- 0.2.1
+- 0.2.0
+
+## 0.4.0 - 2026-12-22
 
 - Reads: `queryDetailed(filters, { timeout?, maxEvents? })` returns one
   `{ url, status, cause?, reason? }` per normalized relay, so a timeout cannot
@@ -33,12 +38,6 @@ Planned as 0.4.0. Not tagged or published.
 - Example: a signer consent card (Sign in, Not now, Refuse this relay), Stop
   waiting while an external signer window is open, a notice when the library
   withdraws a request, and a relay ledger explaining each status and cause.
-
-## Contents
-
-- 0.3.0
-- 0.2.1
-- 0.2.0
 
 ## 0.3.0
 
