@@ -4,12 +4,12 @@ use serde_json::Value;
 
 const MIB: usize = 1024 * 1024;
 // Two normal 100-row windows of 16 KiB text plus its parsed copy fit the floor.
-// The ceiling is below the measured native footprint of 8000 short DMs.
+// At 2071 estimated bytes per short DM, 16 MiB holds 8101 messages.
 const FLOOR: usize = 8 * MIB;
-const CEILING: usize = 12 * MIB;
+const CEILING: usize = 16 * MIB;
 
 impl Inbox {
-    /// The first usable page hint applies to the whole Worker. Later clients cannot
+    /// The first usable hint before admission applies to the Worker. Later clients cannot
     /// multiply the budget or force eviction by repeatedly changing their hints.
     pub fn observe_memory(&mut self, gib: Option<f64>) {
         if let Some(gib) = gib.filter(|n| n.is_finite() && *n > 0.0) {
@@ -19,7 +19,8 @@ impl Inbox {
     }
 
     pub(super) fn budget(&self) -> usize {
-        self.byte_budget.unwrap_or(FLOOR)
+        // A missing browser hint gives no evidence of a low-memory device.
+        self.byte_budget.unwrap_or(CEILING)
     }
 }
 
@@ -73,7 +74,7 @@ mod tests {
 
     #[test]
     fn first_valid_device_hint_scales_once_per_worker() {
-        for (hint, expected) in [(0.5, 8), (5.0, 10), (32.0, 12)] {
+        for (hint, expected) in [(0.5, 8), (5.0, 10), (8.0, 16), (32.0, 16)] {
             let mut inbox = Inbox::default();
             for invalid in [
                 None,
@@ -83,7 +84,7 @@ mod tests {
                 Some(-1.0),
             ] {
                 inbox.observe_memory(invalid);
-                assert_eq!(inbox.budget(), FLOOR);
+                assert_eq!(inbox.budget(), CEILING);
             }
             inbox.observe_memory(Some(hint));
             inbox.observe_memory(Some(6.0));

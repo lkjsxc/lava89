@@ -155,7 +155,7 @@ cannot publish or settle a completed action again.
 
 Engine bounds include 32 private views, 32 participants, 16 KiB send text,
 256 queued envelope IDs, two simultaneous receives, one receive per account,
-four queued/running writes, eight external crypto requests, separate 8-12 MiB
+four queued/running writes, eight external crypto requests, separate 8-16 MiB
 [message budgets](engine-proposals/2026-12-22-dm-budget.md) for live and archive,
 20000 attempted envelope/account pairs and 4096
 account/conversation read markers. Draft and editor bounds are documented in

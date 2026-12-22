@@ -56,3 +56,37 @@ fn a_durable_seen_tie_can_outlive_the_device_budget() -> Result {
     assert_eq!(restored.marks[&key].ids.len(), 8001);
     Ok(())
 }
+
+#[test]
+fn ample_and_unreported_memory_keep_a_full_short_history() -> Result {
+    let sender = SecretKey::from_bytes([1; 32])?.public_key();
+    let reader = SecretKey::from_bytes([2; 32])?.public_key();
+    let query = Query {
+        account: reader.clone(),
+        unread_only: true,
+        ..Default::default()
+    };
+    for hint in [Some(8.0), None] {
+        let mut inbox = Inbox::default();
+        inbox.observe_memory(hint);
+        for at in 1..=8001 {
+            inbox.insert(
+                &reader,
+                lava89_nips::dm::message(
+                    sender.clone(),
+                    std::slice::from_ref(&reader),
+                    "private",
+                    at,
+                    None,
+                    None,
+                )?,
+            )?;
+        }
+        // A second client cannot shrink a populated pool, even without an initial hint.
+        inbox.observe_memory(Some(1.0));
+        let snapshot = inbox.snapshot(&query, "live", None, false);
+        assert_eq!(snapshot.retention_bytes, 16 * 1024 * 1024);
+        assert_eq!(snapshot.unread, Some(8001), "memory hint {hint:?}");
+    }
+    Ok(())
+}
