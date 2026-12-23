@@ -22,7 +22,13 @@ export function createFresh(scroller: HTMLElement, env: ViewEnv, kind: string, t
     el.hidden = count === 0 && !more;
     if (own) el.replaceChildren(t('feed.freshOwn'));
     else
-      el.replaceChildren(icon('up'), t(more ? 'feed.freshOverflow' : 'feed.fresh', { n: count }));
+      el.replaceChildren(
+        icon('up'),
+        // Everything new can lie beyond the list: then there is no number to give, never "0+".
+        more && !count
+          ? t('feed.freshSome')
+          : t(more ? 'feed.freshOverflow' : 'feed.fresh', { n: count }),
+      );
     if (more && !own) {
       el.title = t('feed.freshOverflowHint');
       el.setAttribute('aria-label', el.title);

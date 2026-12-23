@@ -3,9 +3,11 @@
 // One look for a nested event in every view (owner, 2026-12-03 「理論上は再帰的に表現できるけど、場面によっては…これだけしか
 // 表示してないよー」): the first level is a compact card, deeper ones a quiet rule inside it (people.css); where a view's
 // depth budget ends, a plain "…" says there is more and opens it. Unavailable states are one short line too.
-import type { EventContextLink, NoteRow, ReplyParent } from '../engine/protocol.ts';
+import type { EventContextLink, NoteRow, ReplyParent, Segment } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
+import { refId } from '../shared/note-id.ts';
+import { wordsBeside } from '../shared/reading-order.ts';
 import { actChip } from './act-context.ts';
 import { actControls } from './act-controls.ts';
 import { compactCard } from './note-card.ts';
@@ -64,14 +66,28 @@ export function contextLine(
   );
 }
 
+/** The words of a note whose own quotes are drawn as cards under it, without the links those cards replace. */
+export function contextWords(note: NoteRow): readonly Segment[] {
+  const shown = new Set(note.eventContext?.filter((e) => e.state === 'ok').map((e) => e.id));
+  if (!shown.size) return note.segments;
+  // A nested note's own words carry no resolved posts, so the id is read from the reference itself.
+  return wordsBeside(note.segments, (s) => {
+    const id = s.k === 'ref' ? (s.quote?.id ?? refId(s.bech32)) : undefined;
+    return id !== undefined && shown.has(id);
+  });
+}
+
+/** `nested`: inside another card. There it is a preview only: face, name, time and words, with no actions of its own
+ * (owner Post 370888: they pushed the name out and stuck out over the edge). */
 export function contextCard(
   link: EventContextLink,
   env: ViewEnv,
   queueImage?: NoteImageQueue,
+  nested = false,
 ): HTMLElement {
   if (link.state !== 'ok') return contextLine(link.id, link.state, env);
   const note = link.note;
-  const el = compactCard(note, env, queueImage);
+  const el = compactCard(note, env, queueImage, { nested, words: contextWords(note) });
   // Nested cards are not top-level feed rows or thread-focus anchors.
   delete el.dataset.note;
   el.dataset.contextId = link.id;
@@ -82,16 +98,21 @@ export function contextCard(
       // The act and what can be done with it share one line, as on every act row.
       body.querySelector('.minitext')?.replaceChildren(
         actChip(note.selfAct, true),
-        actControls(note.selfAct, env, {
-          placement: 'line',
-          moment: { actor: note.author, at: note.at },
-        }),
+        ...(nested
+          ? []
+          : [
+              actControls(note.selfAct, env, {
+                placement: 'line',
+                moment: { actor: note.author, at: note.at },
+              }),
+            ]),
       );
     } else if (note.article) {
       const text = body.querySelector('.minitext');
       text?.replaceChildren(note.article.title);
     }
-    for (const next of note.eventContext ?? []) body.append(contextCard(next, env, queueImage));
+    for (const next of note.eventContext ?? [])
+      body.append(contextCard(next, env, queueImage, true));
   }
   el.addEventListener('click', (e) => e.stopPropagation());
   el.addEventListener('auxclick', (e) => e.stopPropagation());

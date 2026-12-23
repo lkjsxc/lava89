@@ -2,7 +2,7 @@
 // lines of text, the author's face and name, its pictures as small thumbnails; a press opens the thread. Reply, Repost
 // and ⋯ at the end of the head act on this note's own id, never on what brought it here (owner Post 258113). A note
 // that is not here yet keeps its row and a way to open it.
-import type { NoteRow } from '../engine/protocol.ts';
+import type { NoteRow, Segment } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
@@ -32,7 +32,13 @@ export function referenceMedia(
   return grid;
 }
 
-export function compactCard(row: NoteRow, env: ViewEnv, queueImage?: NoteImageQueue): HTMLElement {
+/** `nested`: a preview inside another card, without actions. `words`: its text, when a card under it says some of it. */
+export function compactCard(
+  row: NoteRow,
+  env: ViewEnv,
+  queueImage?: NoteImageQueue,
+  { nested = false, words = row.segments }: { nested?: boolean; words?: readonly Segment[] } = {},
+): HTMLElement {
   const covered = row.cw !== undefined && row.media.length > 0;
   const el = h(
     'div',
@@ -46,12 +52,12 @@ export function compactCard(row: NoteRow, env: ViewEnv, queueImage?: NoteImageQu
         { class: 'minihead' },
         nameButton(row.author, env),
         row.selfAct ? momentTime({ actor: row.author, at: row.at }, env) : stampTime(row.at, env),
-        referenceActions(row, env),
+        nested ? null : referenceActions(row, env),
       ),
       h(
         'div',
         { class: 'minitext text' },
-        row.cw !== undefined ? t('note.cw', { reason: row.cw }) : segments(row.segments, env, true),
+        row.cw !== undefined ? t('note.cw', { reason: row.cw }) : segments(words, env, true),
         covered
           ? h(
               'span',

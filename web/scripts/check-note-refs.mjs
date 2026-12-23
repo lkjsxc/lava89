@@ -23,7 +23,7 @@ const EXPECT = [
   'card:Relay retention',
   'text:This one I read twice',
   'card:Last light',
-  'text:The third was deleted',
+  'text:It still holds up.',
   'gone',
   'text:That is the list.',
   'card:霜の朝',
@@ -100,8 +100,7 @@ try {
           failures.push(
             `${tag}: words keep a blank line beside a card ${JSON.stringify(facts.edges)}`,
           );
-        if (!/^みお: Last light on the ridge/.test(facts.link))
-          failures.push(`${tag}: in-sentence link "${facts.link}"`);
+        if (facts.link) failures.push(`${tag}: a link beside its own card "${facts.link}"`);
         if (facts.labels.length) failures.push(`${tag}: generic labels ${facts.labels}`);
         if (facts.overflow > 0) failures.push(`${tag}: horizontal overflow ${facts.overflow}`);
         if (shots) await page.screenshot({ path: `${out}/note-refs-${tag}.png`, fullPage: false });

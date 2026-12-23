@@ -375,9 +375,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Embedded posts (owner, 2026-12-02 23:58 JST: show the post itself, not "Post · name"; 2026-12-03 05:12 JST: quotes
   do not all go to the end). A body reads in order (`shared/reading-order.ts`): a note's quote written in its text
   carries `Quote.place` (the segment index it stood before) and a reference the engine could resolve
-  (`ReferenceSegment.quote`) is the quote card, the same family and press. Alone on its line the card stands where the
-  line was; inside a sentence the reference reads as a short link, the author's name and first words (28 characters,
-  or "Picture"; an address says its title), and its card follows the end of that line. A quote with no place (a q tag
+  (`ReferenceSegment.quote`) is the quote card, the same family and press. The card stands
+  where the post was written and its link leaves the words, inside a sentence too, so a post is never said twice
+  (owner Post 370888). Marks left on the line stay before the card; an empty pair of brackets goes. A profile named
+  in a sentence stays a word of it. Only where no card is drawn does a short link stay, after a small quote mark: the
+  author's name and first words (28 characters, or "Picture"; an address says its title). A quote with no place (a q tag
   alone, a repost's target) follows the words. The note's pictures keep one grid after its last words. Named posts have no count limit; a post is drawn once per body, never beside a quote card the note already has.
   Offscreen cards keep the loading card in place and draw near the viewport; folded content waits until shown. Looking: the quote's quiet card, at least as high as
   the smallest settled card, so nothing below moves up. Deleted, missing or unanswered: one line at its place, "Post
@@ -387,6 +389,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   its target is known it says whose it is, "Mina: …", else its own short id (`note1abcdefg…wxyz`). Address cards say
   their kind only where a press opens something other than a post (napplet, custom feed, emoji set, list, calendar,
   live, community); an article is its cover, title and author.
+  A card inside another card is a preview: face, name, time, words and pictures, with no action row (Post 370888). A
+  reference that has actions (a reply's parent, an act's target) moves them to a second line before its name shrinks away.
   Quote tails (`nextRef`), profile text and direct messages keep the short link only. The default height limit is 16 note line heights across text, media, quotes and link cards.
   Long bodies fade over their last visible lines above Show more; Show less folds them again. Quote text fades
   after six lines. A content warning covers until pressed. An unavailable quoted note is one quiet sentence.
@@ -503,7 +507,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   quote, picture or name inside a row mostly scrolled away never moves what is read below it; at another width the
   first row's top rules again, since every row wraps anew; one owner keeps it.
   While the reader moves the list (a finger on it, or a scroll in the last 150ms), nothing writes the scroll, so a
-  fling coasts on (owner, 2026-11-25). Anchor corrections move the filter and rows together. The new-notes pill and
+  fling coasts on (owner, 2026-11-25). Anchor corrections move the filter and rows together. The new-notes pill (30px lower where a tile meets an iPhone's status bar, whose soft edge would fade it) and
   time rail stay pinned, and the shift goes into the scroll once the list rests (owner, 2026-11-26).
 - For 0.4s after rows move under the finger (a reaction, an arrival at the top, a row that grows), a tap on a moved
   note, notification, or one of its controls is ignored. The reply form remains usable while it grows (owner, 2026-11-26).

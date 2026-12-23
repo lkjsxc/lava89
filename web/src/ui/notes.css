@@ -260,8 +260,8 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 .list > .note > .rparent, .nsrc > .note > .rparent { padding-bottom: 22px; }
 .list > .note > .rparent::before, .nsrc > .note > .rparent::before { bottom: 4px; }
 .rpbody { min-width: 0; font-size: 14px; line-height: 1.5; }
-.rphead { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.rphead .name { max-width: min(100%, 16em); font-weight: 600; }
+.rphead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
+.rphead .name { flex: 0 1 auto; max-width: min(100%, 16em); font-weight: 600; }
 .rphead time { flex: none; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .rptext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--muted); white-space: normal; }
 .rparent:hover .rptext { color: var(--fg); }

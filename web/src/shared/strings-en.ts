@@ -742,6 +742,7 @@ export const en = {
   'feed.lastArrival': 'Last arrival {time}',
   'feed.fresh': '{n} new',
   'feed.freshOwn': 'Your note ↑',
+  'feed.freshSome': 'New notes',
   'feed.freshOverflow': '{n}+ new',
   'feed.freshOverflowHint': 'More new notes than this list holds. Press to go to the latest.',
   'compose.hint': 'What is on your mind?',

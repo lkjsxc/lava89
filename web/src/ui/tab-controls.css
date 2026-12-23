@@ -35,3 +35,6 @@
 .tabs-bottom .pane.marks .tab { border-radius: 0 0 4px 4px; }
 .tabs-bottom :is(.toasts, .action-windows) { bottom: calc(20px + 33px * var(--scale, 1) * var(--tab-scale, 1)); }
 .top-edge { position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--paper); pointer-events: none; }
+/* With both bars at the bottom a tile's top meets the status bar, whose soft edge iOS draws some 30px down over the page:
+   the pill stands below it (owner Post 370888). Without such an inset nothing moves. */
+.bar-bottom.tabs-bottom .fresh { top: calc(8px + min(env(safe-area-inset-top), 28px)); }

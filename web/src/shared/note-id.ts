@@ -34,3 +34,29 @@ export function noteRef(hex: string, hrp = 'note'): string | undefined {
   const sum = Array.from({ length: 6 }, (_, i) => (mod >>> (5 * (5 - i))) & 31);
   return `${hrp}1${[...words, ...sum].map((w) => CHARSET[w]).join('')}`;
 }
+
+/** The event id a `note1…` or `nevent1…` from the engine names, to tell whether its post is already on screen. */
+export function refId(bech32: string): string | undefined {
+  const [, hrp, data = ''] = /^(note|nevent)1([a-z0-9]+)$/.exec(bech32) ?? [];
+  if (!hrp) return undefined;
+  const bytes: number[] = [];
+  let acc = 0;
+  let bits = 0;
+  for (const c of data.slice(0, -6)) {
+    acc = ((acc << 5) | CHARSET.indexOf(c)) & 0xfff;
+    bits += 5;
+    if (bits >= 8) bytes.push((acc >>> (bits -= 8)) & 255);
+  }
+  const hex = (from: number): string | undefined =>
+    bytes.length < from + 32
+      ? undefined
+      : bytes
+          .slice(from, from + 32)
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+  if (hrp === 'note') return hex(0);
+  // NIP-19 fields: a type, a length, a value. Type 0 is the id.
+  for (let i = 0; i + 1 < bytes.length; i += 2 + (bytes[i + 1] ?? 0))
+    if (bytes[i] === 0 && bytes[i + 1] === 32) return hex(i + 2);
+  return undefined;
+}

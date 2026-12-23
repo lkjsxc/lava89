@@ -8,7 +8,7 @@ import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { actChip } from './act-context.ts';
-import { contextCard, directParent } from './event-context.ts';
+import { contextCard, contextWords, directParent } from './event-context.ts';
 import { referenceActions, referenceMedia } from './note-card.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
@@ -75,7 +75,7 @@ function pair(note: NoteRow, env: ViewEnv, queueImage?: NoteImageQueue): HTMLEle
             ? actChip(note.selfAct, true)
             : note.article
               ? note.article.title
-              : segments(note.segments, env, true),
+              : segments(contextWords(note), env, true),
         extra
           ? h(
               'span',
@@ -87,7 +87,7 @@ function pair(note: NoteRow, env: ViewEnv, queueImage?: NoteImageQueue): HTMLEle
       ),
       referenceMedia(note, env, queueImage),
       note.cw === undefined
-        ? (note.eventContext ?? []).map((link) => contextCard(link, env))
+        ? (note.eventContext ?? []).map((link) => contextCard(link, env, undefined, true))
         : null,
     ),
   );
