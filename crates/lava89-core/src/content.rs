@@ -1,7 +1,7 @@
 //! Note text to display segments: text, links, media, mentions, quotes,
 //! hashtags and custom emoji. Rendering never interprets HTML.
 
-use lava89_protocol::{NostrEntity, decode_nip19, hashtag_letter};
+use lava89_protocol::{NostrEntity, decode_nip19, hashtag_break, hashtag_letter};
 
 mod links;
 mod noise;
@@ -60,11 +60,14 @@ pub(crate) fn media_kind(url: &str) -> Segment {
     }
 }
 
-fn token_end(text: &str, ascii: bool) -> usize {
-    text.find(|c: char| {
-        c.is_whitespace() || matches!(c, '<' | '>' | '"' | '\'') || (ascii && !c.is_ascii_graphic())
-    })
-    .unwrap_or(text.len())
+/// Links and references are ASCII; a hashtag may be any letters.
+fn token_end(text: &str, hashtag: bool) -> usize {
+    let ends: fn(char) -> bool = match hashtag {
+        true => hashtag_break,
+        false => |c| !c.is_ascii_graphic(),
+    };
+    text.find(|c: char| matches!(c, '<' | '>' | '"' | '\'') || ends(c))
+        .unwrap_or(text.len())
 }
 
 /// Trailing punctuation usually belongs to the sentence, not the token.
@@ -177,7 +180,7 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
         // Plain characters never scan the token suffix. Failed candidates
         // consume the whole token, so repeated invalid prefixes stay linear.
         let token = if candidate {
-            &rest[..token_end(rest, web.is_some() || nostr || bare)]
+            &rest[..token_end(rest, ch == '#')]
         } else {
             ""
         };
@@ -225,7 +228,7 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
             None => {
                 text.push(ch);
                 rest = &rest[ch.len_utf8()..];
-                at_word_start = ch.is_whitespace() || matches!(ch, '(' | '[' | '<' | '\'' | '"');
+                at_word_start = hashtag_break(ch) || matches!(ch, '(' | '[' | '<' | '\'' | '"');
                 after_non_ascii = !ch.is_ascii();
             }
         }

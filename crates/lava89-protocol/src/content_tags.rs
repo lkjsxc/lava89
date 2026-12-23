@@ -141,14 +141,14 @@ pub fn hashtag_letter(c: char) -> bool {
             && !matches!(c, '\u{fe00}'..='\u{fe0f}' | '\u{20d0}'..='\u{20ff}'))
 }
 
-/// Japanese text puts no space after these, so a word ends at them as at a space.
-fn ends_word(c: char) -> bool {
+/// Japanese text puts no space after these, so a hashtag ends at them, and may start after them, as at a space.
+pub fn hashtag_break(c: char) -> bool {
     c.is_whitespace() || "、。，．！？：；…「」『』（）【】〈〉《》".contains(c)
 }
 
 fn hashtag_tags(content: &str) -> Vec<NostrTag> {
     content
-        .split(ends_word)
+        .split(hashtag_break)
         .filter_map(|word| {
             word.trim_start_matches(['(', '[', '<', '\'', '"'])
                 .strip_prefix('#')

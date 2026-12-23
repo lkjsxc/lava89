@@ -234,3 +234,17 @@ fn large_plain_and_failed_markup_spans_render_in_linear_time() {
         "large spans must not rescan suffixes"
     );
 }
+
+#[test]
+fn hashtags_without_spaces_link_as_they_are_tagged() {
+    for (text, expected) in [
+        ("#東京、#大阪 に行く", vec!["東京", "大阪"]),
+        ("話題「#Nostr」です（#写真）", vec!["Nostr", "写真"]),
+        ("日本#東京 https://example.test/a#b", vec![]),
+    ] {
+        let mut got = segments(text, &[]);
+        got.retain(|part| matches!(part, Segment::Hashtag(_)));
+        let tags = expected.iter().map(|&t| Segment::Hashtag(t.into()));
+        assert_eq!(got, tags.collect::<Vec<_>>(), "{text}");
+    }
+}
