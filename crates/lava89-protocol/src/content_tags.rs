@@ -37,6 +37,11 @@ pub fn mention_tags(content: &str) -> Vec<NostrTag> {
             Some(NostrEntity::Nevent(pointer)) if is_event_id(&pointer.id) => {
                 tags.push(relayed_tag("q", &pointer.id, pointer.relays.as_deref()));
             }
+            // The composer adds kind-0 addresses itself, with a checked relay hint.
+            Some(NostrEntity::Naddr(pointer)) if pointer.kind != 0 => {
+                let address = format!("{}:{}:{}", pointer.kind, pointer.pubkey, pointer.identifier);
+                tags.push(relayed_tag("q", &address, pointer.relays.as_deref()));
+            }
             _ => {}
         }
     }
@@ -136,10 +141,18 @@ pub fn hashtag_letter(c: char) -> bool {
             && !matches!(c, '\u{fe00}'..='\u{fe0f}' | '\u{20d0}'..='\u{20ff}'))
 }
 
+/// Japanese text puts no space after these, so a hashtag ends at them, and may start after them, as at a space.
+pub fn hashtag_break(c: char) -> bool {
+    c.is_whitespace() || "、。，．！？：；…「」『』（）【】〈〉《》".contains(c)
+}
+
 fn hashtag_tags(content: &str) -> Vec<NostrTag> {
     content
-        .split_whitespace()
-        .filter_map(|word| word.strip_prefix('#'))
+        .split(hashtag_break)
+        .filter_map(|word| {
+            word.trim_start_matches(['(', '[', '<', '\'', '"'])
+                .strip_prefix('#')
+        })
         .map(|tag| tag.trim_end_matches(|c: char| !hashtag_letter(c) && c != '_'))
         .filter(|tag| !tag.is_empty())
         .map(|tag| vec!["t".into(), tag.to_lowercase()])

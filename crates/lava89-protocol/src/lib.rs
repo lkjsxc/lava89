@@ -65,7 +65,9 @@ pub use content_media::{
 pub use content_mentions::{
     ContentProfileMention, canonical_profile_replacements, content_profile_mentions,
 };
-pub use content_tags::{content_derived_tags, emoji_tags, hashtag_letter, mention_tags};
+pub use content_tags::{
+    content_derived_tags, emoji_tags, hashtag_break, hashtag_letter, mention_tags,
+};
 pub use crypto::{
     CryptoError, SecretKeyBytes, generate_secret_key, parse_secret_key_hex, public_key_from_secret,
     public_key_from_secret_hex, sign_schnorr_hex, sign_schnorr_hex_with_secret_hex,

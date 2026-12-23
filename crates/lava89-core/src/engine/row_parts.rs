@@ -1,10 +1,10 @@
 use super::{Segment, event_emoji};
 use crate::content::{
     Segment as Part,
-    references::{profile_coordinate, profile_quotes, profile_reference},
+    references::{profile_quotes, profile_reference},
     segments,
 };
-use lava89_protocol::{NostrEvent, tags::tag_values};
+use lava89_protocol::{NostrEvent, is_event_id, tags::tag_values};
 use std::collections::BTreeSet;
 
 const MAX_PARTS: usize = 4096;
@@ -26,7 +26,7 @@ pub(super) fn parts(event: &NostrEvent) -> impl Iterator<Item = Part> {
         parts.push(event_quote(id));
     }
     for id in tag_values(event, "q") {
-        if profile_coordinate(&id).is_none()
+        if is_event_id(&id)
             && !parts
                 .iter()
                 .any(|part| matches!(part, Part::Quote { id: existing, .. } if *existing == id))

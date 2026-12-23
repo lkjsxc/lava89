@@ -1,5 +1,5 @@
 //! Line classification shared by the block and container passes.
-use super::Media;
+use super::{MAX_DEPTH, Media};
 
 /// Leading tabs become four spaces, so indentation is a count of spaces.
 pub(super) fn expand_indent(line: &str) -> String {
@@ -84,6 +84,40 @@ pub(super) fn starts_block(line: &str) -> bool {
                 || thematic(rest)
                 || rest.starts_with('>')
                 || super::lists::marker(rest).is_some())
+}
+
+/// Whether a container's lines so far end in an open paragraph, the only block a lazy line may continue.
+#[derive(Default)]
+pub(super) struct Tail {
+    pub open: bool,
+    fence: Option<(char, usize)>,
+}
+impl Tail {
+    pub(super) fn feed(&mut self, line: &str) {
+        if let Some((c, n)) = self.fence {
+            let body = line.trim_start_matches([' ', '>']);
+            let run = body.chars().take_while(|x| *x == c).count();
+            if run >= n && body[run..].trim().is_empty() {
+                self.fence = None;
+            }
+            return;
+        }
+        let mut rest = line.trim_start_matches(' ');
+        for _ in 0..MAX_DEPTH {
+            let width = match super::lists::marker(rest) {
+                Some(m) => m.width,
+                None if rest.starts_with('>') => 1,
+                None => break,
+            };
+            rest = rest.get(width..).unwrap_or("").trim_start_matches(' ');
+        }
+        self.fence = fence(rest).map(|(c, n, _)| (c, n));
+        self.open = !blank(rest)
+            && self.fence.is_none()
+            && atx(rest).is_none()
+            && !thematic(rest)
+            && !(self.open && setext(rest).is_some());
+    }
 }
 
 pub(super) fn lang(info: &str) -> Option<String> {
