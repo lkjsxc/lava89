@@ -80,6 +80,12 @@ afterEach(() => {
 });
 const turn = () => vi.advanceTimersByTimeAsync(0);
 const quiet = () => vi.advanceTimersByTimeAsync(60_100);
+// A due write first reads: here nothing newer is on the relay.
+const due = async (f: ReturnType<typeof fixture>) => {
+  await quiet();
+  f.reply('ok');
+  await turn();
+};
 it('adopts a matching pending snapshot without a layout write or publication', async () => {
   const f = fixture();
   f.store.apply(main, pane('before', ['home']));
@@ -122,7 +128,7 @@ it('repairs repeated ids within and across panes and workspaces once; never cros
   expect(kv.get('layout:phone:main')).toEqual(phoneBefore);
   expect(kv.get('view:main1:compose')).toEqual(savedState);
   expect(f.writes()).toHaveLength(0);
-  await quiet();
+  await due(f);
   expect(f.writes()).toHaveLength(1);
   expect(f.writes()[0]?.operation).toEqual({
     op: 'write',
@@ -143,7 +149,7 @@ it('repairs repeated ids within and across panes and workspaces once; never cros
   });
   f.reply('ok');
   await turn();
-  await quiet();
+  await due(f);
   expect(f.writes()).toHaveLength(1);
   expect(f.store.get(main)).toEqual(sharedLayout(clean));
   expect(f.store.get(second)).toEqual(other);
@@ -268,7 +274,7 @@ it('repairs exact instance IDs before a new launch and publishes the resulting l
     ],
   };
   expect([root(), held.get('thread')]).toEqual([opened, { ref: 'nevent1example' }]);
-  await quiet();
+  await due(f);
   expect(f.writes()).toHaveLength(1);
   expect(f.writes()[0]?.operation).toEqual({
     op: 'write',
@@ -279,6 +285,6 @@ it('repairs exact instance IDs before a new launch and publishes the resulting l
   });
   f.reply('ok', [event(structure(opened), 100)]);
   await turn();
-  await quiet();
+  await due(f);
   expect(f.writes()).toHaveLength(1);
 });

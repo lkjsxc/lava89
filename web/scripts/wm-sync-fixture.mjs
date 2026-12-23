@@ -87,7 +87,10 @@ export function wmFixture({ device, wake, wait, reqs, closes, relay }, initial) 
   };
   const beginRead = async (page) => {
     let deliver;
-    const count = reqs.length;
+    // A clock jump can cancel an earlier read before its CLOSE, so count closes from here.
+    const closed = closes.length;
+    const open = reqs.length - closed;
+    if (open) trace('earlier reads cancelled', { open });
     relay.nextRead = (send) => {
       deliver = send;
     };
@@ -97,7 +100,7 @@ export function wmFixture({ device, wake, wait, reqs, closes, relay }, initial) 
     // A held divider lets the relay close but defers reconciliation until release.
     return async (events, held = false) => {
       deliver(events);
-      await wait(() => closes.length === count + 1, 'read did not close');
+      await wait(() => closes.length === closed + 1, 'read did not close');
       if (!held) await synced(page);
       trace('relay delivered', { revisions: events.map(revision) });
     };

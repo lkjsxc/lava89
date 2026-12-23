@@ -39,6 +39,12 @@ function open(owner = account, scope: 'wide' | 'phone' = 'wide') {
     sync,
     close,
     jobs,
+    // A due write first reads: here nothing newer is on the relay.
+    due: async () => {
+      const req = jobs.findLast((m) => m.t === 'sync.request')!.req;
+      client.receive({ t: 'sync.result', req, status: 'ok', records: [] });
+      await vi.advanceTimersByTimeAsync(0);
+    },
     read: async (id: string, at = 90, content: unknown = family(id)) => {
       const req = jobs.findLast((m) => m.t === 'sync.request')!.req;
       client.receive({
@@ -169,6 +175,7 @@ it('checks the token again if a newer edit arrives during proposal persistence',
   await b.read('A');
   a.store.save(main, pane('B'));
   await vi.advanceTimersByTimeAsync(60_000);
+  await a.due();
   const req = a.jobs.findLast((m) => m.t === 'sync.request')!.req;
   const persist = kv.persist;
   let injected = false;
@@ -220,6 +227,7 @@ it('restores the committed divider after ACK even if both cache writes failed', 
   expect(kv.get(main)).toEqual(stale);
   expect(kv.get('wm:cache:' + account + ':' + main)).toEqual(stale);
   await vi.advanceTimersByTimeAsync(60_000);
+  await a.due();
   const { req, content } = sent(a);
   const ack = record(165, content);
   a.client.receive({ t: 'sync.proposed', req, at: ack.at, id: ack.id });
@@ -256,6 +264,7 @@ it('keeps same-ID napplet targets with their owner and viewport in storage and o
   fire('view:main1:napplet');
   for (const p of [a, b, c]) p.store.save(second, pane('unrelated'));
   await vi.advanceTimersByTimeAsync(60_000);
+  for (const p of [a, b, c]) await p.due();
   for (const [p, owner, scope, expected] of [
     [a, account, tag, x],
     [b, other, tag, y],

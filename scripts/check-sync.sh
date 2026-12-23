@@ -9,5 +9,10 @@ if [ -z "${LKJSTR_WASM_BINDGEN:-}" ] && [ -x "$HOME/.cache/trunk/wasm-bindgen-0.
   export LKJSTR_WASM_BINDGEN="$HOME/.cache/trunk/wasm-bindgen-0.2.122/wasm-bindgen"
 fi
 cargo test -q -p lava89-core --lib engine::sync::tests
+pnpm --dir tiles exec vitest run
+pnpm --dir web exec vitest run tests/sync-devices.test.ts tests/sync-commit.test.ts tests/sync-edits.test.ts \
+  tests/sync-revisions.test.ts tests/tab-defaults.test.ts tests/tab-dup.test.ts tests/wm-store.test.ts
 pnpm --dir web build:real
 node web/scripts/smoke-sync.mjs
+node web/scripts/smoke-sync.mjs --wm-gestures
+node web/scripts/smoke-sync.mjs --wm-gestures --layout-phone

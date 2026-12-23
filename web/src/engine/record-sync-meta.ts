@@ -12,6 +12,7 @@ export type Meta = {
   attempt: number;
   edit?: string; // Unique token of the last committed full-family edit.
   proposal?: Revision;
+  sent?: string[]; // At most 8 IDs this device signed since base; a relay may hold one without an OK.
   origin?: Revision; // Verified revision observed when this edit was made.
   intentAt?: number; // seconds of the last actual edit, not the publication attempt
 };
@@ -36,6 +37,10 @@ export function committedEdit(account: string, tag: string): unknown {
     return;
   }
 }
+export const seeded = (account: string, tag: string): string | undefined => {
+  const text = kv.get(seedKey(account, tag));
+  return typeof text === 'string' ? text : undefined;
+};
 const seedKey = (account: string, tag: string) => `wm:seed:${account}:${tag}:tree`;
 export const seed = (account: string, tag: string, seen: string) =>
   kv.persist(seedKey(account, tag), seen);
@@ -79,6 +84,7 @@ export function load(account: string, tag: string, project?: Projection): Meta {
   return {
     edit: typeof value?.edit === 'string' ? value?.edit : undefined,
     proposal: pending ? value?.proposal : undefined,
+    sent: pending && Array.isArray(value?.sent) ? value.sent : undefined,
     origin: pending ? value?.origin : undefined,
     base,
     local: text(value?.local ?? (!base && !pending ? kv.get(seedKey(account, tag)) : undefined)),
@@ -202,6 +208,7 @@ export function acknowledge(
   if (!meta.pending) {
     meta.origin = undefined;
     meta.proposal = undefined;
+    meta.sent = undefined;
   }
   meta.at = record.at;
   meta.id = record.id;

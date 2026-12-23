@@ -33,6 +33,8 @@ const restored = parseLayout(JSON.parse(JSON.stringify(next)));
 - `zoneAt`, `previewRect`, `insertAt` and `insertAtColumn` take plain rectangles.
 - `parseLayout` takes decoded JSON. `inspectLayout` also reports duplicate
   view IDs. `retainViews` takes a set or an object with a `has` method.
+- `mergeLayouts(base, mine, theirs)` joins two trees edited apart. `mine`
+  keeps its shape and wins where both changed the same tab or weights.
 
 `lava89-tiles/presentation` exports `sharedLayout` and `localPresentation`
 for separating shared structure from local selection, zoom and split ratios.

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { isDeepStrictEqual } from 'node:util';
 
 import {
   adopted,
@@ -211,7 +210,9 @@ export async function checkWmGestures(fixture) {
     await synced(c);
     assert.equal((await handle(c).boundingBox()).y, preview);
     await c.clock.runFor(450);
-    assert.deepEqual(await tabs(c, 'source'), ['docs', 'global']);
+    // C keeps its size and takes the rival's move.
+    assert.deepEqual(await tabs(c, 'source'), ['docs']);
+    assert.deepEqual(await tabs(c, 'dest'), ['stats', 'stats~relays', 'global']);
     cTree = await saved(c);
   });
   // Start the wake before the edit. A dirty edit on hide would otherwise legitimately flush.
@@ -221,13 +222,22 @@ export async function checkWmGestures(fixture) {
     const tree = await sequence(a, ap, () => send([rival]));
     await ap.detach();
     assert.ok(cTree, 'concurrent resize failed to commit');
-    // Both devices authored from the same base without seeing each other's local edit.
-    await Promise.all([a.clock.fastForward(60_100), c.clock.fastForward(60_100)]);
-    await wait(() => writes.length === 3, 'both independent edits must publish');
-    await Promise.all([synced(a), synced(c)]);
+    // Both devices authored without seeing each other's edit. The later write joins the earlier.
+    await a.clock.fastForward(60_100);
+    await wait(() => writes.length === 2, 'A did not publish');
+    await synced(a);
+    assert.deepEqual(decode(writes[1]), wireTree(tree));
+    await c.clock.fastForward(60_100);
+    await wait(() => writes.length === 3, 'C did not publish');
+    await synced(c);
+    const joined = decode(writes[2]);
+    assert.deepEqual(joined.sizes, cTree.sizes, 'C lost its own sizes');
+    assert.deepEqual(
+      joined.children.map((p) => p.tabs),
+      tree.children.map((p) => p.tabs),
+      'C undid the moves A had published',
+    );
     const concurrent = writes.slice(1);
-    for (const expected of [tree, cTree])
-      assert.ok(concurrent.some((event) => isDeepStrictEqual(decode(event), wireTree(expected))));
     assert.ok(concurrent.every((event) => event.created_at > rival.created_at));
     const [winner, loser] = concurrent.sort(
       (x, y) => y.created_at - x.created_at || x.id.localeCompare(y.id),
