@@ -71,8 +71,9 @@ export type * from './follow-care-types.ts';
 /** 33 adds finite owner-only follow list recovery observations; 34 adds cache-only Trending reads;
  * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities; 37 the `badges` source.
  * 38 adds `follow-packs` and `follow.many` (follow-pack-types.ts).
- * 39 asks more relays in follow list recovery and lets `follow.many` name people without a pack. */
-export const PROTOCOL_VERSION = 39;
+ * 39 asks more relays in follow list recovery and lets `follow.many` name people without a pack.
+ * 40 adds `Account.followDrop` and `follow-drop.told`. */
+export const PROTOCOL_VERSION = 40;
 /** The `emoji` source's row bound (docs/emoji-sets.md): a snapshot this long may be cut, so the picker says so. */
 export const EMOJI_ROWS = 4096;
 /** The distinct sets the `emoji` source reads from the owner's list, in its order; `SubState.limited` says it names more. */
@@ -1479,6 +1480,8 @@ export type Action =
   | { readonly a: 'servers.check'; readonly server: string }
   /** Marks notifications read up to now. */
   | { readonly a: 'seen'; readonly as: Pubkey }
+  /** The reader has dealt with `Account.followDrop`: it goes, and that loss is never told again. Since version 40. */
+  | { readonly a: 'follow-drop.told'; readonly as: Pubkey }
   // Channels (NIP-28), since version 4.
   /** Puts a channel on the reader's list (NIP-51 kind 10005, at its end) or takes it off. Every channel row is
    * patched at once, before a relay has confirmed the list. */
@@ -1598,6 +1601,9 @@ export type Account = {
   readonly unreadZap?: ZapEvidence;
   /** Notifications that arrived since `seen`. */
   readonly unread: number;
+  /** The follow list became much smaller by a change not made on this device: its sizes before and after. Kept until
+   * `follow-drop.told` or until the list is whole again. Since version 40. */
+  readonly followDrop?: { readonly from: number; readonly to: number };
 };
 
 /** Network and device facts the interface can see and the engine cannot. */

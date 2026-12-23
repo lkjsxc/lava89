@@ -51,6 +51,8 @@ mod effects;
 mod emoji_history;
 #[path = "worker_follow_care.rs"]
 mod follow_care;
+#[path = "worker_follow_lists.rs"]
+mod follow_lists;
 #[path = "worker_host.rs"]
 mod host_state;
 #[path = "worker_keys.rs"]
@@ -159,6 +161,7 @@ struct Host {
     note_outbox: note_outbox::Writer,
     quality_persisted: u64,
     answered_persisted: u64,
+    follow_lists: follow_lists::State,
     flushing: bool,
     retention_due: bool,
     stopped: bool,

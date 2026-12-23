@@ -90,6 +90,9 @@ fn account_summary(h: &Host) -> AccountSummary {
         if h.engine.store.replaceable(&a.pubkey, 10050).is_some() {
             value["inbox"] = serde_json::json!(lava89_core::engine::dm::routing::inboxes(&h.engine.store, &a.pubkey).unwrap_or_default());
         }
+        if let Some(drop) = follow_lists::drop_of(h, &a.pubkey) {
+            value["followDrop"] = serde_json::json!(drop);
+        }
         if let Some(record) = h.accounts.wallets.get(&a.pubkey) {
             let mut view = serde_json::json!({"name":record.name,"canBalance":record.capabilities.balance});
             if let Some(amount) = wallets::balance(h, &a.pubkey, record) {
@@ -105,6 +108,7 @@ fn account_summary(h: &Host) -> AccountSummary {
 /// One snapshot per broadcast, even with multiple attached pages. A newly
 /// attached page still receives its initial snapshot through ready().
 fn broadcast_accounts(h: &mut Host) {
+    follow_lists::watch(h);
     h.account_revision = h.engine.store.revision();
     if h.sessions.is_empty() {
         h.account_summary = None;

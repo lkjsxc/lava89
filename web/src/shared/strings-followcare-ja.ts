@@ -89,6 +89,10 @@ export const followCareJa: Record<keyof typeof followCareEn, string> = {
   'fc.restricted': 'ブラウザのデータセーバーがオンなので、リレーには問い合わせません。',
   'fc.tooLarge': 'リストが大きすぎて、この確認はできません。',
   'fc.failed': '確認できませんでした。',
+  'fdrop.text':
+    'フォローリストが{from}人から{to}人に減りました。別のアプリかブラウザでの変更です。減る前のリストの控えが、まだ残っているかもしれません。',
+  'fdrop.open': '減る前のリストを探す',
+  'fdrop.close': '閉じる',
   'reason.follow-list-newer':
     'この端末より新しいフォローリストがリレーにあるため、何も変更していません。',
   'reason.follow-list-smaller': 'フォローリストから人が減ってしまうため、公開しませんでした。',

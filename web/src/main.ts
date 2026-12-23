@@ -24,11 +24,10 @@ import { kv, setStorageWritable } from './shared/storage.ts';
 import { showBootFailed } from './ui/boot-failed.ts';
 import { createTopBar } from './ui/topbar.ts';
 import { backupPending } from './views/account-key.ts';
-import { watchActiveAccount } from './views/account-switch.ts';
-import { mountActionWindows } from './views/action-window.ts';
 import { createAnimationOwner } from './views/animation-owner.ts';
 import { createAvatarOwner } from './views/avatar-owner.ts';
 import { installEmojiPeek } from './views/emoji-peek.ts';
+import { mountNotices } from './views/notices.ts';
 import { toast } from './views/parts.ts';
 import { installQuickReactions } from './views/quick-reaction-owner.ts';
 import { setServed } from './views/registry.ts';
@@ -122,7 +121,7 @@ showStorageMoved = () => {
 if (storageMoved) showStorageMoved();
 const faces = createAvatarOwner(host.app, engine.avatars);
 // The cancel window's notices, and the toast that says which account is in use whenever that changes.
-const notices = [mountActionWindows(host, engine), watchActiveAccount(engine, host.layer)];
+const notices = mountNotices(host, engine, () => ctl?.go('follow-care'));
 const animations = createAnimationOwner(host.app, settings);
 const stopQuickReactions = installQuickReactions(host.app, settings);
 const disposeHost = host.dispose;

@@ -58,6 +58,7 @@ impl Host {
             note_outbox: Default::default(),
             quality_persisted: 0,
             answered_persisted: 0,
+            follow_lists: Default::default(),
             flushing: false,
             retention_due: true,
             stopped: false,

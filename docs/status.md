@@ -2,7 +2,7 @@
 ## Purpose
 [Emoji set coverage](engine-proposals/2026-12-22-emoji-limits.md) and [live participant counts](engine-proposals/2026-12-22-live-participants.md) are available.
 Protocol 38 adds the Follow packs tab ([engine contract](engine-proposals/2026-12-15-follow-packs.md), [design](design.md#follow-packs)).
-Protocol 33 adds [Follow care](engine-proposals/2026-12-14-follow-care.md) reads; 39 [follows a lost list again](engine-proposals/2026-12-23-follow-again.md).
+Protocols 33 and 39 are [Follow care](engine-proposals/2026-12-14-follow-care.md); 40 is its [notice](engine-proposals/2026-12-23-follow-drop.md).
 [Native](native.md), [parity](parity.md), [performance](engine-performance.md), [deep links](public-deep-links.md). Tabs open links; notes share exact events.
 Claude owns the interface. [Activity data](activity-data.md) covers reactors, reposters, Following seeks, exact act targets, notification sources and quotes.
 Account-safe and A1/A2 (972ef776) are live. Protocol 28 gates local signer replacement. [Emoji sets](emoji-sets.md) share shortcodes.

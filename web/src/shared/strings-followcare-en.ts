@@ -87,6 +87,10 @@ export const followCareEn = {
   'fc.restricted': "Your browser's data saver is on, so no relay is asked.",
   'fc.tooLarge': 'Your list is too large for this check.',
   'fc.failed': 'This check failed.',
+  'fdrop.text':
+    'Your follow list went from {from} people to {to}. Another app or browser changed it. A copy of the longer list may still exist.',
+  'fdrop.open': 'Look for the longer list',
+  'fdrop.close': 'Close',
   'reason.follow-list-newer':
     'A relay has a newer follow list than this device, so nothing was changed.',
   'reason.follow-list-smaller':

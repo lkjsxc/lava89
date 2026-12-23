@@ -119,6 +119,10 @@ impl Engine {
             }
         } else {
             self.read_contexts.changed(&event);
+            if event.kind == 3 {
+                // What arrived since the last look is judged before it is replaced.
+                self.see_follow_list(&event.pubkey, false, now);
+            }
             let (inserted, lease) = self.store.insert_leased(event.clone(), None);
             if matches!(event.kind, 0 | 3 | 10000 | 10001 | 10030 | 30030)
                 && !matches!(
@@ -136,6 +140,9 @@ impl Engine {
                     return;
                 }
             }
+        }
+        if event.kind == 3 {
+            self.see_follow_list(&event.pubkey, true, now);
         }
         for v in self.views.values_mut() {
             v.dirty = true;

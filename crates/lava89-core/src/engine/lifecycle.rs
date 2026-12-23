@@ -15,6 +15,7 @@ impl Engine {
         Self {
             local_reads: Default::default(),
             care: Default::default(),
+            follow_lists: Default::default(),
             previews: Default::default(),
             zaps: Default::default(),
             zap_demand: Default::default(),

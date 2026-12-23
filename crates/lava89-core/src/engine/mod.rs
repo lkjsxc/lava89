@@ -35,6 +35,7 @@ pub mod feedback;
 pub mod fetch_records;
 mod filter_identity;
 pub mod follow_care;
+pub mod follow_drop;
 mod follow_packs;
 pub mod global;
 mod history;
@@ -156,6 +157,7 @@ struct Signing {
 }
 pub struct Engine {
     care: follow_care::Book,
+    pub follow_lists: follow_drop::Lists,
     local_reads: local_reads::State,
     dm_wants: Vec<dm::routing::Want>,
     pub previews: preview::Previews,
