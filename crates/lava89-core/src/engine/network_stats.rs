@@ -1,5 +1,16 @@
 use super::*;
 impl Network {
+    /// Relays connected, and relays lava89 is trying to use: connected, connecting
+    /// or failed. One nothing has asked for yet is neither, so a page that reads
+    /// nothing (Welcome) does not report an outage.
+    pub fn reach(&self) -> (usize, usize) {
+        let tried = |r: &&Relay| r.online || r.connecting || r.failures > 0;
+        (
+            self.relays.values().filter(|r| r.online).count(),
+            self.relays.values().filter(tried).count(),
+        )
+    }
+
     /// A new logical Open observes the current requests afresh, without restarting them.
     pub(in crate::engine) fn reset_observation(&mut self, sub: &str) {
         self.reported.remove(sub);
@@ -37,3 +48,7 @@ impl Network {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "network_reach_test.rs"]
+mod reach_tests;

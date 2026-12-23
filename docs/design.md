@@ -113,7 +113,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   the device only when they differ from the default and apply at once, without a reload.
 - Offline (owner, 2026-11-29): the existing bar, never an extra row. A quiet Offline / No relay label sits in its
   free space before tab search without moving the chips; on a phone a small mark beside the name takes its place.
-  It appears after the browser is offline for 2 seconds, or no relay is connected for 10 seconds of a visible page.
+  It appears after the browser is offline for 2 seconds, or no relay is connected for 10 seconds of a visible page while lava89 is
+  trying at least one: a page that reads nothing, such as Welcome, says nothing.
   Hover for the full explanation in the ordinary popover. Pressing No relay opens All relays, and pressing Offline
   shows its explanation. The indicator leaves immediately on reconnection.
 - Install app (owner, 2026-11-29): one entry in the name menu, absent in standalone or the native desktop shell.
