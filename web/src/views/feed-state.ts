@@ -23,6 +23,8 @@ export type FeedState = BarState & {
   pos?: Place;
   extent?: number;
   head?: string;
+  /** Rows dated ahead of `head` when it was read (feed-window.ts). */
+  ahead?: readonly string[];
 } & ThreadState &
   MomentState &
   MutedState;

@@ -116,6 +116,32 @@ it('holds a scrolled reader, counts what arrives, and shows it on the way back t
   expect(f.windows()).toHaveLength(asked);
 });
 
+it('counts what arrives below a post dated ahead of now, and never the post itself', async () => {
+  vi.setSystemTime(10_000);
+  const f = feed();
+  f.rows([row(900), row(2), row(1)]);
+  await f.scroll(600);
+  // The window holds the newest ordinary row, so arrivals above it never push the tail out.
+  expect(f.last()).toMatchObject({ anchor: { key: key(2) }, before: 740, liveAbove: true });
+  f.rows([row(900), row(2), row(1)]);
+  f.count(0);
+  expect(f.pill()?.hidden).toBe(true);
+  f.arrive(row(3), key(2));
+  f.arrive(row(4), key(3));
+  await vi.advanceTimersByTimeAsync(20);
+  expect(f.drawn()).toEqual([key(900), key(4), key(3), key(2), key(1)]);
+  expect(f.pill()?.hidden).toBe(false);
+  expect(f.pill()?.textContent).toBe('2 new');
+  // Another post dated ahead, arriving after the reader left the top, is one of the arrivals.
+  f.arrive(row(901), key(900));
+  expect(f.pill()?.textContent).toBe('3 new');
+  await f.scroll(0);
+  expect(f.last()).toMatchObject({ anchor: 'top', headThrough: key(1) });
+  f.rows([row(901), row(900), row(4), row(3), row(2), row(1)]);
+  f.count(0);
+  expect(f.pill()?.hidden).toBe(true);
+});
+
 it('pages through overflow on upward scroll and lets the pill go directly to the head', async () => {
   const f = feed();
   f.rows([row(2), row(1)]);
