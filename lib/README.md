@@ -1,14 +1,22 @@
 # lava89lib
 
-[Project home, examples and issues](https://github.com/lkjsxc/lava89lib).
-The implementation and package source remain in the lava89 repository.
-See the [changelog](CHANGELOG.md) for release details.
+Read, follow and publish Nostr events from a web page. Relay connections,
+signature checks and duplicate removal run in a Web Worker, so your page
+stays responsive.
 
-## Purpose
+- One `subscribe()` call reads from several relays, verifies every event and
+  keeps listening for new ones.
+- A slow or silent relay does not hold back the others.
+- Posting uses the visitor's NIP-07 extension. The library never handles
+  secret keys.
 
-Browser-only Nostr read and publish API using the Rust/Wasm relay scheduler,
-verified event store and protocol codecs from [lava89](https://github.com/lkjsxc/lava89).
-It has no account, key vault, UI, backend or default relay list.
+It is for browsers only, with no backend, account system or default relays.
+The Wasm engine adds about 450 kB gzipped. If you only need to encode or
+sign events, or you run in Node.js, a smaller toolkit such as nostr-tools
+fits better.
+
+[Examples, project home and issues](https://github.com/lkjsxc/lava89lib) |
+[Changelog](CHANGELOG.md)
 
 ## Install
 
@@ -16,32 +24,175 @@ It has no account, key vault, UI, backend or default relay list.
 npm install lava89lib
 ```
 
-To install the same version from its GitHub release archive, run
+With Vite 7 or earlier, add this to `vite.config.js`. Vite 8 works without it.
 
-```sh
-npm install https://github.com/lkjsxc/lava89/releases/download/lava89lib-v0.4.0/lava89lib-0.4.0.tgz
+```js
+export default { optimizeDeps: { exclude: ['lava89lib'] } };
 ```
 
-## Read
+For other bundlers, see
+[Browser support and bundlers](#browser-support-and-bundlers).
+
+## Examples
+
+The three examples below are complete scripts, tested on every change. To run
+them with their HTML:
+
+```sh
+git clone https://github.com/lkjsxc/lava89lib
+cd lava89lib/example
+npm install && npm start
+```
+
+### Show a profile
 
 ```js
 import { createClient } from 'lava89lib';
+import { toPubkey } from 'lava89lib/nip19';
+const relays = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
 
-const client = createClient({ relays: ['wss://your-relay.example'] });
-await client.ready;
-const recent = await client.query({ kinds: [1], limit: 20 }, { timeout: 5000 });
-console.log(recent);
+const $ = id => document.getElementById(id);
+const notes = [];
+let newest = 0;
 
-const sub = client.subscribe([{ kinds: [1], limit: 0 }], {
-  onEvent: event => console.log(event.content),
-  onEose: () => console.log('Historical reads complete'),
-  onError: error => console.error(error),
-});
-await sub.ready;
-// When this view is no longer needed:
-sub.close();
-await client.close();
+function show(event) {
+  if (event.kind === 0) {
+    // Relays can hold different versions of a profile. Keep the newest.
+    if (event.created_at <= newest) return;
+    let profile;
+    try { profile = JSON.parse(event.content); } catch { return; }
+    newest = event.created_at;
+    $('name').textContent = profile?.display_name || profile?.name || 'No name';
+    $('about').textContent = profile?.about ?? '';
+    $('picture').hidden = !/^https:/.test(profile?.picture);
+    if (!$('picture').hidden) $('picture').src = profile.picture;
+    return;
+  }
+  notes.push(event);
+  notes.sort((a, b) => b.created_at - a.created_at).splice(5);
+  $('notes').replaceChildren(...notes.map(note => {
+    const row = document.createElement('li');
+    row.textContent = note.content;
+    return row;
+  }));
+}
+
+try {
+  const pubkey = toPubkey(new URLSearchParams(location.search).get('who') ?? '');
+  // subscribe() shows each event as it arrives. query() waits for every relay.
+  createClient({ relays }).subscribe([
+    { kinds: [0], authors: [pubkey], limit: 1 },
+    { kinds: [1], authors: [pubkey], limit: 5 },
+  ], {
+    onEvent: show,
+    onEose() {
+      if (!newest) $('name').textContent = 'No profile found';
+      if (!notes.length) $('status').textContent = 'No notes found.';
+    },
+    onError: error => { $('status').textContent = error.message; },
+  });
+} catch (error) {
+  $('name').textContent = 'Cannot show this profile';
+  $('status').textContent = error.message;
+}
 ```
+
+### Follow a hashtag live
+
+```js
+import { createClient } from 'lava89lib';
+const relays = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
+
+const $ = id => document.getElementById(id);
+const tag = (new URLSearchParams(location.search).get('tag') ?? 'nostr').replace(/^#/, '').toLowerCase();
+const notes = [];
+$('title').textContent = '#' + tag;
+
+createClient({ relays }).subscribe({ kinds: [1], '#t': [tag], limit: 20 }, {
+  // Events arrive verified and without duplicates, first stored ones, then live ones.
+  onEvent(event) {
+    notes.push(event);
+    notes.sort((a, b) => b.created_at - a.created_at).splice(20);
+    $('status').textContent = '';
+    $('notes').replaceChildren(...notes.map(note => {
+      const row = document.createElement('li');
+      row.textContent = note.content;
+      return row;
+    }));
+  },
+  onEose() { if (!notes.length) $('status').textContent = 'No notes yet. New ones will appear here.'; },
+  onError: error => { $('status').textContent = error.message; },
+});
+```
+
+### Post with a NIP-07 extension
+
+```js
+import { createClient } from 'lava89lib';
+const relays = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net'];
+
+const $ = id => document.getElementById(id);
+
+$('form').addEventListener('submit', async submit => {
+  submit.preventDefault();
+  const button = submit.submitter;
+  button.disabled = true;
+  $('results').replaceChildren();
+  $('status').textContent = 'Waiting for your signature and the relays...';
+  // Read window.nostr on click: extensions can add it after the page loads.
+  const client = createClient({ relays, signer: window.nostr });
+  try {
+    await client.publish({
+      kind: 1,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [],
+      content: $('text').value,
+    }, {
+      onResult({ url, ok, message }) {
+        const row = document.createElement('li');
+        row.textContent = `${url} ${ok ? 'accepted' : message}`;
+        $('results').append(row);
+      },
+    });
+    $('status').textContent = 'Done.';
+  } catch (error) {
+    $('status').textContent = 'Not posted: ' + error.message;
+  } finally {
+    button.disabled = false;
+    await client.close();
+  }
+});
+```
+
+## Good to know
+
+- Events arrive in relay order, so sort them by `created_at`. Profiles and
+  other replaceable events can arrive in several versions. Keep the newest.
+- Use `subscribe()` to show results as they arrive. `query()` returns once,
+  after every relay has answered or the timeout has passed.
+- `onEose({ complete })` runs once. `complete` is `false` when a relay is
+  still silent after `eoseTimeout`. Live events continue either way.
+- Result URLs are normalized: `wss://relay.example` becomes
+  `wss://relay.example/`.
+- If the visitor declines to sign, or the extension fails, `publish()` rejects
+  with an `Error` whose `code` is `'signer-failed'`. Its `cause` is what the
+  extension threw. Extensions do not report the two cases consistently.
+- Create one client per page and reuse it. Call `close()` when finished.
+
+## Identifiers
+
+`lava89lib/nip19` converts public identifiers without loading the Wasm engine.
+
+| Function | Result |
+| --- | --- |
+| `toPubkey(value)` | Hex public key from an npub, nprofile or hex key |
+| `decode(value)` | Typed fields of an npub, note, nprofile, nevent or naddr |
+| `encodeNpub(pubkey)`, `encodeNote(id)` | The npub or note form of a hex value |
+
+`toPubkey` and `decode` accept an optional `nostr:` prefix and refuse `nsec`
+secret keys. All functions throw a `TypeError` for invalid input.
+
+## How it works
 
 Each client owns one dedicated module Worker, relay connections and a bounded
 verified event cache. Memory is the default. For persistent caching, set
@@ -69,23 +220,6 @@ and reconnect still depends on the relay and the requested filters.
 Storage errors during periodic persistence are reported through
 `onStorageError(error)`. No secrets or signer objects enter storage.
 
-## Send
-
-```js
-const client = createClient({
-  relays: ['wss://your-relay.example'],
-  signer: window.nostr,
-});
-const result = await client.publish({
-  kind: 1,
-  created_at: Math.floor(Date.now() / 1000),
-  tags: [],
-  content: 'Hello, Nostr',
-});
-console.log(result.id, result.relays);
-await client.close();
-```
-
 A NIP-07-shaped signer provides `getPublicKey()` and `signEvent(event)`.
 An already signed event (including id and sig) needs no signer. A signer
 cannot substitute a different payload; the engine verifies the ID and signature.
@@ -96,26 +230,29 @@ The library never creates, requests or persists a secret key.
 | Method | Result |
 | --- | --- |
 | `createClient({ relays, storage?, signer?, auth?, budgets?, onStorageError? })` | Client, with a `ready` promise |
-| `subscribe(filters, { onEvent, onEose?, onError? })` | Subscription, with a `ready` promise and idempotent `close()` |
+| `subscribe(filters, { onEvent, onEose?, onError?, eoseTimeout? })` | Subscription, with a `ready` promise and idempotent `close()` |
 | `query(filters, { timeout?, maxEvents? })` | Promise of unique verified events until all requested historical reads reach EOSE or the deadline |
 | `queryDetailed(filters, { timeout?, maxEvents? })` | Promise of `{ events, relays: [{ url, status, cause?, reason? }] }` |
-| `publish(event)` | Promise of `{ id, relays: [{ url, ok, message }] }` |
+| `publish(event, { timeout?, onResult? })` | Promise of `{ id, relays: [{ url, ok, message }] }` |
 | `setRelays(relays)` | Promise, reconfigures current subscriptions |
 | `close()` | Promise, releases all owned resources; idempotent |
 
 A filter is a NIP-01 object or an array of filters (OR). Event timestamps and
 filter times are Unix seconds. The query timeout is milliseconds (default
-10000, maximum 300000), including startup. Subscription EOSE is reported once,
-when all current relay/filter reads have returned EOSE, not when an unreachable
-relay times out. A query timeout returns collected events, not proof of
+5000, maximum 300000), including startup. Subscription EOSE is reported once,
+with `complete: true` when all current relay/filter reads have returned EOSE,
+or `complete: false` after `eoseTimeout` milliseconds (default 5000,
+`Infinity` to wait for every relay). A query timeout returns collected events, not proof of
 absence. `onEvent` can also receive locally verified cached matches before
 relay results; cache matches may come from earlier relays of the same client.
 Relay search terms are opaque and are not evaluated against the cache.
 
 Publication returns one result per normalized configured relay. `ok: true`
 requires its actual OK response; a negative OK carries its relay message.
-Missing responses return `ok: false, message: 'timeout'` within 30 seconds
-of entering the engine. A disconnected or unwilling relay is not success.
+`onResult` receives each result as soon as that relay answers. Relays that
+have not answered after `timeout` milliseconds (default 10000, maximum
+300000, not counting the signature) return `ok: false, message: 'timeout'`.
+Such a relay may still have stored the event. A disconnected or unwilling relay is not success.
 No implicit recipient discovery or fallback relays are used. The signer may need user approval.
 Publication work uses the shared bounded relay scheduler for the lifetime of
 the pending request. The lava89 app's durable account outbox is separate.
@@ -176,7 +313,7 @@ Node.js, SSR or secret-key implementation. All assets are resolved relative
 to the installed package; serve them from your own origin and allow the
 Worker and configured WebSocket endpoints in your CSP.
 
-- **Vite**: exclude `lava89lib` from dependency prebundling
+- **Vite 7 and earlier**: exclude `lava89lib` from dependency prebundling
   (`optimizeDeps: { exclude: ['lava89lib'] }`). The module Worker uses
   `new URL('./worker.js', import.meta.url)`; Vite resolves it and the Wasm asset.
 - **webpack 5**: import the package normally; its statically analyzable Worker
@@ -221,6 +358,12 @@ Cache results may be incomplete. Lowering the snapshot budget can skip an
 oversized previous snapshot. Raw frames are limited to 1 MiB, normalized
 relay URLs to 4 KiB and filters to 32 KiB per subscription. IDs and authors
 must be full lowercase hex. Relay pages default to 200 events per filter.
+
+## Source
+
+The implementation is part of [lava89](https://github.com/lkjsxc/lava89).
+Each version is also a
+[GitHub release archive](https://github.com/lkjsxc/lava89/releases/tag/lava89lib-v0.5.0).
 
 ## License
 

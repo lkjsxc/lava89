@@ -137,7 +137,11 @@ impl LibraryHandle {
                     h.core.unsubscribe(sub, now());
                     Ok(())
                 }
-                Some("publish") => h.core.publish(req.into(), msg["event"].clone(), now()),
+                Some("publish") => {
+                    let timeout = msg["timeout"].as_u64().unwrap_or(10_000);
+                    h.core
+                        .publish(req.into(), msg["event"].clone(), timeout, now())
+                }
                 _ => Err("invalid-command"),
             };
             if let Err(code) = result {

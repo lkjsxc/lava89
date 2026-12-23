@@ -1,6 +1,7 @@
 import { checkBudgets } from './library-browser-budgets.mjs';
 import { checkConsent } from './library-browser-consent.mjs';
 import { checkDetails } from "./library-browser-details.mjs";
+import { checkFirstUse } from './library-browser-firstuse.mjs';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -152,6 +153,7 @@ try {
       await checkBudgets(page, first.url, a.id);
       await checkDetails(page, a, signer);
       await checkConsent(page, signer, until);
+      await checkFirstUse(browser, base, name);
       console.log("ok lava89lib " + name + " AUTH decline, retry, cancellation, stale replies, close and fatal abort");
       console.log("ok lava89lib " + name + " per-relay outcomes, caps, demand-bound AUTH and reconnect");
       assert.deepEqual(errors, []);

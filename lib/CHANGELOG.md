@@ -6,10 +6,27 @@ Record changes to the standalone lava89lib package.
 
 ## Contents
 
+- 0.5.0
 - 0.4.0
 - 0.3.0
 - 0.2.1
 - 0.2.0
+
+## 0.5.0 - 2026-12-23
+
+- Publish: `publish(event, { timeout?, onResult? })` reports each relay as soon
+  as it answers. The default wait is now 10 seconds instead of 30.
+- Reads: `onEose` receives `{ complete }` and runs after `eoseTimeout` (5
+  seconds by default) even if a relay stays silent. It could previously never
+  run. Set `eoseTimeout: Infinity` to wait for every relay.
+- Reads: the default query timeout is now 5 seconds instead of 10.
+- Publish: a signer that declines or fails always gives an `Error` with code
+  `signer-failed`, even when the extension rejects with a string or nothing.
+- Identifiers: `lava89lib/nip19` decodes npub, note, nprofile, nevent and naddr
+  and encodes npub and note, without loading the engine.
+- Errors: a wrong filter, relay list, missing signer, missing Vite setting or
+  use outside a browser now explains the cause and the fix.
+- README: three complete, tested examples come first.
 
 ## 0.4.0 - 2026-12-22
 

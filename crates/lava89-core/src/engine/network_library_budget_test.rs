@@ -84,13 +84,14 @@ fn configured_publication_reservation_is_released_after_timeout() {
             .expect("signed")
         )
     };
-    lib.publish("a".into(), event(1), NOW).expect("first");
+    lib.publish("a".into(), event(1), 30_000, NOW)
+        .expect("first");
     assert_eq!(
-        lib.publish("b".into(), event(2), NOW),
+        lib.publish("b".into(), event(2), 30_000, NOW),
         Err("publication-limit")
     );
     lib.tick(NOW + 30_001);
-    lib.publish("c".into(), event(2), NOW + 30_002)
+    lib.publish("c".into(), event(2), 30_000, NOW + 30_002)
         .expect("released");
 }
 
