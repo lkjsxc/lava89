@@ -11,9 +11,10 @@ stays responsive.
   secret keys.
 
 It is for browsers only, with no backend, account system or default relays.
-The Wasm engine adds about 450 kB gzipped. If you only need to encode or
-sign events, or you run in Node.js, a smaller toolkit such as nostr-tools
-fits better.
+The Wasm engine adds about 450 kB gzipped, or about 300 kB for
+[pages that only read](#read-only-with-a-smaller-download). If you only
+need to encode or sign events, or you run in Node.js, a smaller toolkit such
+as nostr-tools fits better.
 
 [Examples, project home and issues](https://github.com/lkjsxc/lava89lib) |
 [Changelog](CHANGELOG.md)
@@ -163,6 +164,39 @@ $('form').addEventListener('submit', async submit => {
   }
 });
 ```
+
+## Read only, with a smaller download
+
+New in 0.6.0, `lava89lib/read` is for pages that only show profiles or notes
+and never post. Startup files are about 314 kB gzipped, instead of about
+463 kB for the main entry.
+
+```js
+import { createClient } from 'lava89lib/read';
+
+const client = createClient({
+  relays: ['wss://relay.damus.io', 'wss://nos.lol'],
+  budgets: { cacheBytes: 0 }, // keep no events after they are shown
+});
+const list = document.querySelector('ul');
+
+client.subscribe({ kinds: [1], '#t': ['nostr'], limit: 20 }, {
+  onEvent(event) {
+    const item = document.createElement('li');
+    item.textContent = event.content;
+    list.append(item);
+  },
+  onError: console.error,
+});
+```
+
+- `ready`, `subscribe`, `query`, `setRelays` and `close` work as in the main
+  entry, and every event is still verified.
+- It cannot publish, sign in to relays (NIP-42) or report per-relay query
+  results (`queryDetailed`). Import from `lava89lib` for those.
+- Each filter gets up to 200 stored events per relay and does not page
+  further back.
+- Import only one entry on a page. Loading both downloads both engines.
 
 ## Good to know
 
