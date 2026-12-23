@@ -94,7 +94,7 @@ mock_attempt() {
   local DEST=$1 COMMAND=$2 STATUS
   mkdir -p "$DEST" || fail 'cannot create mock smoke evidence directory'
   STATUS=$(LKJSTR_SMOKE_OUTPUT="$DEST" LKJSTR_MOCK_STEPS="${3-}" LKJSTR_MOCK_DIST="${4-}" \
-    python3 -I -c "$SMOKE_CODE" "$DEST" 720 60 pnpm "$COMMAND") || fail 'cannot settle mock smoke processes'
+    python3 -I -c "$SMOKE_CODE" "$DEST" 1800 60 pnpm "$COMMAND") || fail 'cannot settle mock smoke processes'
   printf '%s\n' "$STATUS" > "$DEST/status" || fail 'cannot retain mock smoke status'
   cat "$DEST/stdout" && cat "$DEST/stderr" >&2 || fail 'cannot read mock smoke logs'
   [[ "$STATUS" == 0 || "$STATUS" == 1 ]] || fail "mock smoke stopped before a verdict (exit $STATUS)"

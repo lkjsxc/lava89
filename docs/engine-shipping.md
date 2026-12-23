@@ -48,7 +48,7 @@ workspace Clippy with all targets and warnings denied, engine contract tests, an
 dependencies. Vitest has five minutes and reports the first failed test.
 A dropped slice sends an actionable blocked notice to the hand-in owner or to lead if the owner is closed.
 An install failure or incomplete smoke verdict stops the train. Real smoke retries only failed scenarios against the same archive and sends
-recovered flakes to lead. Mock smoke runs all steps once; on failure it builds
+recovered flakes to lead. Mock smoke has 30 minutes as a hang guard and runs all steps once; on failure it builds
 the exact shipping base and replays red steps with the candidate harness.
 Both-red facts are admitted, named in `mock-base-verdict.json` with both reports,
 and mailed to lead once per base and fact. Incomplete evidence stops without a drop.
