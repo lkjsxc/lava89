@@ -2,11 +2,72 @@
 use super::settings::{PrivateLists, list_tags};
 use crate::store::{Query, Store};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+// Only the latest nonempty public graph (at most 12000 keys) survives plans.
+#[derive(Default)]
+pub(crate) struct FollowGraph(std::cell::RefCell<Option<Arc<Graph>>>);
+
+struct Graph {
+    owner: String,
+    scores: BTreeMap<String, u64>,
+}
+
+impl FollowGraph {
+    pub(crate) fn invalidate(&mut self, author: &str) {
+        let cached = self.0.get_mut();
+        // Direct follows are dependencies even before their first list arrives.
+        if cached
+            .as_ref()
+            .is_some_and(|g| g.owner == author || g.scores.get(author) == Some(&32))
+        {
+            *cached = None;
+        }
+    }
+
+    fn get(&self, store: &Store, account: &str) -> Option<Arc<Graph>> {
+        if let Some(graph) = self.0.borrow().as_ref().filter(|g| g.owner == account) {
+            return Some(Arc::clone(graph));
+        }
+        let follows = store.follow_keys(account)?;
+        if follows.is_empty() {
+            return None;
+        }
+        let mut scores = BTreeMap::new();
+        for person in follows.iter().take(6000) {
+            scores.insert(person.clone(), 32);
+        }
+        for person in follows.iter().take(6000) {
+            if scores.len() >= 12000 {
+                break;
+            }
+            if let Some(list) = store.follow_keys(person) {
+                for p in list.iter().take(6000) {
+                    if scores.len() >= 12000 {
+                        break;
+                    }
+                    if !scores.contains_key(p) {
+                        scores.insert(p.clone(), 8);
+                    }
+                }
+            }
+        }
+
+        let graph = Arc::new(Graph {
+            owner: account.to_owned(),
+            scores,
+        });
+        self.0.replace(Some(Arc::clone(&graph)));
+        Some(graph)
+    }
+}
+
 pub struct Weights<'a> {
     store: &'a Store,
     private: &'a PrivateLists,
     account: Option<String>,
-    // At most 12000 graph entries, 2000 interaction targets and the account.
+    graph: Option<Arc<Graph>>,
+    // At most 2000 interaction targets and the account.
     scores: BTreeMap<String, u64>,
     // The account's mute list, read once: route selection asks per author and candidate.
     muted: BTreeSet<String>,
@@ -19,25 +80,6 @@ impl<'a> Weights<'a> {
             store
                 .signed_weight_builds
                 .set(store.signed_weight_builds.get() + 1);
-            let follows = store.follow_keys(account).unwrap_or_default();
-            for person in follows.iter().take(6000) {
-                scores.insert(person.clone(), 32);
-            }
-            for person in follows.iter().take(6000) {
-                if scores.len() >= 12000 {
-                    break;
-                }
-                if let Some(list) = store.follow_keys(person) {
-                    for p in list.iter().take(6000) {
-                        if scores.len() >= 12000 {
-                            break;
-                        }
-                        if !scores.contains_key(p) {
-                            scores.insert(p.clone(), 8);
-                        }
-                    }
-                }
-            }
             for event in store.feed(&Query {
                 authors: Some([account.to_owned()].into()),
                 kinds: vec![1, 42, 7],
@@ -73,6 +115,7 @@ impl<'a> Weights<'a> {
             store,
             private,
             account: account.map(str::to_owned),
+            graph: account.and_then(|key| store.follow_graph.get(store, key)),
             scores,
             muted,
         }
@@ -81,7 +124,8 @@ impl<'a> Weights<'a> {
         if self.muted.contains(person) {
             0
         } else {
-            self.scores.get(person).copied().unwrap_or(1)
+            let public = self.graph.as_ref().and_then(|g| g.scores.get(person));
+            self.scores.get(person).max(public).copied().unwrap_or(1)
         }
     }
     pub fn event(&self, event: &lava89_protocol::NostrEvent) -> u64 {
@@ -98,7 +142,7 @@ impl<'a> Weights<'a> {
 }
 
 /// Lazy policies shared by visible people, profile hydration and routing in one plan.
-/// At most one entry per wanted account; dropping the plan releases the graph.
+/// At most one entry per wanted account; only public follow scores can outlive a plan.
 pub(crate) struct PlanWeights<'a> {
     pub(super) store: &'a Store,
     pub(super) private: &'a PrivateLists,
