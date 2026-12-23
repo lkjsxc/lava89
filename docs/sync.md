@@ -39,28 +39,33 @@ record per Worker lifetime when a local record exceeds that limit.
   Lock per account and family. A newer edit token always overlays older
   metadata, even if another page wrote the edit during reconciliation.
   Record the observed base at edit time and the highest verified revision
-  separately. Preserve pending local edits on conflict, including a matching
-  read while another write is in flight. Rebase above the newest signed
-  floor. Only the matching edit's write response can settle it. A sibling
-  can resume a pending edit on storage notification. Bound workspaces take
-  structure only from the coordinator; a same-account page of this device
-  shares tab selection through the account cache. Suspended pages keep
-  their account.
-- Before dispatch the Worker reports a signed proposal to its requesting
-  port. The page journals this floor and confirms the matching ID. Without
-  confirmation within five seconds the Worker abandons the send. Receipt of
-  that message carries no relay acceptance. The Worker also tracks the
-  floor while a page is absent. One positive OK settles a write locally.
-  Independent writers can still diverge until the next completed read.
+  separately. Rebase a pending edit above the newest signed floor. Only the
+  matching edit's write response can settle it. A sibling can resume a pending
+  edit on storage notification. Bound workspaces take structure only from the
+  coordinator; a same-account page of this device shares tab selection through
+  the account cache. Suspended pages keep their account.
+- A layout write goes out within ten seconds of a completed read, or reads
+  first. When a read finds another device's tree, `mergeLayouts` joins both
+  against their last common tree, workspace by workspace. One-sided changes are
+  kept. Where both changed a tab, an edit made on this page wins; one restored
+  from an earlier session wins only over older records.
+  Each device keeps its own sizes. A new device keeps the account's layout and
+  adds its tabs. A page joins a sibling page's edit it had not shown likewise.
+- Before dispatch the Worker reports a signed proposal to its requesting port.
+  The page journals this floor and confirms the matching ID. Without
+  confirmation within five seconds the Worker abandons the send. Receipt of that
+  message carries no relay acceptance. The Worker also tracks the floor while a
+  page is absent. One positive OK settles a write locally. Two devices writing in the same seconds can still replace each other. After an
+  OK is lost, a change undone elsewhere can return with the next edit.
 - The Worker binds its content digest to the winning signed revision. Echoes of
   that revision and older deliveries leave the tree in place. Pages sharing
   local storage consult the current signed revision and pending layout when a
   read or write finishes. Returning to the last signed tree during a pending
-  write is itself an edit. A write carries
-  the newest revision the page observed so a restarted Worker can publish after
-  it on a lagging relay. An unchanged acknowledgement identifies the matching
-  signed revision. The page settles the sent content only when the acknowledged
-  content matches and the revision is at least as recent as its known base.
+  write is itself an edit. A write carries the newest revision the page observed
+  so a restarted Worker can publish after it on a lagging relay. An unchanged
+  acknowledgement identifies the matching signed revision. The page settles the
+  sent content only when the acknowledged content matches and the revision is at
+  least as recent as its known base.
 - An unlocked local key or a NIP-07 extension with getPublicKey, NIP-44
   encrypt/decrypt and signEvent can sync. The Worker correlates each extension
   operation to its initiating page and validates the exact signed event before
@@ -87,10 +92,9 @@ record per Worker lifetime when a local record exceeds that limit.
   so early layout edits are retained. Relay work still requires a ready account
   and an eligible signer.
 - The engine sync client exposes a status signal with state, reason, last
-  successful sync time, owning account, read/write counts and pending count, plus retry().
-  States distinguish syncing/synced, disabled, unsupported signer, consent
-  denied, missing write relays and errors. No visual status UI is required
-  for the protocol.
+  successful sync time, owning account, read/write counts and pending count,
+  plus retry(). States distinguish syncing/synced, disabled, unsupported signer,
+  consent denied, missing write relays and errors.
 
 ## Window manager
 
@@ -122,12 +126,11 @@ launch in that tab replaces one. Adopting an identity can start a visible tab ev
 unchanged. External manifests use the existing finite lookup and retry budget. Receiving identity metadata alone does
 not schedule a publication.
 
-External links, notification clicks and shares wait for the current finite
-read to settle before opening a new tab. A failed or disabled read still
-permits a local launch. Each new launch creates its own instance, including
-when the same link or shared text was opened before. Shared text remains
-local. The frontend maintainer verifies repeated opens, browser history
-and adoption without a launch in `scripts/check-launch-new-tab.sh`.
+External links, notification clicks and shares wait for the current finite read
+to settle before opening a new tab. A failed or disabled read still permits a
+local launch. Each new launch creates its own instance, including when the same
+link or shared text was opened before. Shared text remains local. Check:
+`scripts/check-launch-new-tab.sh`.
 
 A divider owns its starting cells through release or cancellation. A short touch
 resize consumes the tap on that divider, including when release redraws it. A relay read can
@@ -137,28 +140,25 @@ A sibling browser tab reads the current saved tree on a storage notification,
 so a queued notification cannot undo a subsequent gesture. If a divider is
 held, adoption waits for release. The latest saved structure takes effect
 with the weights just committed for surviving children.
-The preview paints the latest pointer position at most once per frame.
-A cancelled or stationary resize lets a clean workspace adopt the waiting record.
+The preview paints the latest pointer position at most once per frame. A
+cancelled or stationary resize lets a clean workspace adopt the waiting record.
 A tab grab owns its tab instance. On a clean tree a remote redraw can update its
-drop targets. Release moves that instance in the current tree, even if its source
-pane changed. Removing the instance cancels the grab. A dirty workspace retains its pending tree. Concurrent structural publications
-converge on the timestamp/ID winner at the next read. The record replaces the
-shared tree for the whole scope; merging children independently could duplicate
-a moved tab or resurrect a closed pane. Presentation is restored from this device.
-The WM and engine maintainers exercise held reads,
-concurrent commits and reload at both widths with `scripts/check-wm-feel.sh`.
+drop targets. Release moves that instance in the current tree, even if its
+source pane changed. Removing the instance cancels the grab. A dirty workspace
+joins its pending tree with the one it reads. The join compares both with their
+common tree, so a moved tab is never doubled and a closed one stays closed.
+Presentation is restored from this device. Check: `scripts/check-wm-feel.sh`.
 
 Repeated references to the exact same tab id in a workspace are invalid:
 retain the first occurrence, preserving every distinct instance id and
 unrelated workspace. A repair is eligible for one ordinary debounced write
 only after a successful read; a newer clean record wins over a cached damaged
 one. Repair and scheduling finish before waiting external launches resume.
-Equal incoming layouts leave local layout storage unchanged. A matching
-digest and confirmed revision can resolve a write as unchanged.
-Distinct ids of the same kind are not proof of duplication: view parameters
-and drafts are device-local. For those, the WM controller exposes candidate
-groups and explicit archival of selected ids (see interface needs); no
-automatic same-kind cleanup is performed.
+Equal incoming layouts leave local layout storage unchanged. A matching digest
+and confirmed revision can resolve a write as unchanged. Distinct ids of the
+same kind are not proof of duplication: view parameters and drafts are local.
+For those, the WM controller exposes candidate groups and explicit archival of
+selected ids (see interface needs); no automatic cleanup is performed.
 
 ## Built-in napplet shared storage
 

@@ -20,6 +20,7 @@ import { kindOf } from '../views/registry.ts';
 import { migrateLayout } from './layout-migration.ts';
 import type { LayoutScope } from './layout-scope.ts';
 import { FAMILY } from './presets.ts';
+import { mergeRecords } from './record-merge.ts';
 import { SPACES } from './spaces.ts';
 import type { WmStore } from './store.ts';
 
@@ -168,6 +169,7 @@ export function registerWmSync(
       const parsed = parseRecord(value);
       if (parsed?.repaired) return structuralRecord(parsed.record);
     },
+    merge: mergeRecords(parseRecord, structuralRecord),
     apply(value, localEdit) {
       const parsed = parseRecord(value);
       if (!parsed) return false;

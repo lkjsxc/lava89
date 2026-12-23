@@ -51,8 +51,9 @@ Followers reconnect and replay queries/windows/configuration. A visible open or 
 with a matching runtime reply. Public signing and cancel-window commands wait for that reply or a replacement port's ready message.
 A port is replaced only after 5 s with no message of any kind from it, so a busy Worker is kept ([busy-engine.md](busy-engine.md)).
 Already dispatched commands fail offline on reconnect, since the previous Worker may have accepted them.
-A Rust panic or WASM trap leaves the instance unusable. The Worker entry then sends each page `engine.stopped` with the panic text,
-closes itself. Pages log it as a console error and start a fresh engine after 100 ms.
+A Rust panic, a WASM trap or a failed start (a cut-off WASM download) leaves the instance unusable. The Worker entry then
+sends each page `engine.stopped` with the reason and closes itself, so no later page can join a Worker that never starts.
+Pages log it as a console error and start a fresh engine after 100 ms.
 Further stops within a minute wait 1, 4, 16, then up to 60 seconds. Worker names, locks and channels are scoped
 to the hashed adapter URL so an older engine graph can coexist during a release.
 

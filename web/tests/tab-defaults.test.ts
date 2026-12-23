@@ -141,6 +141,12 @@ function syncFixture(scope: 'phone' | 'wide', cached?: 'base' | 'pending') {
         records: content ? [{ tag, id: 'c'.repeat(64), at, content }] : [],
       });
     },
+    // A due write first reads: here nothing newer is on the relay.
+    async due() {
+      await vi.advanceTimersByTimeAsync(QUIET_MS);
+      this.answer('ok');
+      await vi.advanceTimersByTimeAsync(0);
+    },
     retry: client.retry,
     close() {
       sync.dispose();
@@ -154,7 +160,7 @@ it.each(['phone', 'wide'] as const)(
   async (scope) => {
     const f = syncFixture(scope);
     f.answer('ok', f.legacy);
-    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    await f.due();
     const expected = {
       presentation: 'local',
       version: 1,
@@ -165,7 +171,7 @@ it.each(['phone', 'wide'] as const)(
         ...Array(6).fill(null),
       ],
     };
-    expect(f.messages.map((m) => m.operation.op)).toEqual(['read', 'write']);
+    expect(f.messages.map((m) => m.operation.op)).toEqual(['read', 'read', 'write']);
     expect(f.messages.at(-1)?.operation).toMatchObject({ op: 'write', content: expected });
     expect(f.store.get('layout:main:3')).toEqual(expected.layouts[2]);
     f.answer('ok', expected);
@@ -174,14 +180,16 @@ it.each(['phone', 'wide'] as const)(
     // Another upgraded reader sees this record as clean, with no corrective echo.
     f.answer('ok', expected, 3);
     await vi.advanceTimersByTimeAsync(QUIET_MS);
-    expect(f.messages.map((m) => m.operation.op)).toEqual(['read', 'write', 'read']);
+    expect(f.messages.map((m) => m.operation.op)).toEqual(['read', 'read', 'write', 'read']);
     f.retry();
     f.answer('ok', f.legacy, 4);
-    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    await f.due();
     expect(f.messages.at(-1)?.operation).toMatchObject({ op: 'write', content: expected });
     expect(f.messages.map((m) => m.operation.op)).toEqual([
       'read',
+      'read',
       'write',
+      'read',
       'read',
       'read',
       'write',
@@ -209,8 +217,8 @@ it.each(['base', 'pending'] as const)(
     expect(operations()).toEqual(['read', 'read', 'read', 'read']);
     f.retry();
     f.answer('ok');
-    await vi.advanceTimersByTimeAsync(QUIET_MS);
-    expect(operations()).toEqual(['read', 'read', 'read', 'read', 'read', 'write']);
+    await f.due();
+    expect(operations()).toEqual([...Array(6).fill('read'), 'write']);
     expect(JSON.stringify(f.messages.at(-1)?.operation)).not.toContain('join');
     f.close();
   },
@@ -234,7 +242,7 @@ it('repairs obsolete synced tabs while preserving workspace 2 with a saved filte
   kv.set('view:main2:bookmarks', { filter: { text: 'read later' } });
   const f = syncFixture('wide');
   f.answer('ok', f.legacy);
-  await vi.advanceTimersByTimeAsync(QUIET_MS);
+  await f.due();
   expect(f.store.get('layout:main:2')).toEqual(former);
   expect(f.messages.at(-1)?.operation).toMatchObject({
     op: 'write',

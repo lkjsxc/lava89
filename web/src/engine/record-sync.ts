@@ -2,7 +2,14 @@ import { createSignal } from '../shared/signal.ts';
 import { kv } from '../shared/storage.ts';
 import type { SyncClient, SyncMode } from './client-sync.ts';
 // General record coordinator. The Worker verifies, hashes, encrypts, signs and owns relay traffic.
-import { adopt, apply, type Binding, type Entry, reconcile } from './record-sync-entry.ts';
+import {
+  adopt,
+  apply,
+  type Binding,
+  commitEdit,
+  type Entry,
+  reconcile,
+} from './record-sync-entry.ts';
 import {
   canonical,
   eligible,
@@ -13,13 +20,14 @@ import {
   persist,
   QUIET_MS,
   refresh,
-  saveEdit,
   seed,
 } from './record-sync-meta.ts';
 import { sendEdit } from './record-sync-write.ts';
 
 export { canonical, QUIET_MS } from './record-sync-meta.ts';
 export const HIDDEN_MS = 10 * 60_000;
+// A whole tree is published only on top of a read this recent, so no other device's edit is replaced unseen.
+const FRESH_MS = 10_000;
 export function createRecordSync(client: SyncClient) {
   const entries = new Map<string, Entry>(); // at most 16 registered feature/scope records
   let account = '';
@@ -28,9 +36,11 @@ export function createRecordSync(client: SyncClient) {
   let reading = false;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
+  const rushed = new Set<string>(); // Records whose due write waits for a read; at most one per entry.
   let suspended = false;
   let changingOwner = false;
   let readSettled = false;
+  let readAt = -FRESH_MS;
   const launchReady = createSignal(false);
   let hiddenAt: number | undefined;
   const stopTimers = (): void => {
@@ -45,7 +55,7 @@ export function createRecordSync(client: SyncClient) {
     entry.timer = undefined;
     if (
       !enabled ||
-      !readSettled ||
+      (!readSettled && (reading || !entry.merge)) || // A joined record reads for itself before it writes.
       entry.receiveOnly ||
       entry.writing ||
       !entry.meta.pending ||
@@ -66,7 +76,17 @@ export function createRecordSync(client: SyncClient) {
   const write = async (tag: string, entry: Entry): Promise<void> => {
     clearTimeout(entry.timer);
     entry.timer = undefined;
-    if (!enabled || !readSettled || entry.writing) return;
+    if (!enabled || reading || entry.writing || (!readSettled && !entry.merge)) return;
+    if (entry.merge) {
+      if (!entry.meta.pending) return;
+      const age = Date.now() - readAt;
+      if (!readSettled || age < 0 || age > FRESH_MS) {
+        if (Date.now() - entry.meta.attempt < QUIET_MS) return schedule(tag, entry);
+        // Its completion schedules the write, now due, on the joined tree.
+        rushed.add(tag);
+        return read(false);
+      }
+    }
     const epoch = generation;
     await sendEdit(
       client,
@@ -78,16 +98,20 @@ export function createRecordSync(client: SyncClient) {
       () => schedule(tag, entry),
     );
   };
-  const read = async (): Promise<void> => {
+  const read = async (launches = true): Promise<void> => {
     if (!enabled || reading || !entries.size) return;
     clearTimeout(retryTimer);
+    // A failed read before a write leaves the session as it was: the next edit reads again.
+    const settled = !launches && readSettled;
     readSettled = false;
-    launchReady.set(false);
+    if (launches) launchReady.set(false);
     reading = true;
     const epoch = generation;
     const known = Object.fromEntries(
       [...entries].flatMap(([tag, entry]) =>
-        entry.meta.base && entry.meta.id && !entry.meta.pending ? [[tag, entry.meta.id]] : [],
+        entry.meta.base && entry.meta.id && (entry.merge || !entry.meta.pending)
+          ? [[tag, entry.meta.id]]
+          : [],
       ),
     );
     const result = await client.request(account, { op: 'read', tags: [...entries.keys()], known });
@@ -100,15 +124,20 @@ export function createRecordSync(client: SyncClient) {
       );
     if (epoch !== generation) return;
     reading = false;
-    readSettled = result.status === 'ok';
-    if (readSettled) failures = 0;
-    else if (
+    const ok = result.status === 'ok';
+    readSettled = ok || settled;
+    if (ok) {
+      failures = 0;
+      readAt = Date.now();
+    } else if (
       ['offline', 'busy', 'no-write-relay'].includes(result.status) &&
       failures < 3 &&
       [...entries.values()].some((e) => e.orderByEdit)
     )
-      retryTimer = setTimeout(() => void read(), [5000, 15000, 60000][failures++]);
-    for (const [tag, entry] of entries) schedule(tag, entry);
+      retryTimer = setTimeout(() => void read(launches), [5000, 15000, 60000][failures++]);
+    for (const [tag, entry] of entries)
+      if (ok && rushed.delete(tag)) void write(tag, entry);
+      else if (ok || !entry.merge) schedule(tag, entry);
     launchReady.set(true); // local launches may proceed even when no records arrived
   };
   const flush = (): void => {
@@ -158,6 +187,8 @@ export function createRecordSync(client: SyncClient) {
     client.cancel();
     reading = false;
     readSettled = false;
+    readAt = -FRESH_MS;
+    rushed.clear();
     launchReady.set(false);
   };
   return {
@@ -205,7 +236,7 @@ export function createRecordSync(client: SyncClient) {
           else if (!entry.meta.pending && !entry.meta.base) seed(account, tag, current);
           return;
         }
-        if (!saveEdit(account, tag, entry, current, checkpoint)) {
+        if (!commitEdit(account, tag, entry, current, checkpoint)) {
           entry.unsaved = entry.orderByEdit;
           return false;
         }
@@ -224,6 +255,7 @@ export function createRecordSync(client: SyncClient) {
         for (const [tag, entry] of entries) {
           entry.bindOwner?.(next);
           entry.unsaved = false;
+          entry.shown = undefined;
           entry.meta = next ? load(next, tag, entry.project) : initial();
           entry.refused = undefined;
           entry.changed = Date.now();

@@ -586,6 +586,7 @@ try {
     await a.locator('.tab[data-view="home"]').click({ button: 'middle' });
     await a.clock.fastForward(60_100);
     await wait(() => writes.length === 1, 'structural edit did not publish');
+    assert.equal(reqs.length, 4, 'a due write did not read first');
     const event = writes[0];
     assert.equal(event.pubkey, pubkey);
     assert.deepEqual(event.tags, [['d', 'lava89:wm:wide']]);
@@ -594,7 +595,7 @@ try {
     assert.ok(!event.content.includes('wide-a') && !event.content.includes('bookmarks'));
     assert.throws(() => JSON.parse(event.content));
     await wake(b);
-    await wait(() => reqs.length === 4 && closes.length === 4, 'wide resume did not read once');
+    await wait(() => reqs.length === 5 && closes.length === 5, 'wide resume did not read once');
     await b.waitForFunction(
       () => JSON.parse(localStorage.getItem('lkjstr:layout:main')).id === 'wide-a',
     );
@@ -604,22 +605,33 @@ try {
     );
     assert.equal(await b.locator('.tab[data-view="home"]').count(), 0);
     await wake(phone);
-    await wait(() => reqs.length === 5 && closes.length === 5, 'phone resume did not read once');
+    await wait(() => reqs.length === 6 && closes.length === 6, 'phone resume did not read once');
     assert.equal(
       await phone.evaluate(() => JSON.parse(localStorage.getItem('lkjstr:layout:main')).id),
       'phone',
     );
     assert.equal(writes.length, 1, 'remote apply echoed a write');
+    // a still shows the tree from before b's new tab. Its next edit joins that tab instead of undoing it.
+    await b.locator('button[aria-label="New tab"]:visible').first().click();
+    await b.locator('.tab[data-view^="new"]').waitFor();
+    await b.clock.fastForward(60_100);
+    await wait(() => writes.length === 2, 'the second device did not publish');
+    assert.equal(await a.locator('.tab[data-view^="new"]').count(), 0);
+    await a.locator('.tab[data-view="bookmarks"]').click({ button: 'middle' });
+    await a.clock.fastForward(60_100);
+    await a.locator('.tab[data-view^="new"]').waitFor({ timeout: 10_000 });
+    assert.equal(await a.locator('.tab[data-view="bookmarks"]').count(), 0);
+    const [reads, sends] = [reqs.length, writes.length];
     const off = await device(1440, 'off', false);
     await off.locator('.tab[data-view="bookmarks"]').click();
     await wake(off);
     await new Promise((resolve) => setTimeout(resolve, 500));
-    assert.equal(reqs.length, 5, 'opt-out sent a read');
-    assert.equal(closes.length, 5);
-    assert.equal(writes.length, 1, 'opt-out sent a write');
+    assert.equal(reqs.length, reads, 'opt-out sent a read');
+    assert.equal(closes.length, reads);
+    assert.equal(writes.length, sends, 'opt-out sent a write');
     assert.equal(syncSubs.size, 0, 'standing subscription remained');
     console.log(
-      'ok sync: 3 start REQ + 2 wake REQ, 5 CLOSE, local selections silent, structure -> 1 encrypted EVENT, wide converged, phone unchanged, off 0',
+      'ok sync: 3 start REQ + 2 wake REQ + 1 before each write, all closed, local selections silent, structure -> encrypted EVENT, wide converged, an older tree joined, phone unchanged, off 0',
     );
   }
 } finally {

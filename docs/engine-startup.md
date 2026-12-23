@@ -10,7 +10,7 @@ These are finite loopback browser results, not public-network measurements.
 
 Both Worker entries retain at most 32 transferred ports while WASM initializes.
 They acknowledge liveness every ten seconds until the engine owns those ports,
-then release the bootstrap timer. Failure closes pending ports and releases it.
+then release the bootstrap timer. Failure tells each page, which starts a fresh Worker, and closes this one.
 A 15-minute boot bound terminates a stalled loader and fences late completion.
 The ordinary runtime watchdog and generation fences remain in the transport.
 A progressing multi-minute WASM download therefore does not look like a silent
