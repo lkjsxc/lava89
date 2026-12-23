@@ -30,7 +30,7 @@ On 2026-12-23 eight public relays held 643 pairs of successive signed lists of o
 - Five people, because one or two unfollows are a quarter of a short list. A list of four that is wiped is not told.
 - A relay keeps only one list a person, so these pairs can hide steps between, as can a device that was closed for a month.
 - The size alone cannot tell a loss from a deliberate clear-out in another client. The notice therefore states the sizes and
-  that the change was not made on this device, and never says that something is broken.
+  that another app or browser made the change, and never says that something is broken.
 
 ## Silence
 

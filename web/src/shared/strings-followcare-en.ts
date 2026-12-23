@@ -88,8 +88,8 @@ export const followCareEn = {
   'fc.tooLarge': 'Your list is too large for this check.',
   'fc.failed': 'This check failed.',
   'fdrop.text':
-    'Your follow list went from {from} people to {to}. The change was not made on this device. Relays may still hold the longer list.',
-  'fdrop.open': 'Open Follow care',
+    'Your follow list went from {from} people to {to}. Another app or browser changed it. A copy of the longer list may still exist.',
+  'fdrop.open': 'Look for the longer list',
   'fdrop.close': 'Close',
   'reason.follow-list-newer':
     'A relay has a newer follow list than this device, so nothing was changed.',

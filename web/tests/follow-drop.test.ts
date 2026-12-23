@@ -22,9 +22,10 @@ function mount(active: string, drops: Record<string, Drop | undefined>) {
   return { accounts, act, open, stop, card };
 }
 
-it('says both sizes once and opens the recovery', () => {
+it('says both sizes once and opens the recovery', async () => {
   const m = mount('a', { a: { from: 412, to: 2 } });
-  expect(m.card()?.textContent).toContain('from 412 people to 2');
+  expect(m.card()?.querySelector('[role=status]')?.textContent).toBe('');
+  await vi.waitFor(() => expect(m.card()?.textContent).toContain('from 412 people to 2'));
   const first = m.card();
   m.accounts.set(state('a', { a: { from: 412, to: 2 } }));
   expect(m.card()).toBe(first);
@@ -45,5 +46,18 @@ it('belongs to the account in use, and goes when the list is whole again', () =>
   expect(m.card()).not.toBeNull();
   m.accounts.set(state('a', { a: undefined, b: undefined }));
   expect(m.card()).toBeNull();
+  m.stop();
+});
+
+it('gives the keyboard back to where it was when closed', () => {
+  const field = document.body.appendChild(document.createElement('input'));
+  field.focus();
+  const m = mount('a', { a: { from: 90, to: 2 } });
+  expect(document.activeElement).toBe(field);
+  const close = m.card()?.querySelector<HTMLElement>('.btn:not(.primary)');
+  close?.focus();
+  close?.click();
+  expect(m.card()).toBeNull();
+  expect(document.activeElement).toBe(field);
   m.stop();
 });

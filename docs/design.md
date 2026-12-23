@@ -882,9 +882,9 @@ explains how built-in hints coexist with Vimium.
   soon after another, data saver on) say why, and each reads this device again. A second Follow care tab on the page
   takes the one read; the first says so and waits for Read here. Nothing is stored or replayed. Quiet follows and history are not offered: the engine does not serve
   them yet (engine-proposals/2026-12-14-follow-care.md).
-- A list that became much smaller by a change not made on this device is said once, on whatever tab is open: a raised card with
-  the toasts, the sizes before and after, and that relays may still hold the longer list. Close, or the filled Open
-  Follow care. It waits for one of them, also through a reload, since the reader was often away when it happened; it goes by
+- A list that became much smaller by a change not made in this lava89 is said once, on whatever tab is open: a raised card with
+  the toasts, the sizes before and after, and that a copy of the longer list may still exist. Close, or the filled Look for the
+  longer list, which opens Follow care. It waits for one of them, also through a reload, since the reader was often away when it happened; it goes by
   itself once the list is whole again. Only the active account's is drawn. [Rule](engine-proposals/2026-12-23-follow-drop.md).
 - Checked by `web/tests/follow-drop.test.ts`, `web/tests/follow-care*.test.ts` and the `follow-care*` scenes of `pnpm shots`.
 
