@@ -83,7 +83,7 @@ fn it_is_told_once_and_goes_when_the_list_is_whole_again() {
     assert_eq!(lists.drop_of(ME), Some(Drop { from: 100, to: 3 }));
     // Survives a reload.
     let mut again = Lists::default();
-    again.restore(&lists.json());
+    again.restore(&lists.merged(None));
     assert_eq!(again.drop_of(ME), Some(Drop { from: 100, to: 3 }));
     // Recovered: gone without a press.
     again.see(ME, "back".into(), day(3), 98, true, day(3));
@@ -91,4 +91,39 @@ fn it_is_told_once_and_goes_when_the_list_is_whole_again() {
     // Told: never again for that loss.
     lists.told(ME);
     assert_eq!(arrives(&mut lists, 4, 4), None);
+}
+
+#[test]
+fn two_workers_agree() {
+    let mut new_tab = device(20);
+    let saved = new_tab.merged(None);
+    let mut old_tab = Lists::default();
+    old_tab.restore(&saved);
+    // Five unfollows made in one tab reach the other as one step.
+    new_tab.see(ME, "own".into(), day(1), 15, true, day(1));
+    let saved = new_tab.merged(Some(&saved));
+    old_tab.see(ME, "own".into(), day(1), 15, false, day(1));
+    assert!(old_tab.drop_of(ME).is_some());
+    let saved = old_tab.merged(Some(&saved));
+    assert_eq!(old_tab.drop_of(ME), None);
+    // A real loss closed in one is closed in the other.
+    for lists in [&mut new_tab, &mut old_tab] {
+        assert!(arrives(lists, 2, 1).is_some());
+    }
+    new_tab.told(ME);
+    let saved = new_tab.merged(Some(&saved));
+    old_tab.merged(Some(&saved));
+    assert_eq!(old_tab.drop_of(ME), None);
+}
+
+#[test]
+fn a_loss_only_this_worker_saw_and_other_accounts_records_are_kept() {
+    let mut lists = device(50);
+    let saved = lists.merged(None).replace("me", "other");
+    assert!(arrives(&mut lists, 1, 0).is_some());
+    let saved = lists.merged(Some(&saved));
+    assert!(lists.drop_of(ME).is_some());
+    assert!(saved.contains("other") && saved.contains(ME));
+    lists.removed.insert("other".into());
+    assert!(!lists.merged(Some(&saved)).contains("other"));
 }

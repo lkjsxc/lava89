@@ -39,3 +39,5 @@ On 2026-12-23 eight public relays held 643 pairs of successive signed lists of o
 - The reader's own edits here are recorded as known when signed. A napplet cannot shrink the list (`follow-list-smaller`).
 - Records are per account, so switching compares nothing across accounts, and only the active account's drop is drawn.
 - A list whole again, less than a drop below the size before, clears an untold drop by itself.
+- Two Workers can be open across a release. Each compares its record with the saved one before it shows a drop: for the same
+  list, one that was closed or was the reader's own edit in the other stays closed.

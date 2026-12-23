@@ -41,6 +41,8 @@ struct Known {
 #[derive(Default)]
 pub struct Lists {
     known: BTreeMap<String, Known>,
+    /// Accounts taken off this device since start; another Worker's save may still name them.
+    removed: std::collections::BTreeSet<String>,
     pub revision: u64,
 }
 
@@ -49,8 +51,27 @@ impl Lists {
     pub fn restore(&mut self, raw: &str) {
         self.known = serde_json::from_str(raw).unwrap_or_default();
     }
-    pub fn json(&self) -> String {
-        serde_json::to_string(&self.known).unwrap_or_default()
+    /// What to save, after taking in what another Worker saved: a tab left open
+    /// across a release has its own. The later list wins; for the same list a
+    /// notice one of them closed, or knew to be the reader's own edit, is closed.
+    pub fn merged(&mut self, saved: Option<&str>) -> String {
+        let mut all: BTreeMap<String, Known> = saved
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        all.retain(|key, _| !self.removed.contains(key));
+        for (account, ours) in &mut self.known {
+            if let Some(theirs) = all.remove(account) {
+                if theirs.id == ours.id {
+                    ours.drop = ours.drop.filter(|_| theirs.drop.is_some());
+                    ours.since = ours.since.min(theirs.since);
+                } else if theirs.at > ours.at {
+                    *ours = theirs;
+                }
+            }
+        }
+        let rest = MAX_ACCOUNTS.saturating_sub(self.known.len());
+        let every: BTreeMap<_, _> = all.iter().take(rest).chain(&self.known).collect();
+        serde_json::to_string(&every).unwrap_or_default()
     }
     pub fn drop_of(&self, account: &str) -> Option<Drop> {
         self.known.get(account)?.drop
@@ -103,14 +124,21 @@ impl Engine {
         accounts: impl Iterator<Item = &'a str> + Clone,
         now: u64,
     ) {
-        let before = self.follow_lists.known.len();
-        let kept = accounts.clone();
-        self.follow_lists
+        let lists = &mut self.follow_lists;
+        let gone: Vec<_> = lists
             .known
-            .retain(|key, _| kept.clone().any(|account| account == key));
-        if self.follow_lists.known.len() != before {
-            self.follow_lists.revision += 1;
+            .keys()
+            .filter(|key| !accounts.clone().any(|account| account == *key))
+            .cloned()
+            .collect();
+        for key in gone {
+            lists.known.remove(&key);
+            lists.removed.insert(key);
+            lists.revision += 1;
         }
+        lists
+            .removed
+            .retain(|key| !accounts.clone().any(|account| account == key));
         for account in accounts {
             self.see_follow_list(account, false, now);
         }
