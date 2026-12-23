@@ -73,6 +73,15 @@ exclusion. Device-wide refresh requests without a reader use neutral weight 1.
 PersonRow.weight exposes the account-scoped person weight. There is no composer mention list in this
 checkout to reorder. [Stage 1](orchestration-optimizer.md) uses weight classes for retention.
 
+The store reuses the last nonempty public follow graph across plans and
+row projections for the same account. Adding or removing a kind 3 from
+the account or any scored direct follow drops that graph, including on
+replacement or eviction. Each policy still reads current interactions
+and mutes. Switching accounts can rebuild the graph.
+The engine scheduler maintainer should check repeated projections with
+overlapping lists above the parsed-key budget. A small final graph can
+still require parsing every list again on every pass.
+
 ## Stats and channels
 
 Stats adds sortable route-rule marks, verified followed-author coverage and relay

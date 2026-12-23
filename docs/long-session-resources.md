@@ -137,7 +137,8 @@ bounded here.
   plan does not drop and re-admit it and fetch its relay information again.
   View hints are compared in the normalized, bounded form configuration admits.
 
-Within one plan, readers share a weight policy per account. The follow cache
+Within one plan, readers share a weight policy per account. One [public graph](outbox.md)
+of up to 12000 follow scores can survive the plan. The follow cache
 shares immutable keys by verified event ID, up to 50,000 keys in 4,096 lists.
 Each key has 64 ASCII bytes plus a String header. Admission evicts the oldest
 lists until the new list fits. Oversized lists bypass the cache. Removing a

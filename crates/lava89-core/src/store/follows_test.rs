@@ -113,13 +113,13 @@ fn overlapping_weight_graph_exercises_all_lists_across_key_budget() {
             for person in 1000..1000 + width + 95 {
                 assert_eq!(weights.person(&key(person)), 8);
             }
-            // Overlap keeps the graph under 12,000; every build reads all 97 lists.
+            // Even across the key budget, only the first build reads the 97 lists.
             let cache = store.follows_cache.borrow();
-            assert_eq!(cache.hits.get() + cache.misses, 97 * pass);
+            assert_eq!(cache.hits.get() + cache.misses, 97);
             assert!(cache.keys <= MAX_KEYS);
             if width == 519 {
                 assert_eq!((cache.misses, cache.evictions), (97, 0));
-            } else if pass == 1 {
+            } else {
                 assert_eq!((cache.misses, cache.evictions), (97, 1));
                 assert_eq!(cache.lists.len(), 96);
             }
@@ -132,4 +132,69 @@ fn overlapping_weight_graph_exercises_all_lists_across_key_budget() {
             );
         }
     }
+}
+
+#[test]
+fn follow_scores_track_missing_replaced_and_removed_lists_by_account() {
+    let mut store = Store::new(100);
+    let private = Default::default();
+    let scores = |store: &Store, owner| {
+        let weights = Weights::new(store, &private, Some(&key(owner)));
+        [1, 2, 3].map(|n| weights.person(&key(n)))
+    };
+    let owner = list(0, 1, tags([1].into_iter()));
+    store.insert(owner.clone(), None);
+    assert_eq!(scores(&store, 0), [32, 1, 1]);
+
+    let child = list(1, 1, tags([2].into_iter()));
+    store.insert(child.clone(), None);
+    assert_eq!(scores(&store, 0), [32, 8, 1]);
+    // An unrelated list must leave the graph hot.
+    store.insert(list(4, 1, tags([3].into_iter())), None);
+    assert_eq!(scores(&store, 0), [32, 8, 1]);
+    assert_eq!(store.follows_cache.borrow().hits.get(), 1);
+    assert_eq!(scores(&store, 4), [1, 1, 32]);
+    assert_eq!(scores(&store, 0), [32, 8, 1]);
+
+    let replacement = list(1, 2, tags([3].into_iter()));
+    store.insert(replacement.clone(), None);
+    assert_eq!(scores(&store, 0), [32, 1, 8]);
+    store.remove(&replacement.id);
+    assert_eq!(scores(&store, 0), [32, 1, 1]);
+    store.insert(child, None);
+    assert_eq!(scores(&store, 0), [32, 8, 1]);
+    store.remove(&owner.id);
+    assert_eq!(scores(&store, 0), [1, 1, 1]);
+}
+
+#[test]
+fn shared_follow_scores_leave_interactions_and_private_mutes_live() {
+    let mut store = Store::new(100);
+    let owner = key(0);
+    let mut private = crate::engine::settings::PrivateLists::default();
+    let scores = |store: &Store, private: &crate::engine::settings::PrivateLists| {
+        let weights = Weights::new(store, private, Some(&owner));
+        [0, 1, 2].map(|n| weights.person(&key(n)))
+    };
+    store.insert(list(0, 1, tags([1].into_iter())), None);
+    store.insert(list(1, 1, tags([2].into_iter())), None);
+    assert_eq!(scores(&store, &private), [64, 32, 8]);
+    for n in [1, 2] {
+        let mut note = list(n, 2, vec![]);
+        note.kind = 1;
+        let mut reaction = list(0, 2 + n as u64, vec![vec!["e".into(), note.id.clone()]]);
+        reaction.kind = 7;
+        store.insert(reaction, None);
+        store.insert(note, None);
+    }
+    assert_eq!(scores(&store, &private), [64, 32, 16]);
+    let mut mute = list(0, 5, vec![]);
+    mute.kind = 10000;
+    store.insert(mute.clone(), None);
+    private.insert(mute.id, tags([1, 2].into_iter()));
+    assert_eq!(scores(&store, &private), [64, 0, 0]);
+    private.clear();
+    store.remove(&list(2, 2, vec![]).id);
+    assert_eq!(scores(&store, &private), [64, 32, 8]);
+    assert_eq!(store.follows_cache.borrow().hits.get(), 0);
 }

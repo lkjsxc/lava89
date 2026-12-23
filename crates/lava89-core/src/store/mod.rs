@@ -32,10 +32,8 @@ mod sample;
 mod search;
 mod snapshot;
 mod weighted;
-
 pub use profile::Profile;
 pub use query::Query;
-
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -73,6 +71,7 @@ pub struct Store {
     pub(crate) redaction: u64,
     // Exact aggregate capacity of the relay-reference vectors, excluding atoms.
     seen_on_bytes: usize,
+    pub(crate) follow_graph: crate::engine::weights::FollowGraph,
     // Parsed follow lists by kind 3 event ID, with their total entry count.
     follows_cache: std::cell::RefCell<follows::Cache>,
     #[cfg(test)]
@@ -144,6 +143,7 @@ impl Store {
             source_revision: 0,
             redaction: 0,
             seen_on_bytes: 0,
+            follow_graph: Default::default(),
             follows_cache: Default::default(),
             #[cfg(test)]
             signed_weight_builds: Default::default(),

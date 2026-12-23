@@ -32,6 +32,9 @@ impl Store {
     }
 
     pub(super) fn index(&mut self, event: Lease) {
+        if event.kind == 3 {
+            self.follow_graph.invalidate(&event.pubkey_hex());
+        }
         self.payload_bytes += event.wire_bytes;
         let key = OrderedEvent(event.clone());
         self.by_time.insert(key.clone());
@@ -92,6 +95,7 @@ impl Store {
         if is_replaceable_kind(event.kind) {
             self.replaceable.remove(&(*event.pubkey(), event.kind));
             if event.kind == 3 {
+                self.follow_graph.invalidate(&event.pubkey_hex());
                 self.follows_cache.get_mut().remove(&binary);
             }
             if event.kind == 0 {

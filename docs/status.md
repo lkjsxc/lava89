@@ -118,7 +118,7 @@ verified-directory people precede note windows without shifting budgets, anchors
 remote people discovery remains absent. Profile views retain posts/replies/reposts/reactions and media selections. See [search.md](search.md).
 
 Following rows and counts use distinct valid p tags from the newest kind-3 event in list order, regardless of metadata. Graph and person rows share
-immutable follow keys per event ID. Row weights are lazy. Hydration and routing share plan weights; sort keys are cached per tick. Serving keys are structural.
+immutable keys per event ID. Lazy row and plan weights reuse [public follow scores](outbox.md). Sort keys cache per tick. Serving keys are structural.
 People hydrate in bounded window batches. Followers, thread descendants, bookmarks and joined channels page full replies. Settings collects
 finite pages beyond 500 before replacing a snapshot. Muted windows refill. Visible rows alone request references and counts, with distinct failure
 and absence states. Named lists and profile hydration use private members only for the signed list owner. See [private-list-scope.md](private-list-scope.md).
