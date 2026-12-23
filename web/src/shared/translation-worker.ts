@@ -1,5 +1,6 @@
 import { noteLanguage } from './note-language.ts';
 import { downloadPlan, modelBytes, routeAssets, storedModels } from './translation-cache.ts';
+import { translateWords } from './translation-keep.ts';
 import { type ModelAsset, models } from './translation-models.ts';
 import type { OfflinePair } from './translation-pairs.ts';
 import {
@@ -79,17 +80,27 @@ async function translateOrPlan(
   if (!wasm) return lacking();
   const runtime = await openBergamot(wasm);
   const service = openService(runtime);
-  let words = text;
-  for (const pair of route) {
-    const aligned = new Map<ModelAsset['role'], AlignedBytes>();
-    for (const file of models[pair]) {
-      const bytes = await stored(pair, file);
-      if (!bytes) return lacking();
-      aligned.set(file.role, alignModel(runtime, file.role, bytes));
+  let missing = false;
+  const words = await translateWords(text, async (said) => {
+    let step = said;
+    for (const pair of route) {
+      const aligned = new Map<ModelAsset['role'], AlignedBytes>();
+      for (const file of models[pair]) {
+        const bytes = await stored(pair, file);
+        if (!bytes) {
+          missing = true;
+          return undefined;
+        }
+        aligned.set(file.role, alignModel(runtime, file.role, bytes));
+      }
+      const [from = '', to = ''] = pair.split('>');
+      step = infer(runtime, service, from, to, step, aligned);
     }
-    const [from = '', to = ''] = pair.split('>');
-    words = infer(runtime, service, from, to, words, aligned);
-  }
+    return step;
+  });
+  if (missing) return lacking();
+  // A model can answer nothing at all; a blank translation would look finished.
+  if (words === undefined) return { k: 'failed' };
   return { k: 'done', text: words };
 }
 
