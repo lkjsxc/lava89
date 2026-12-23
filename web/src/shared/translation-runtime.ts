@@ -83,15 +83,15 @@ export function alignModel(
 export const openService = (runtime: Runtime): Service =>
   new runtime.BlockingService({ cacheSize: 0 });
 
-/** The parent terminates this one-operation Worker, releasing the whole WASM heap, even after an error. */
+/** The answers to `texts`, in order. The parent terminates this one-operation Worker, releasing the whole WASM heap, even after an error. */
 export function infer(
   runtime: Runtime,
   service: Service,
   from: string,
   to: string,
-  text: string,
+  texts: readonly string[],
   aligned: Map<ModelAsset['role'], AlignedBytes>,
-): string {
+): string[] {
   const modelBytes = aligned.get('model');
   const shortlist = aligned.get('lex');
   const source = aligned.get('vocab') ?? aligned.get('srcvocab');
@@ -102,10 +102,13 @@ export function infer(
   if (target) vocab.push_back(target);
   const model = new runtime.TranslationModel(from, to, config, modelBytes, shortlist, vocab, null);
   const input = new runtime.VectorString();
-  input.push_back(text);
   const options = new runtime.VectorResponseOptions();
-  options.push_back({ qualityScores: false, alignment: false, html: false });
-  const words = service.translate(model, input, options).get(0).getTranslatedText();
+  for (const text of texts) {
+    input.push_back(text);
+    options.push_back({ qualityScores: false, alignment: false, html: false });
+  }
+  const answers = service.translate(model, input, options);
+  const words = texts.map((_, i) => answers.get(i).getTranslatedText());
   // A route's second model needs the room.
   for (const held of [model, vocab, ...aligned.values()]) held.delete();
   return words;

@@ -6,6 +6,20 @@ const OWN: readonly [string, RegExp][] = [
   ['el', /\p{Script=Greek}/gu],
   ['he', /\p{Script=Hebrew}/gu],
   ['hi', /\p{Script=Devanagari}/gu],
+  ['bn', /\p{Script=Bengali}/gu],
+  ['pa', /\p{Script=Gurmukhi}/gu],
+  ['gu', /\p{Script=Gujarati}/gu],
+  ['ta', /\p{Script=Tamil}/gu],
+  ['te', /\p{Script=Telugu}/gu],
+  ['kn', /\p{Script=Kannada}/gu],
+  ['ml', /\p{Script=Malayalam}/gu],
+  ['si', /\p{Script=Sinhala}/gu],
+  ['my', /\p{Script=Myanmar}/gu],
+  ['km', /\p{Script=Khmer}/gu],
+  ['lo', /\p{Script=Lao}/gu],
+  ['am', /\p{Script=Ethiopic}/gu],
+  ['hy', /\p{Script=Armenian}/gu],
+  ['ka', /\p{Script=Georgian}/gu],
 ];
 // Characters written one way in Taiwan and Hong Kong and another on the mainland, common ones, in the same order.
 const TRADITIONAL =
@@ -18,7 +32,8 @@ const SIMPLIFIED =
 export const chinese = (text: string): string =>
   count(text, TRADITIONAL) > count(text, SIMPLIFIED) ? 'zh-Hant' : 'zh';
 
-/** Kana is Japanese, Han without kana Chinese, and hangul, Thai, Greek, Hebrew and Devanagari their own languages.
+/** Kana is Japanese, Han without kana Chinese, and hangul, Thai, Greek, Hebrew, the scripts of India and the others
+ *  above their own languages. Most of these have no model; naming them lets the note say so.
  *  A letter of these says about as much as three of an alphabet, so an English note that quotes one word stays
  *  English. Latin, Cyrillic and Arabic letters are shared by many languages: undefined. */
 export function scriptLanguage(text: string): string | undefined {

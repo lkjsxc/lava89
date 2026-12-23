@@ -1,6 +1,7 @@
 // Which language a note is in, told on the device. Sentences of the kind people post, one a language.
 import { describe, expect, it } from 'vitest';
 import { noteLanguage } from '../src/shared/note-language.ts';
+import { offlineRoute } from '../src/shared/translation-pairs.ts';
 
 const said: Record<string, string> = {
   en: 'Good morning everyone, what are you working on today?',
@@ -39,5 +40,30 @@ describe('noteLanguage', () => {
   it('says it cannot tell when there is next to nothing to read', () => {
     for (const text of ['gm', '🫡', 'https://example.com/a', '#nostr', '12345'])
       expect(noteLanguage(text)).toBeUndefined();
+  });
+
+  // Each of these offered the download of another language's model before 2026-12-23.
+  it.each([
+    'I love Nostr',
+    'Hello world!',
+    'GM Schwerin',
+    '{"type":"PresenceHeartbeat","senderKey":"6ff16d6ed43e028c66ba61714fac0c7d82"}',
+    '{"iv":"VUVo2eL3eu3P7j0G","ct":"yijqZlPLFbrI1ju052XGNEggEGF2XlI4wHN5+NqX2Eig"}',
+    'AqAx5ivB31VK6yQISdPKroHCVZLGBItIYplXCgxQzTjPGnf1ef3ZLvltBaa9XzM8btX3KX5tOrY',
+    'update h.TUVZBZVgWhGS.jpg 1795402935688 74485 30855-3792-23860.tar.gz',
+  ])('does not guess at %s', (text) => {
+    expect(noteLanguage(text)).toBeUndefined();
+  });
+
+  it.each([
+    ['tl', 'Kaya nga nasa bot ang sagot sa iyong hinahanap, salamat po sa inyong lahat'],
+    ['sl', 'Kako varčevati v zlatu in na kaj paziti, korak za korakom za začetnike'],
+    ['sk', 'Vieš, prečo som svoj vtip neposlala? Lebo sa každým mesiacom mení'],
+    ['bn', 'আজ সকালে খুব সুন্দর আবহাওয়া'],
+    ['si', 'ගෝලීය සයිබර් ආරක්ෂණ දර්ශකය'],
+    ['hy', 'Գլոբալ կիբեռանվտանգության ինդեքս'],
+  ])('names %s, which has no model, instead of a language beside it', (tag, text) => {
+    expect(noteLanguage(text)).toBe(tag);
+    expect(offlineRoute(tag, 'en')).toBeUndefined();
   });
 });

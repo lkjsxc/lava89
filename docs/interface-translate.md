@@ -21,9 +21,19 @@ an Apache-2.0 client, at no cost). Everything runs on the reader's device; no tr
 - Shown translations are part of the tab's reader state (`NoteState.translated`), so a redrawn or remounted note
   keeps it. Finished translations are kept in memory (200 texts) and translator sessions (4 pairs).
 - Language: the browser's LanguageDetector when its best guess has confidence 0.5 or more, else lava89's own
-  detector (`note-language.ts`): letters settle Japanese, Korean, Thai and Chinese, and letter-group counts from
+  detector (`note-language.ts`): letters settle languages with a script of their own, and letter-group counts from
   [eld](../web/vendor/eld/SOURCE.md) the rest. It runs in the translation Worker and needs no download. Chinese
   notes are told apart as simplified (`zh`) and traditional (`zh-Hant`). The target is the interface language.
+- A wrong guess would offer the wrong download, so the detector answers only when the words are enough and clearly
+  nearer one language than the next. It also knows 17 languages without a model (Slovak, Slovenian, Filipino and
+  others), so their notes are named instead of taken for a neighbour. JSON, encrypted text and codes have no language.
+  Measured on 3,485 long public notes that fastText was sure of, whole and cut to 5, 8 and 14 words (2026-12-23):
+  notes in a language without a model were offered another language's in 2.2% of cases, before 33.2%; machine text 6%,
+  before 33%. Whole notes are told right almost as often as before (94% in Finnish, 96% or more in the others). Of
+  5-word notes in close languages (Spanish, Russian, Swedish) about 3 in 10 now read `translate.unknown`, where the
+  reader can name the language.
+- Links, Nostr addresses and the emoji a line opens or closes with are not given to a model, which would change them
+  (`translation-keep.ts`). A model that answers nothing gives `translate.failed`, never an empty translation.
 - Engine: the browser's Translator (desktop Chrome and Edge 138+). One that gives no answer in 3 seconds, or makes no
   progress on its model for 20, is passed over for the models of T2. Shots: `translate`, `translate-download`,
   `translate-none`, with the browser APIs stood in for in the page.
@@ -39,6 +49,11 @@ Directions (`translation-pairs.ts`): English to Japanese, and into English from 
 pl ko nl cs fi tr ar vi ro id sv uk. These are the languages at least five people wrote in, in a sample of 56,545
 public notes from seven relays over a week (2026-12-23). Mozilla has models only to and from English, so another
 language reaches Japanese through English (`offlineRoute`), and the done line says so (`translate.fromVia`).
+
+Read against the source, about 30 public posts a language into English (2026-12-23, by Claude, not by native readers):
+all 22 give the sense of most posts, so none was left out. News, notices and plain sentences read well. Slang, puns and
+missing accents often come out wrong, most in Vietnamese, Turkish, Ukrainian, Korean and traditional Chinese. Japanese
+through English is understandable but loses more, above all who is speaking and the tone.
 
 | Download, once | Size |
 | --- | --- |
