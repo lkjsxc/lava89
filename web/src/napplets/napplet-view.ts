@@ -79,7 +79,7 @@ export function mountNapplet(el: HTMLElement, env: ViewEnv): () => void {
         h('p', null, t(`napplet.${fault}`)),
         fault === 'retired'
           ? null
-          : h('button', { type: 'button', class: 'btn', onclick: open }, t('compose.retry')),
+          : h('button', { type: 'button', class: 'btn', onclick: open }, t('napplet.retry')),
       ),
     );
   };

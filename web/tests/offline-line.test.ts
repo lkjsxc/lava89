@@ -85,3 +85,11 @@ it('shows when no relay has been connected for ten seconds, and leaves when one 
   m.dispose();
   expect(m.line.isConnected).toBe(false);
 });
+
+it('says nothing while no relay is being tried, as on Welcome', () => {
+  const m = mount();
+  m.status.set({ connected: 0, wanted: 0, offline: false });
+  vi.advanceTimersByTime(60_000);
+  expect(m.line.hidden).toBe(true);
+  m.dispose();
+});

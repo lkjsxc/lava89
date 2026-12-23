@@ -56,6 +56,25 @@ const api = <T>(name: string): T | undefined =>
   (globalThis as unknown as Record<string, T | undefined>)[name];
 const primary = (tag: string): string => tag.toLowerCase().split(/[-_]/)[0] ?? '';
 
+/** A browser that cannot fetch its own models can leave these calls unanswered for good (headless Chromium 158 does), and
+ *  lava89 has models of its own: an answer about a model waits this long, a model being made this long without progress. */
+const ANSWER_MS = 3_000;
+const STALL_MS = 20_000;
+const UNANSWERED = new Error('no answer');
+/** `work`, or a rejection once `ms` pass without an answer; `beat` starts the wait again. */
+function within<T>(ms: number, work: Promise<T>, beat?: (again: () => void) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout>;
+    const again = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(() => reject(UNANSWERED), ms);
+    };
+    again();
+    beat?.(again);
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 let detector: ReturnType<DetectorApi['create']> | undefined;
 /** The note's language: the browser's detector when it is sure enough, else lava89's own in the translation Worker, else
  *  what the letters alone say. */
@@ -63,9 +82,14 @@ export async function detectLanguage(text: string): Promise<string | undefined> 
   const d = api<DetectorApi>('LanguageDetector');
   if (d) {
     try {
-      if ((await d.availability()) !== 'unavailable') {
+      if ((await within(ANSWER_MS, d.availability())) !== 'unavailable') {
         detector ??= d.create();
-        const best = (await (await detector).detect(text))[0];
+        const best = (
+          await within(
+            ANSWER_MS,
+            detector.then((x) => x.detect(text)),
+          )
+        )[0];
         // Below half the detector is guessing; "und" is its own word for not knowing.
         if (best && best.confidence >= 0.5 && best.detectedLanguage !== 'und')
           return primary(best.detectedLanguage) === 'zh'
@@ -107,11 +131,17 @@ function session(t: TranslatorApi, from: string, to: string, progress: (n: numbe
     sessions.set(key, held);
     return held;
   }
-  const made = t.create({
+  let beat = (): void => {};
+  const create = t.create({
     sourceLanguage: from,
     targetLanguage: to,
-    monitor: (m) => m.addEventListener('downloadprogress', (e) => progress(e.loaded)),
+    monitor: (m) =>
+      m.addEventListener('downloadprogress', (e) => {
+        beat();
+        progress(e.loaded);
+      }),
   });
+  const made = within(STALL_MS, create, (again) => (beat = again));
   sessions.set(key, made);
   made.catch(() => sessions.delete(key));
   for (const [old, s] of sessions) {
@@ -164,12 +194,15 @@ export async function translateText(
   };
   if (!t) return offline({ k: 'pair', from });
   try {
-    const can = await t.availability({ sourceLanguage: from, targetLanguage: to });
+    const can = await within(
+      ANSWER_MS,
+      t.availability({ sourceLanguage: from, targetLanguage: to }),
+    );
     if (can === 'unavailable') return offline({ k: 'pair', from });
     const s = await session(t, from, to, (share) => options.progress?.(share));
     return remember(key, { k: 'done', from, text: await s.translate(text) });
-  } catch {
-    return { k: 'failed' };
+  } catch (error) {
+    return error === UNANSWERED ? offline({ k: 'failed' }) : { k: 'failed' };
   }
 }
 

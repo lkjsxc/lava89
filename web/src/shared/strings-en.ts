@@ -63,6 +63,7 @@ export const en = {
   'napplets.seeAll': 'See all',
   'napplets.back': 'Back',
   'napplet.lavaLamp': 'Lava lamp',
+  'napplet.retry': 'Retry',
   'napplet.loading': 'Opening the napplet…',
   'napplet.slow': 'Still loading…',
   'napplet.slowHost': 'Still loading… {host}',

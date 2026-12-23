@@ -40,15 +40,10 @@ pub(super) fn ready(h: &mut Host, id: u64, shared: bool) {
     h.scope.direct(id, &summary(h));
 }
 fn summary(h: &Host) -> W {
+    let (connected, wanted) = h.engine.network.reach();
     W::Status {
-        connected: h
-            .engine
-            .network
-            .relays
-            .values()
-            .filter(|r| r.online)
-            .count(),
-        wanted: h.engine.network.relays.len(),
+        connected,
+        wanted,
         offline: false,
     }
 }
@@ -62,15 +57,7 @@ pub(super) fn status(host: &Rc<RefCell<Host>>) {
     if h.account_revision != h.engine.store.revision() {
         broadcast_accounts(&mut h);
     }
-    let value = (
-        h.engine
-            .network
-            .relays
-            .values()
-            .filter(|r| r.online)
-            .count(),
-        h.engine.network.relays.len(),
-    );
+    let value = h.engine.network.reach();
     if h.status != Some(value) {
         h.status = Some(value);
         for id in h.sessions.keys() {

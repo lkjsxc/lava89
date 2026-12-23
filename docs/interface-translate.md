@@ -24,7 +24,8 @@ an Apache-2.0 client, at no cost). Everything runs on the reader's device; no tr
   detector (`note-language.ts`): letters settle Japanese, Korean, Thai and Chinese, and letter-group counts from
   [eld](../web/vendor/eld/SOURCE.md) the rest. It runs in the translation Worker and needs no download. Chinese
   notes are told apart as simplified (`zh`) and traditional (`zh-Hant`). The target is the interface language.
-- Engine: the browser's Translator (desktop Chrome and Edge 138+). Shots: `translate`, `translate-download`,
+- Engine: the browser's Translator (desktop Chrome and Edge 138+). One that gives no answer in 3 seconds, or makes no
+  progress on its model for 20, is passed over for the models of T2. Shots: `translate`, `translate-download`,
   `translate-none`, with the browser APIs stood in for in the page.
 
 ## T2 Downloadable engine (on)

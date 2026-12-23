@@ -71,6 +71,32 @@ describe('the language of a note', () => {
   });
 });
 
+describe('a browser that never answers', () => {
+  const never = () => new Promise<never>(() => {});
+  afterEach(() => void vi.useRealTimers());
+  it('falls back from its detector', async () => {
+    vi.useFakeTimers();
+    g.LanguageDetector = { availability: never, create: never };
+    const asked = detectLanguage('今日はいい天気ですね');
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(await asked).toBe('ja');
+  });
+  it.each([
+    ['availability', { availability: never, create: never }, 3_100],
+    [
+      'a model that never comes',
+      { availability: async () => 'downloadable', create: never },
+      20_100,
+    ],
+  ])('ends the wait on %s', async (_, translator, ms) => {
+    vi.useFakeTimers();
+    g.Translator = translator;
+    const asked = translateText('こんにちは', 'en', { from: 'ja' });
+    await vi.advanceTimersByTimeAsync(ms);
+    expect((await asked).k).toBe('failed');
+  });
+});
+
 describe('translating', () => {
   it('says so where the browser has no translator', async () => {
     expect(await translateText('Bonjour', 'en')).toEqual({ k: 'unsupported' });

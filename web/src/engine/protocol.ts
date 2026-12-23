@@ -2329,8 +2329,8 @@ export type FromEngine =
       readonly expiresAt?: Millis;
       readonly weight?: SignerWeight;
     }
-  /** Connection summary for the optional count in the top bar: of the relays in use or on the reader's list
-   * (`wanted`), how many are connected. Sent after `ready` and whenever either number changes. */
+  /** Connection summary for the optional count in the top bar: of the relays the engine is trying to use
+   * (`wanted`: connected, connecting or failed), how many are connected. Sent after `ready` and whenever either number changes. */
   | {
       readonly t: 'status';
       readonly connected: number;

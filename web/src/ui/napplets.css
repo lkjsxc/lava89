@@ -2,6 +2,7 @@
 .napplet-limit { margin:6px 12px; overflow-wrap:anywhere; }
 .napplet-surface { display: flex; flex-direction: column; flex:1; min-height:0; }
 .napplet-frame { display:block; flex:1; width:100%; min-height:0; border:0; }
+.napplet-state { padding:14px 12px; }
 .napplet-state p { margin:0 0 8px; }
 .applet-confirm-content { max-height:28dvh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
 .napplet-tools { display: grid; grid-template-areas: "filter" "people" "tags"; gap: 6px 12px; }

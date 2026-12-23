@@ -64,6 +64,7 @@ export const ja: Record<keyof typeof en, string> = {
   'napplets.seeAll': 'すべて見る',
   'napplets.back': '戻る',
   'napplet.lavaLamp': 'ラバランプ',
+  'napplet.retry': '再試行',
   'napplet.loading': 'ナプレットを開いています…',
   'napplet.slow': '読み込み中…',
   'napplet.slowHost': '読み込み中… {host}',
