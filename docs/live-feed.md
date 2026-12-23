@@ -20,6 +20,9 @@ history cursor stay with the open tab.
 
 The pill counts projected rows above the reading position or keyboard
 selection, up to the last read head.
+A post dated ahead of now stays on top while ordinary posts arrive below it,
+so the last read head is the newest row that is not dated ahead. Rows dated
+ahead that were already there do not count; one that arrives later does.
 Headers, day separators and repeated delivery do not count. Grouped
 notification rows count once, using the same projection as the visible rows.
 A retained older notification window leaves room to prepend newly formed groups.

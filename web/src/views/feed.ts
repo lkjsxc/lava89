@@ -19,7 +19,7 @@ import { createFeedFrame } from './feed-share.ts';
 import { CHILD, DATED, OWN, RAILED } from './feed-sources.ts';
 import { type FeedState, type MountFeed, showFeedState, signInButton } from './feed-state.ts';
 import { feedTitle, showFeedTitle } from './feed-title.ts';
-import { feedWindow, heldFresh, isOwnNote } from './feed-window.ts';
+import { feedWindow, heldFresh, readHead } from './feed-window.ts';
 import { mountHomeDrafts } from './home-drafts.ts';
 import { createMutedFeedRows } from './muted-view.ts';
 import { pauseNoteAudio } from './note-audio.ts';
@@ -89,13 +89,13 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const paintFresh = (): void => {
     const staged = drafts?.count() ?? 0;
     if (mode === 'top') {
-      if (atTop && !waiting && el.scrollTop < 8) state.head = feedWindow(kind, rows).first;
+      if (atTop && !waiting && el.scrollTop < 8) Object.assign(state, readHead(kind, rows));
       fresh.show(el.scrollTop < 8 ? 0 : staged, false, staged > 0);
     } else {
-      const own = staged > 0 || (outside.count > 0 ? outside.own : isOwnNote(rows[0]));
       const at = keys.held() ?? keeper.get()?.key;
-      const arrivals = heldFresh(rows, live ? state.head : undefined, at, outside, outsideBaseline);
-      fresh.show(arrivals.count + staged, arrivals.more, kind === 'home' && own);
+      const arrivals = heldFresh(rows, live ? state : {}, at, outside, outsideBaseline);
+      const own = kind === 'home' && (staged > 0 || arrivals.own);
+      fresh.show(arrivals.count + staged, arrivals.more, own);
     }
   };
   const sync = (): void => {
@@ -141,7 +141,8 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
       else {
         mode = 'held-head';
         const after = Math.max(window.count, PAGE);
-        return request({ key: window.first }, live ? LIMIT - after : 0, after, live);
+        const key = (live && readHead(kind, rows).head) || window.first;
+        return request({ key }, live ? LIMIT - after : 0, after, live);
       }
     }
     const canPageNewer = mode === 'page' || (overflow && el.scrollTop < 8 && !keys.held());
@@ -170,10 +171,9 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
         profilePending = false;
         rows = kind === 'profile' ? profileWindow(next, rows) : [...next];
         atTop = top;
-        if (top)
-          (state.head ??= feedWindow(kind, rows).first), (outside = { count: 0, own: false });
-        atBottom = bottom;
-        waiting = false;
+        if (top && !state.head) Object.assign(state, readHead(kind, rows));
+        if (top) outside = { count: 0, own: false };
+        (atBottom = bottom), (waiting = false);
         nav.window();
         if (jump) (jump = false), keeper.forget();
         sync();
