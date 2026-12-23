@@ -2,8 +2,8 @@
 import init, { start_shared } from './lava89_engine.js';
 const queued = []; // At most 32 ports, matching the host's client bound.
 let waiting = 0;
-// A trapped WASM instance cannot run again. Tell each page, which then starts a
-// fresh engine; a closed Worker no longer matches a new connection.
+// A WASM instance that trapped, or whose download was cut off, cannot run. Tell each
+// page, which then starts a fresh engine; a closed Worker no longer matches a new connection.
 const ports = new Set(); // The 64 most recent client ports.
 const remember = (event) => {
   for (const port of event.ports) {
@@ -47,12 +47,9 @@ self.onconnect = (event) => {
   for (const port of event.ports) port.postMessage({ t: 'heartbeat' });
 };
 const timer = setInterval(alive, 10000);
-let expired = false, timeout;
+let timeout;
 const deadline = new Promise((_, reject) => {
-  timeout = setTimeout(() => {
-    expired = true;
-    reject(new Error('engine startup timed out'));
-  }, 15 * 60000);
+  timeout = setTimeout(() => reject(new Error('engine startup timed out')), 15 * 60000);
 });
 try {
   await Promise.race([init(), deadline]);
@@ -66,9 +63,9 @@ try {
   start();
   for (const event of queued.splice(0)) self.onconnect(event);
 } catch (error) {
-  for (const event of queued.splice(0)) for (const port of event.ports) port.close();
-  if (expired) self.close();
-  throw error;
+  // Left open, this Worker would keep accepting pages under its name and never start.
+  queued.length = 0;
+  stop(error);
 } finally {
   clearInterval(timer);
   clearTimeout(timeout);

@@ -9,7 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { setupLifecyclePage, withLifecycleBrowser } from './lifecycle-browser.mjs';
 import { postFixture } from './smoke-post-latency-fixture.mjs';
 
-// A trapped WASM engine must come back without a page reload. The fixture breaks
+// An engine whose download was cut off, or that trapped, must come back without a page reload. The fixture breaks
 // the engine's linear memory, as a Rust panic leaves its state unusable.
 if (process.env.LAVA89_LIFECYCLE_XVFB !== '1') {
   const result = spawnSync(
@@ -21,7 +21,13 @@ if (process.env.LAVA89_LIFECYCLE_XVFB !== '1') {
   process.exit(result.status ?? 1);
 }
 const ENTRY = 'await Promise.race([init(), deadline]);';
+// Cut the engine download once, as a dropped connection does, when the page left the mark.
+const CUT =
+  "const cut = await caches.delete('lava89-fixture-cut'), whole = self.fetch;" +
+  'if (cut) self.fetch = async (...args) => new Response(new ReadableStream({ start: (c) => ' +
+  "c.error(new TypeError('cut')) }), { headers: (await whole.apply(self, args)).headers });";
 const BREAK =
+  CUT +
   'const trapExports = await Promise.race([init(), deadline]);' +
   "new BroadcastChannel('lava89-fixture-trap').onmessage = () => " +
   'new Uint8Array(trapExports.memory.buffer).fill(0xff);';
@@ -67,6 +73,9 @@ async function scenario(context, mode) {
     const page = await context.newPage();
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(fixture.base + '/LICENSE.txt');
+    await page.evaluate(() => caches.open('lava89-fixture-cut'));
+    const openedAt = Date.now();
     await page.goto(fixture.base);
     const global = page.locator('.view[data-kind="global"]:visible');
     const compose = page.locator('.view[data-kind="compose"]:visible');
@@ -78,6 +87,17 @@ async function scenario(context, mode) {
         console.log(JSON.stringify({ name, errors }));
         throw error;
       });
+    console.log(JSON.stringify({ name, startedAfterCut: Date.now() - openedAt, errors }));
+    assert.equal(
+      await page.evaluate(() => caches.has('lava89-fixture-cut')),
+      false,
+      'the engine download was cut',
+    );
+    assert.ok(
+      errors.some((e) => e.includes('engine stopped')),
+      'the page names the failed engine start',
+    );
+    errors.length = 0;
     await page.locator('.acct.out').click();
     await page.locator('[data-f="extension"]:visible').click();
     await compose.locator('textarea').waitFor();

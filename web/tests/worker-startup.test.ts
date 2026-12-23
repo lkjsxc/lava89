@@ -106,16 +106,19 @@ describe.each(['shared', 'worker'] as const)('%s bootstrap ownership', (kind) =>
     await f.task;
     expect(f.attached).toHaveLength(32);
   });
-  it('releases bootstrap timers and ports after initialization failure', async () => {
+  it('tells its pages and closes after initialization failure', async () => {
     const f = entry(kind),
       p = port();
     f.connect({ ports: [p] });
-    const failure = expect(f.task).rejects.toThrow('failed init');
-    f.fail(new Error('failed init'));
-    await failure;
+    f.fail(new Error('Response body loading was aborted'));
+    await f.task;
+    expect(p.sent.at(-1)).toEqual({
+      t: 'engine.stopped',
+      reason: 'Error: Response body loading was aborted',
+    });
+    expect(f.closed()).toBe(true); // The next connection gets a fresh Worker.
     expect(f.timers.size).toBe(0);
     expect(f.deadlines.size).toBe(0);
-    expect(p.closed).toBe(true);
     expect(f.attached).toEqual([]);
   });
 
@@ -124,10 +127,12 @@ describe.each(['shared', 'worker'] as const)('%s bootstrap ownership', (kind) =>
       p = port();
     f.connect({ ports: [p] });
     expect([...f.deadlines.values()]).toEqual([15 * 60_000]);
-    const outcome = expect(f.task).rejects.toThrow('engine startup timed out');
     for (const expire of f.deadlines.keys()) expire();
-    await outcome;
-    expect(p.closed).toBe(true);
+    await f.task;
+    expect(p.sent.at(-1)).toEqual({
+      t: 'engine.stopped',
+      reason: 'Error: engine startup timed out',
+    });
     expect(f.closed()).toBe(true);
     expect(f.timers.size).toBe(0);
     expect(f.deadlines.size).toBe(0);

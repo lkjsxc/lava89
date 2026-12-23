@@ -208,6 +208,10 @@ export async function checkWmGestures(fixture) {
     await cp.end();
     await cp.detach();
     await synced(c);
+    // The status settles with the read. The join, and its redraw, follow the release.
+    await c.waitForFunction(() =>
+      document.querySelector('[data-pane="dest"] .tab[data-view="global"]'),
+    );
     assert.equal((await handle(c).boundingBox()).y, preview);
     await c.clock.runFor(450);
     // C keeps its size and takes the rival's move.
