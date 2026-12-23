@@ -105,6 +105,7 @@ export interface Client {
   subscribe(filters: Filter | readonly Filter[], options: SubscribeOptions): Subscription;
   query(filters: Filter | readonly Filter[], options?: QueryOptions): Promise<NostrEvent[]>;
   queryDetailed(filters: Filter | readonly Filter[], options?: DetailedQueryOptions): Promise<QueryResult>;
+  /** When the signer declines or fails, rejects with an Error whose `code` is 'signer-failed' and `cause` is the original value. */
   publish(event: NostrEvent | EventTemplate, options?: PublishOptions): Promise<PublishResult>;
   setRelays(relays: readonly string[]): Promise<void>;
   close(): Promise<void>;

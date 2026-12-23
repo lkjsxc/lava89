@@ -20,6 +20,8 @@ Record changes to the standalone lava89lib package.
   seconds by default) even if a relay stays silent. It could previously never
   run. Set `eoseTimeout: Infinity` to wait for every relay.
 - Reads: the default query timeout is now 5 seconds instead of 10.
+- Publish: a signer that declines or fails always gives an `Error` with code
+  `signer-failed`, even when the extension rejects with a string or nothing.
 - Identifiers: `lava89lib/nip19` decodes npub, note, nprofile, nevent and naddr
   and encodes npub and note, without loading the engine.
 - Errors: a wrong filter, relay list, missing signer, missing Vite setting or

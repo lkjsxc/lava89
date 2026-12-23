@@ -174,6 +174,9 @@ $('form').addEventListener('submit', async submit => {
   still silent after `eoseTimeout`. Live events continue either way.
 - Result URLs are normalized: `wss://relay.example` becomes
   `wss://relay.example/`.
+- If the visitor declines to sign, or the extension fails, `publish()` rejects
+  with an `Error` whose `code` is `'signer-failed'`. Its `cause` is what the
+  extension threw. Extensions do not report the two cases consistently.
 - Create one client per page and reuse it. Call `close()` when finished.
 
 ## Identifiers

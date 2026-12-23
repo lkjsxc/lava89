@@ -35,8 +35,16 @@ export async function checkFirstUse(browser, base, name) {
         signer: await message(() => client.publish({ kind: 1, created_at: 1, tags: [], content: '' })),
         relays: await message(() => window.createClient({})),
       };
+      const declined = [];
+      for (const reason of [new Error('User rejected'), 'denied', { message: 'object' }, undefined]) {
+        const signing = window.createClient({ relays, signer: { getPublicKey: async () => signed.pubkey, signEvent: () => Promise.reject(reason) } });
+        try { await signing.publish({ kind: 1, created_at: 1, tags: [], content: '' }); } catch (e) {
+          declined.push([e instanceof Error, e.code, e.message, e.cause === reason]);
+        }
+        await signing.close();
+      }
       await client.close();
-      return { eose, answers, result, total, errors };
+      return { eose, answers, result, total, errors, declined };
     }, { relays: [good.url, refusing.url, quiet], signed });
     assert.deepEqual(got.eose, [{ complete: false }]);
     assert.deepEqual(got.answers.map(a => a.url).sort(), [good.url, refusing.url, quiet].sort());
@@ -51,6 +59,8 @@ export async function checkFirstUse(browser, base, name) {
     assert.match(got.errors.callback, /onEvent/);
     assert.match(got.errors.signer, /window\.nostr/);
     assert.match(got.errors.relays, /array of relay URLs/);
+    assert.deepEqual(got.declined, ['User rejected', 'denied', 'object', 'no reason given']
+      .map(reason => [true, 'signer-failed', 'The signer did not sign: ' + reason, true]));
     console.log('ok ' + name + ' first use: prompt per-relay answers, bounded EOSE, clear errors');
   } finally {
     await page.close();
