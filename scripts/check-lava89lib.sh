@@ -37,4 +37,10 @@ echo "ok lava89lib strict packed TypeScript consumer"
 node scripts/library-browser-check.mjs "$scratch/app"
 node scripts/library-asset-check.mjs "$scratch/app"
 node scripts/library-example-check.mjs "$scratch/app"
+(
+  cd "$scratch/app"
+  printf "import { createClient } from 'lava89lib/read'; window.createClient = createClient;\n" > main.js
+  node node_modules/vite/bin/vite.js build
+)
+node scripts/library-browser-reader.mjs "$scratch/app"
 echo 'ok lava89lib packed external Vite app'

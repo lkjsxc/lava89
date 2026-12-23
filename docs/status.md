@@ -12,7 +12,7 @@ The picker holds 4096 custom emoji and says when cut; zap lists page older ([lim
 [Avatars](avatars.md) use bounded Worker derivation/persistence, rank-ordered fetches and a session picture cache; verified-writer routing has native tests.
 NIP-19 tokens and URIs share lookup. [Kind-0 profile quotes](engine-proposals/2026-12-05-profile-address-quotes.md) open Profile.
 The [train](engine-shipping.md) shares three verification slots and publishes exclusively. The one-second cold-name target and public-host CORS remain open.
-The [library](../lib/README.md) has [budgets](engine-proposals/2026-12-22-library-budgets.md), detailed queries and cancelable AUTH with saved refusals.
+[Library](../lib/README.md) [budgets](engine-proposals/2026-12-22-library-budgets.md) and [reader](engine-proposals/2026-12-23-library-reader.md).
 The [Bergamot Worker](interface-translate.md) translates 22 languages into English and Japanese on this device after consent (`/translation-assets`).
 ## Napplet tabs (2026-12-01)
 Protocol 24 runs [napplet artifacts](interface-napplets.md) in sandboxed tabs; shared links pass relay hints. Protocol 27 adds [picks](napplet-picks.md).

@@ -1,4 +1,4 @@
-//! Direct library requests use the same bounded socket scheduler, without app routing.
+//! Shared filter admission, verification, replay and persistence for both library transports.
 use super::*;
 use crate::store::Store;
 use lava89_protocol::{EventVerifier, matches_filter, parse_filter_value};
@@ -31,9 +31,14 @@ impl Post {
         Some(json!({"t":"publish-relay","req":self.req,"result":result}))
     }
 }
-pub struct LibraryNetwork {
+#[path = "network_library_reader.rs"]
+mod reader;
+pub use reader::LibraryReader;
+pub type LibraryNetwork = Library<Network>;
+
+pub struct Library<T> {
     budgets: LibraryBudgets,
-    net: Network,
+    net: T,
     auth_key: Option<String>,
     // One physical signEvent call, even if its socket or demand disappears.
     signing: Option<signing::Flight>,
@@ -52,15 +57,11 @@ impl Default for LibraryNetwork {
         Self::new(LibraryBudgets::default())
     }
 }
-impl LibraryNetwork {
-    pub fn with_budgets(budgets: LibraryBudgets) -> Result<Self, &'static str> {
-        budgets.validate()?;
-        Ok(Self::new(budgets))
-    }
+impl<T: Default> Library<T> {
     fn new(budgets: LibraryBudgets) -> Self {
         Self {
             budgets,
-            net: Network::default(),
+            net: T::default(),
             auth_key: None,
             signing: None,
             declined: BTreeSet::new(),
@@ -74,6 +75,108 @@ impl LibraryNetwork {
             posts: BTreeMap::new(),
             output: vec![],
         }
+    }
+    fn admit(&mut self, sub: &str, filters: Vec<Value>, routes: usize) -> Result<(), &'static str> {
+        let filter_bytes = filters
+            .iter()
+            .try_fold(0usize, |used, f| {
+                used.checked_add(f.to_string().len())
+                    .filter(|n| *n <= FILTER_BYTES)
+            })
+            .ok_or("subscription-limit")?;
+        if self.subs.contains_key(sub)
+            || sub.len() > 64
+            || filters.is_empty()
+            || !self.fits(routes, Some((filters.len(), filter_bytes)))
+        {
+            return Err("subscription-limit");
+        }
+        let filters: Vec<_> = filters
+            .iter()
+            .map(parse_filter_value)
+            .collect::<Option<_>>()
+            .ok_or("invalid-filter")?;
+        let mut seen = Seen::default();
+        // Search is relay-defined; do not fabricate a cached search answer.
+        // Positions are stable across filters. A duplicate still consumes a limit slot.
+        let mut emitted = vec![false; self.store.len()];
+        for f in &filters {
+            if f.search.is_some() || f.limit == Some(0) {
+                continue;
+            }
+            for (index, row) in self
+                .store
+                .newest_matching(emitted.len(), f)
+                .take(f.limit.unwrap_or(200).min(200) as usize)
+            {
+                if !emitted[index] {
+                    emitted[index] = true;
+                    let event = row.to_nostr();
+                    seen.insert(*row.id(), self.budgets.dedup_bytes);
+                    self.output
+                        .push(json!({"t":"event","sub":sub,"event":event}));
+                }
+            }
+        }
+        self.subs.insert(
+            sub.to_owned(),
+            Subscription {
+                filters,
+                filter_bytes,
+                seen,
+                eose: false,
+                detailed: false,
+            },
+        );
+        Ok(())
+    }
+    pub fn output(&mut self) -> Vec<Value> {
+        std::mem::take(&mut self.output)
+    }
+    pub fn restore(&mut self, raw: &str) {
+        if raw.len() > self.budgets.snapshot_bytes {
+            return;
+        }
+        if let Ok(events) = serde_json::from_str::<Vec<NostrEvent>>(raw) {
+            for e in events.into_iter().take(self.budgets.max_restore_events) {
+                if self.verifier.verify_ref(&e).is_ok() {
+                    self.store.insert(e, None);
+                }
+            }
+        }
+    }
+    pub fn snapshot(&self) -> String {
+        let mut bytes = vec![b'['];
+        for row in self.store.newest_compact(self.budgets.max_restore_events) {
+            let start = bytes.len();
+            // Reserve the closing bracket and the first separator charged by the cache.
+            // Payload bytes are a lower bound before JSON escaping and field names.
+            if start + row.wire_bytes + 2 > self.budgets.snapshot_bytes {
+                break;
+            }
+            if start > 1 {
+                bytes.push(b',');
+            }
+            if serde_json::to_writer(&mut bytes, &row.to_nostr()).is_err() {
+                bytes.truncate(start);
+                continue;
+            }
+            if bytes.len() + 2 > self.budgets.snapshot_bytes {
+                bytes.truncate(start);
+                break;
+            }
+        }
+        bytes.push(b']');
+        String::from_utf8(bytes).unwrap_or_else(|_| unreachable!("serde_json writes UTF-8"))
+    }
+    pub fn revision(&self) -> u64 {
+        self.store.revision()
+    }
+}
+impl LibraryNetwork {
+    pub fn with_budgets(budgets: LibraryBudgets) -> Result<Self, &'static str> {
+        budgets.validate(false)?;
+        Ok(Self::new(budgets))
     }
     pub fn configure(&mut self, urls: Vec<String>, now: u64) -> Result<(), &'static str> {
         let mut seen = BTreeSet::new();
@@ -118,60 +221,7 @@ impl LibraryNetwork {
         filters: Vec<Value>,
         now: u64,
     ) -> Result<(), &'static str> {
-        let filter_bytes = filters
-            .iter()
-            .try_fold(0usize, |used, f| {
-                used.checked_add(f.to_string().len())
-                    .filter(|n| *n <= FILTER_BYTES)
-            })
-            .ok_or("subscription-limit")?;
-        if self.subs.contains_key(&sub)
-            || sub.len() > 64
-            || filters.is_empty()
-            || !self.fits(
-                self.net.relay_order.len(),
-                Some((filters.len(), filter_bytes)),
-            )
-        {
-            return Err("subscription-limit");
-        }
-        let filters: Vec<_> = filters
-            .iter()
-            .map(parse_filter_value)
-            .collect::<Option<_>>()
-            .ok_or("invalid-filter")?;
-        let mut seen = Seen::default();
-        // Search is relay-defined; do not fabricate a cached search answer.
-        // Positions are stable across filters. A duplicate still consumes a limit slot.
-        let mut emitted = vec![false; self.store.len()];
-        for f in &filters {
-            if f.search.is_some() || f.limit == Some(0) {
-                continue;
-            }
-            for (index, row) in self
-                .store
-                .newest_matching(emitted.len(), f)
-                .take(f.limit.unwrap_or(200).min(200) as usize)
-            {
-                if !emitted[index] {
-                    emitted[index] = true;
-                    let event = row.to_nostr();
-                    seen.insert(*row.id(), self.budgets.dedup_bytes);
-                    self.output
-                        .push(json!({"t":"event","sub":sub,"event":event}));
-                }
-            }
-        }
-        self.subs.insert(
-            sub.clone(),
-            Subscription {
-                filters,
-                filter_bytes,
-                seen,
-                eose: false,
-                detailed: false,
-            },
-        );
+        self.admit(&sub, filters, self.net.relay_order.len())?;
         self.add_requests(&sub, now);
         self.tick(now);
         Ok(())
@@ -182,45 +232,6 @@ impl LibraryNetwork {
         }
         self.remove_requests(sub, None);
         self.tick(now);
-    }
-    pub fn restore(&mut self, raw: &str) {
-        if raw.len() > self.budgets.snapshot_bytes {
-            return;
-        }
-        if let Ok(events) = serde_json::from_str::<Vec<NostrEvent>>(raw) {
-            for e in events.into_iter().take(self.budgets.max_restore_events) {
-                if self.verifier.verify_ref(&e).is_ok() {
-                    self.store.insert(e, None);
-                }
-            }
-        }
-    }
-    pub fn snapshot(&self) -> String {
-        let mut bytes = vec![b'['];
-        for row in self.store.newest_compact(self.budgets.max_restore_events) {
-            let start = bytes.len();
-            // Reserve the closing bracket and the first separator charged by the cache.
-            // Payload bytes are a lower bound before JSON escaping and field names.
-            if start + row.wire_bytes + 2 > self.budgets.snapshot_bytes {
-                break;
-            }
-            if start > 1 {
-                bytes.push(b',');
-            }
-            if serde_json::to_writer(&mut bytes, &row.to_nostr()).is_err() {
-                bytes.truncate(start);
-                continue;
-            }
-            if bytes.len() + 2 > self.budgets.snapshot_bytes {
-                bytes.truncate(start);
-                break;
-            }
-        }
-        bytes.push(b']');
-        String::from_utf8(bytes).unwrap_or_else(|_| unreachable!("serde_json writes UTF-8"))
-    }
-    pub fn revision(&self) -> u64 {
-        self.store.revision()
     }
 }
 #[cfg(test)]

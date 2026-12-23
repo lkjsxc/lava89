@@ -3,12 +3,18 @@ use crate::browser::{
     idb,
     socket::{Socket, SocketEvent},
 };
-use lava89_core::engine::network::{Effect, library::LibraryNetwork};
-use serde_json::{Value, json};
+use lava89_core::engine::network::Effect;
+#[cfg(not(feature = "library-read"))]
+use lava89_core::engine::network::library::LibraryNetwork;
+#[cfg(feature = "library-read")]
+use lava89_core::engine::network::library::LibraryReader as LibraryNetwork;
+use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 use wasm_bindgen::prelude::*;
 use web_sys::{AbortController, IdbDatabase};
 
+#[path = "library_commands.rs"]
+mod commands;
 struct Host {
     core: LibraryNetwork,
     sockets: BTreeMap<String, (u64, Socket)>,
@@ -51,6 +57,11 @@ fn pump(host: &Rc<RefCell<Host>>) {
             }
             Effect::Send(url, text) => {
                 let sent = h.sockets.get(&url).is_some_and(|s| s.1.send(&text));
+                #[cfg(feature = "library-read")]
+                if !sent {
+                    h.core.disconnected(&url, now());
+                }
+                #[cfg(not(feature = "library-read"))]
                 h.core.frame_sent(&url, &text, sent);
             }
             Effect::Connect(url) => {
@@ -101,59 +112,7 @@ pub struct LibraryHandle {
 #[wasm_bindgen]
 impl LibraryHandle {
     pub fn post(&self, input: JsValue) -> Result<(), JsValue> {
-        let msg: Value = serde_wasm_bindgen::from_value(input)
-            .map_err(|_| JsValue::from_str("invalid-command"))?;
-        let req = msg["req"].as_str().unwrap_or("");
-        let sub = msg["sub"].as_str().unwrap_or("");
-        {
-            let mut h = self.host.borrow_mut();
-            if h.stopped {
-                return Err("closed".into());
-            }
-            let result = match msg["t"].as_str() {
-                Some("relays") => serde_json::from_value(msg["relays"].clone())
-                    .map_err(|_| "invalid-relays")
-                    .and_then(|urls| h.core.configure(urls, now())),
-                Some("auth-init") => h
-                    .core
-                    .enable_auth(msg["pubkey"].as_str().unwrap_or(""), now()),
-                Some("auth-reply" | "auth-declined") => {
-                    if let (Some(relay), Some(token)) = (
-                        msg["relay"].as_str(),
-                        msg["token"].as_str().and_then(|s| s.parse().ok()),
-                    ) {
-                        let event = (msg["t"] == "auth-reply").then_some(&msg["event"]);
-                        h.core.auth_reply(relay, token, event, now());
-                    }
-                    Ok(())
-                }
-                Some("query") => serde_json::from_value(msg["filters"].clone())
-                    .map_err(|_| "invalid-filter")
-                    .and_then(|filters| h.core.query(sub.into(), filters, now())),
-                Some("subscribe") => serde_json::from_value(msg["filters"].clone())
-                    .map_err(|_| "invalid-filter")
-                    .and_then(|filters| h.core.subscribe(sub.into(), filters, now())),
-                Some("unsubscribe") => {
-                    h.core.unsubscribe(sub, now());
-                    Ok(())
-                }
-                Some("publish") => {
-                    let timeout = msg["timeout"].as_u64().unwrap_or(10_000);
-                    h.core
-                        .publish(req.into(), msg["event"].clone(), timeout, now())
-                }
-                _ => Err("invalid-command"),
-            };
-            if let Err(code) = result {
-                h.emit(json!({"t":"error","req":req,"sub":sub,"message":code}));
-            } else if msg["t"] == "subscribe" || msg["t"] == "query" {
-                h.emit(json!({"t":"subscribed","sub":sub,"relays":h.core.relay_urls()}));
-            } else if msg["t"] == "relays" {
-                h.emit(json!({"t":"configured","req":req,"relays":h.core.relay_urls()}));
-            }
-        }
-        pump(&self.host);
-        Ok(())
+        self.command(input)
     }
     pub fn tick(&self) {
         let mut h = self.host.borrow_mut();
@@ -204,6 +163,10 @@ pub async fn start_library(
 ) -> Result<LibraryHandle, JsValue> {
     let budgets = serde_wasm_bindgen::from_value(budgets)
         .map_err(|_| JsValue::from_str("invalid-budgets"))?;
+    #[cfg(feature = "library-read")]
+    let mut core =
+        LibraryNetwork::with_storage(budgets, storage.is_some()).map_err(JsValue::from_str)?;
+    #[cfg(not(feature = "library-read"))]
     let mut core = LibraryNetwork::with_budgets(budgets).map_err(JsValue::from_str)?;
     let db = if let Some(name) = storage {
         let abort = AbortController::new()?;

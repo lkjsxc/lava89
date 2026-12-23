@@ -42,9 +42,10 @@ impl Default for LibraryBudgets {
 }
 
 impl LibraryBudgets {
-    pub(super) fn validate(&self) -> Result<(), &'static str> {
+    pub(super) fn validate(&self, allow_uncached: bool) -> Result<(), &'static str> {
         if self.verification_bytes > VerificationCache::MAX_BYTES
-            || !(MIB..=64 * MIB).contains(&self.cache_bytes)
+            || !((MIB..=64 * MIB).contains(&self.cache_bytes)
+                || allow_uncached && self.cache_bytes == 0)
             || !(2..=16 * MIB).contains(&self.snapshot_bytes)
             || !(1..=4096).contains(&self.max_restore_events)
             || !(1..=128 * MIB).contains(&self.subscription_bytes)
@@ -68,7 +69,7 @@ fn charge(count: usize, bytes: usize, routes: usize) -> usize {
         .saturating_add(routes.saturating_mul(count * ROUTE_BYTES + 2 * filters))
 }
 
-impl LibraryNetwork {
+impl<T> Library<T> {
     pub(super) fn fits(&self, routes: usize, additional: Option<(usize, usize)>) -> bool {
         let mut remaining = self.budgets.subscription_bytes;
         let existing = self

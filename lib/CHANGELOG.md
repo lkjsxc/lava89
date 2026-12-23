@@ -6,11 +6,18 @@ Record changes to the standalone lava89lib package.
 
 ## Contents
 
+- 0.6.0
 - 0.5.0
 - 0.4.0
 - 0.3.0
 - 0.2.1
 - 0.2.0
+
+## 0.6.0 - unreleased
+
+- Reads: `lava89lib/read` is a separate entry for pages that only read. Its
+  startup files are about 314 kB gzipped. The main entry keeps its exports
+  and grows by about 0.3 kB.
 
 ## 0.5.0 - 2026-12-23
 

@@ -16,8 +16,13 @@ if [ "${LAVA89_ENGINE_LIBRARY:-0}" = "1" ]; then
     "--remap-path-prefix=" + process.cwd() + "=/build/src",
     "--remap-path-prefix=" + require("node:path").resolve(process.argv[1]) + "=/build/cargo"
   ])' -- "${CARGO_HOME:-$HOME/.cargo}")
-  set -- --features=library-only --config "target.wasm32-unknown-unknown.rustflags=$remaps"
+  feature=library-only
   pkg=tmp/engine-library-pkg
+  if [ "${LAVA89_ENGINE_READ:-0}" = 1 ]; then
+    feature=library-read
+    pkg=tmp/engine-reader-pkg
+  fi
+  set -- --features="$feature" --config "target.wasm32-unknown-unknown.rustflags=$remaps"
 elif [ "${LAVA89_FOLLOWING_SHARDS:-0}" = "1" ]; then
   set -- "$@" --features=following-shards
 fi
