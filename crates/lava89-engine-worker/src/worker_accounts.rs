@@ -55,6 +55,7 @@ pub(super) fn status(host: &Rc<RefCell<Host>>) {
     h.apply_relay_owner(false);
     private_lists::local_policy(&mut h);
     if h.account_revision != h.engine.store.revision() {
+        follow_lists::watch(&mut h);
         broadcast_accounts(&mut h);
     }
     let value = h.engine.network.reach();
@@ -89,6 +90,9 @@ fn account_summary(h: &Host) -> AccountSummary {
         }
         if h.engine.store.replaceable(&a.pubkey, 10050).is_some() {
             value["inbox"] = serde_json::json!(lava89_core::engine::dm::routing::inboxes(&h.engine.store, &a.pubkey).unwrap_or_default());
+        }
+        if let Some(drop) = h.engine.follow_lists.drop_of(&a.pubkey) {
+            value["followDrop"] = serde_json::json!(drop);
         }
         if let Some(record) = h.accounts.wallets.get(&a.pubkey) {
             let mut view = serde_json::json!({"name":record.name,"canBalance":record.capabilities.balance});

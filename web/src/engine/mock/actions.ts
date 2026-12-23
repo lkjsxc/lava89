@@ -224,6 +224,8 @@ export function createActions(core: Core) {
           fail: (code, message) => fail(req, code, message),
           deliver: (x) => deliver(req, x),
         });
+      case 'follow-drop.told':
+        return done(req);
       case 'seen':
         world.state.notificationSeen = core.now();
         core.resync((q) => q.source === 'notifications', true);

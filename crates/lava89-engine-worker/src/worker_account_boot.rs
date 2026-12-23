@@ -67,6 +67,10 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
         }
         let quality = idb::kv_get(&db, "relay-quality-v1").await.ok().flatten();
         let answered = idb::kv_get(&db, "answered-pages-v1").await.ok().flatten();
+        let follows = idb::kv_get(&db, lava89_core::engine::follow_drop::KEY)
+            .await
+            .ok()
+            .flatten();
         let traffic = idb::kv_get(&db, lava89_core::engine::traffic::KEY)
             .await
             .ok()
@@ -160,6 +164,9 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
         if let Some(answered) = answered {
             h.engine.network.restore_answered(&answered, now());
             h.answered_persisted = h.engine.network.answered_revision();
+        }
+        if let Some(follows) = follows {
+            h.engine.follow_lists.restore(&follows);
         }
         h.engine.store.advance_clock(now() / 1000);
         // Resolve stored names/follows before any view can plan relay work.

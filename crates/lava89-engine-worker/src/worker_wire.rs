@@ -111,6 +111,13 @@ impl Host {
                 self.scope.direct(id, &result);
                 return;
             }
+            W::Act {
+                req,
+                action: A::FollowDropTold { account },
+            } => {
+                follow_lists::told(self, id, req, &account);
+                return;
+            }
             W::Relays {
                 relays,
                 account,

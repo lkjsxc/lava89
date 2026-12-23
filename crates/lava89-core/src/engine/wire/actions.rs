@@ -203,10 +203,9 @@ pub enum Action {
         account: String,
         id: String,
     },
-    Seen {
-        #[serde(rename = "as")]
-        account: String,
-    },
+    Seen { #[serde(rename = "as")] account: String },
+    #[serde(rename = "follow-drop.told")]
+    FollowDropTold { #[serde(rename = "as")] account: String },
     #[serde(rename = "account.add")]
     AccountAdd { how: String, key: Option<String> },
     #[serde(rename = "account.replace")]

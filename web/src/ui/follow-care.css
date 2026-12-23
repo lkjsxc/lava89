@@ -37,3 +37,7 @@
   .fc-relay { grid-template-columns: minmax(0, 1fr); }
   .fc-what { text-align: start; }
 }
+/* The notice of a follow list that became much smaller; it stands with the toasts. */
+.fdrop { box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 10px; width: 420px; max-width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); line-height: 1.5; pointer-events: auto !important; }
+.fdrop > p { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; word-break: auto-phrase; }
+@media (pointer: coarse) { .fdrop > .btn { min-height: 40px; } }
