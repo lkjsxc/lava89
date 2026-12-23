@@ -397,7 +397,7 @@ must be full lowercase hex. Relay pages default to 200 events per filter.
 
 The implementation is part of [lava89](https://github.com/lkjsxc/lava89).
 Each version is also a
-[GitHub release archive](https://github.com/lkjsxc/lava89/releases/tag/lava89lib-v0.5.0).
+[GitHub release archive](https://github.com/lkjsxc/lava89/releases/tag/lava89lib-v0.6.0).
 
 ## License
 
