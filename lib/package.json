@@ -11,6 +11,7 @@
   "sideEffects": false,
   "exports": {
     ".": { "types": "./index.d.ts", "import": "./index.js" },
+    "./read": { "types": "./read/index.d.ts", "import": "./read/index.js" },
     "./nip19": { "types": "./nip19.d.ts", "import": "./nip19.js" },
     "./tiles": { "types": "./tiles/index.d.ts", "import": "./tiles/index.js" },
     "./worker.js": "./worker.js",
@@ -18,7 +19,7 @@
     "./lava89_engine_bg.wasm": "./lava89_engine_bg.wasm"
   },
   "types": "./index.d.ts",
-  "files": ["index.js", "index.d.ts", "nip19.js", "nip19.d.ts", "worker.js", "lava89_engine.js", "lava89_engine_bg.wasm", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "README.md", "CHANGELOG.md", "example", "tiles"],
+  "files": ["index.js", "index.d.ts", "nip19.js", "nip19.d.ts", "worker.js", "lava89_engine.js", "lava89_engine_bg.wasm", "LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.txt", "README.md", "CHANGELOG.md", "example", "tiles", "read"],
   "scripts": { "build": "cd .. && sh scripts/build-lava89lib.sh" },
   "publishConfig": { "access": "public" },
   "keywords": ["nostr", "nostr-client", "relay", "browser", "wasm", "web-worker", "nip-07", "nip-19"]

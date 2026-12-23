@@ -42,3 +42,13 @@ const npub: string = encodeNpub(key);
 client.subscribe({ kinds: [1] }, { onEvent() {}, eoseTimeout: 3000, onEose({ complete }) { const all: boolean = complete; } });
 await client.publish(rows[0], { timeout: 5000, onResult({ url, ok, message }) { const line: string = url + ok + message; } });
 await client.close();
+
+import { createClient as createReader } from 'lava89lib/read';
+const reader = createReader({ relays: [], budgets: { cacheBytes: 0 } });
+reader.subscribe({ kinds: [0, 1] }, { onEvent(event: NostrEvent) {} });
+const cached: NostrEvent[] = await reader.query({ kinds: [1] });
+// @ts-expect-error The reader cannot publish even signed events.
+await reader.publish(cached[0]);
+// @ts-expect-error The reader cannot authenticate.
+createReader({ relays: [], auth });
+await reader.close();

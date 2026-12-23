@@ -69,23 +69,9 @@ impl LibraryNetwork {
         self.net.publication_frame_sent(relay, text, sent);
     }
     pub fn message(&mut self, relay: &str, text: &str, now: u64) {
-        if text.len() > 1024 * 1024 {
-            return;
-        }
-        let Ok(frame) = parse_relay_message(text, None) else {
+        let Some(frame) = self.verified_frame(text) else {
             return;
         };
-        // As in app ingress, only an exact resident copy (including the signature)
-        // has already been verified. It still counts on this wire and subscription.
-        if let RelayMessage::Event { event, .. } = &frame
-            && !self
-                .store
-                .lease(&event.id)
-                .is_some_and(|known| known.matches(event))
-            && self.verifier.verify_ref(event).is_err()
-        {
-            return;
-        }
         // End each detailed envelope at its own EOSE. Keep the page evidence
         // for siblings, but retire the wire before it can demand a signature.
         if let RelayMessage::Eose(wire) = &frame {
@@ -143,13 +129,7 @@ impl LibraryNetwork {
                 .flat_map(|r| r.members.iter().cloned())
                 .collect();
             for sub in members {
-                if let Some(s) = self.subs.get_mut(&sub)
-                    && let Some(id) = crate::store::compact::decode_id(&event.id)
-                    && s.seen.insert(id, self.budgets.dedup_bytes)
-                {
-                    self.output
-                        .push(json!({"t":"event","sub":sub,"event":event}));
-                }
+                self.deliver(&sub, &event);
             }
         }
         self.tick(now);
@@ -225,7 +205,34 @@ impl LibraryNetwork {
     pub fn effects(&mut self) -> Vec<Effect> {
         self.net.drain_effects()
     }
-    pub fn output(&mut self) -> Vec<Value> {
-        std::mem::take(&mut self.output)
+}
+
+impl<T> Library<T> {
+    pub(super) fn verified_frame(&mut self, text: &str) -> Option<RelayMessage> {
+        if text.len() > 1024 * 1024 {
+            return None;
+        }
+        let frame = parse_relay_message(text, None).ok()?;
+        // As in app ingress, only an exact resident copy (including the signature)
+        // has already been verified. It still counts on this wire and subscription.
+        if let RelayMessage::Event { event, .. } = &frame
+            && !self
+                .store
+                .lease(&event.id)
+                .is_some_and(|known| known.matches(event))
+            && self.verifier.verify_ref(event).is_err()
+        {
+            return None;
+        }
+        Some(frame)
+    }
+    pub(super) fn deliver(&mut self, sub: &str, event: &NostrEvent) {
+        if let Some(s) = self.subs.get_mut(sub)
+            && let Some(id) = crate::store::compact::decode_id(&event.id)
+            && s.seen.insert(id, self.budgets.dedup_bytes)
+        {
+            self.output
+                .push(json!({"t":"event","sub":sub,"event":event}));
+        }
     }
 }
