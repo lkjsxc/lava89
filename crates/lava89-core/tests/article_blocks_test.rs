@@ -58,6 +58,25 @@ fn quotes_nest_and_continue_lazily() {
 }
 
 #[test]
+fn only_an_open_paragraph_continues_lazily() {
+    let after = json!({"k":"paragraph","inline":[text("次の段落")]});
+    for markdown in [
+        "- 手順\n  ```\n  make\n  ```\n次の段落",
+        "> ```\n> make\n> ```\n次の段落",
+        "> - ```\n>   make\n>   ```\n次の段落",
+        "> ## 見出し\n次の段落",
+    ] {
+        let got = blocks(markdown);
+        assert_eq!(got.as_array().map(Vec::len), Some(2), "{markdown}");
+        assert_eq!(got[1], after, "{markdown}");
+    }
+    assert_eq!(
+        blocks("> ```\n> a\n> ```\n> 本文\n続き")[0]["blocks"][1],
+        json!({"k":"paragraph","inline":[text("本文続き")]})
+    );
+}
+
+#[test]
 fn lists_ordered_nested_and_tasks() {
     assert_eq!(
         blocks("3. three\n4) other\n\n- [x] done\n- [ ] open\n- plain\n  - nested\n\n* star"),

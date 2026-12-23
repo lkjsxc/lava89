@@ -1,7 +1,7 @@
 //! Containers: block quotes and lists. Each opens one nesting level; `MAX_DEPTH` levels at most.
 use super::Block;
 use super::blocks::Parser;
-use super::lines::{blank, indent, starts_block, strip, thematic};
+use super::lines::{Tail, blank, indent, starts_block, strip, thematic};
 
 #[derive(Clone, Copy)]
 pub(super) struct Marker {
@@ -10,7 +10,7 @@ pub(super) struct Marker {
     ch: char,
     start: u64,
     /// Marker plus the spaces before the item's content.
-    width: usize,
+    pub(super) width: usize,
     empty: bool,
 }
 impl Marker {
@@ -78,14 +78,16 @@ impl Parser<'_> {
         out: &mut Vec<Block>,
     ) -> usize {
         let mut inner: Vec<&str> = Vec::new();
+        let mut tail = Tail::default();
         while i < lines.len() {
             let line = lines[i];
             let rest = line.trim_start_matches(' ');
             if indent(line) < 4 && rest.starts_with('>') {
                 let body = &rest[1..];
-                inner.push(body.strip_prefix(' ').unwrap_or(body));
-            } else if !blank(line) && inner.last().is_some_and(|l| !blank(l)) && !starts_block(line)
-            {
+                let body = body.strip_prefix(' ').unwrap_or(body);
+                tail.feed(body);
+                inner.push(body);
+            } else if tail.open && !starts_block(line) {
                 inner.push(rest);
             } else {
                 break;
@@ -119,19 +121,24 @@ impl Parser<'_> {
                 None => (None, head),
             };
             let mut item: Vec<&str> = vec![head];
+            let mut tail = Tail::default();
+            tail.feed(head);
             let mut next = None;
             i += 1;
             while i < lines.len() {
                 let line = lines[i];
                 let rest = line.trim_start_matches(' ');
                 if blank(line) {
+                    tail.feed("");
                     item.push("");
                 } else if indent(line) >= col {
-                    item.push(strip(line, col));
+                    let body = strip(line, col);
+                    tail.feed(body);
+                    item.push(body);
                 } else if let Some(m) = marker(rest).filter(|m| m.same(first)) {
                     next = Some(m);
                     break;
-                } else if item.last().is_some_and(|l| !blank(l)) && !starts_block(line) {
+                } else if tail.open && !starts_block(line) {
                     item.push(rest);
                 } else {
                     break;

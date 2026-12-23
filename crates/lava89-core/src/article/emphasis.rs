@@ -12,6 +12,8 @@ pub(super) enum Kind {
 pub(super) struct Delim {
     ch: char,
     count: usize,
+    /// Run length as written, before any pairing.
+    len: usize,
     open: bool,
     close: bool,
     opens: Vec<Kind>,
@@ -22,11 +24,16 @@ impl Delim {
         Delim {
             ch,
             count,
+            len: count,
             open,
             close,
             opens: Vec::new(),
             closes: Vec::new(),
         }
+    }
+    /// CommonMark's multiple-of-three rule: `**` is not closed by a `*` that could also open, and vice versa.
+    fn pairs(&self, open: bool, len: usize) -> bool {
+        !(self.close || open) || !(self.len + len).is_multiple_of(3) || len.is_multiple_of(3)
     }
 }
 
@@ -66,19 +73,22 @@ fn delim(toks: &mut [Tok], at: usize) -> Option<&mut Delim> {
 
 fn pair(toks: &mut [Tok]) {
     let mut stack: Vec<usize> = Vec::new();
-    let mut floor = [0usize; 3];
+    // By character, whether the closer can also open, and its length modulo three.
+    let mut floor = [0usize; 18];
     for at in 0..toks.len() {
         let Some(closer) = delim(toks, at) else {
             continue;
         };
-        let (ch, close) = (closer.ch, closer.close);
+        let (ch, close, open, len) = (closer.ch, closer.close, closer.open, closer.len);
+        let key = slot(ch) * 6 + usize::from(open) * 3 + len % 3;
         while close && delim(toks, at).is_some_and(|d| d.count > 0) {
-            let base = floor[slot(ch)].min(stack.len());
-            let found = (base..stack.len())
-                .rev()
-                .find(|p| delim(toks, stack[*p]).is_some_and(|d| d.ch == ch && d.count > 0));
+            let base = floor[key].min(stack.len());
+            let found = (base..stack.len()).rev().find(|p| {
+                delim(toks, stack[*p])
+                    .is_some_and(|d| d.ch == ch && d.count > 0 && d.pairs(open, len))
+            });
             let Some(p) = found else {
-                floor[slot(ch)] = stack.len();
+                floor[key] = stack.len();
                 break;
             };
             let opener = stack[p];

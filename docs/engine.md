@@ -51,7 +51,7 @@ NIP-07 signatures must match every requested field, ID and signature. Requests
 expire after 60 s. Publications report per-relay delivery and one final result.
 Loaded-list edits preserve opaque private content and unknown public tags.
 Relay-list saves preserve read/write markers and reject disabled entries.
-Finished note content derives hashtag and NIP-19 mention tags before signing.
+Finished note content derives hashtag tags and NIP-19 `q` tags (notes, events and addresses) before signing.
 An absent cached list never authorizes overwriting a remote list.
 Local account lifecycle, NIP-46 preauthorized bunkers and Blossom/NIP-96 upload
 transport are implemented. Unsupported variants are listed in status.md.

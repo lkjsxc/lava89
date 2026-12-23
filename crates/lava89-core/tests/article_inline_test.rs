@@ -50,6 +50,24 @@ fn emphasis_strong_both_strike_and_code() {
 }
 
 #[test]
+fn nested_emphasis_without_spaces_keeps_the_outer_pair() {
+    assert_eq!(
+        inline("**これは*重要*です**"),
+        json!([
+            {"k":"text","text":"これは","mark":2}, {"k":"text","text":"重要","mark":3},
+            {"k":"text","text":"です","mark":2},
+        ])
+    );
+    assert_eq!(
+        inline("*全体を**強調**する*"),
+        json!([
+            {"k":"text","text":"全体を","mark":1}, {"k":"text","text":"強調","mark":3},
+            {"k":"text","text":"する","mark":1},
+        ])
+    );
+}
+
+#[test]
 fn links_keep_safe_schemes_only() {
     assert_eq!(
         inline(
