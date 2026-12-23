@@ -128,10 +128,15 @@ ws.on('connection', (socket, request) => {
         if (resizeRelay.nextRead) {
           const receive = resizeRelay.nextRead;
           resizeRelay.nextRead = undefined;
-          receive((events) => {
-            for (const event of events) socket.send(JSON.stringify(['EVENT', id, event]));
-            socket.send(JSON.stringify(['EOSE', id]));
-          });
+          // Every read has its own socket, so its CLOSE is the one that arrives here.
+          receive(
+            (events) => {
+              assert.equal(socket.readyState, 1, 'the held read ended before its delivery');
+              for (const event of events) socket.send(JSON.stringify(['EVENT', id, event]));
+              socket.send(JSON.stringify(['EOSE', id]));
+            },
+            () => !syncSubs.has(socket),
+          );
           return;
         }
         for (const event of hold.silent ? [] : records.values())
@@ -199,7 +204,9 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const relay = `ws://127.0.0.1:${server.address().port}`;
 const fixture =
-  nappletMode || signerMode || identityMode || resizeMode ? fixtureDist(root, relay) : undefined;
+  nappletMode || signerMode || identityMode || resizeMode
+    ? fixtureDist(root, relay, resizeMode)
+    : undefined;
 // The push route comes from the real shell, whose cache verifies the fixture's Worker bytes.
 if (launchMode && fixture) buildShellCache(fixture.dir);
 const app = spawn(

@@ -31,7 +31,8 @@ export const thirdRef = bech32.encode(
   bech32.toWords(Buffer.concat([Buffer.from([0, 32]), Buffer.from(third.id, 'hex')])),
   5000,
 );
-export function fixtureDist(root, relay) {
+/** `slowReads`: a check holds a read open while it drags, which on a busy host outlasts the Worker's own five seconds. */
+export function fixtureDist(root, relay, slowReads = false) {
   const dir = mkdtempSync(join(root, 'tmp/napplet-sync-'));
   cpSync(join(root, 'dist'), dir, { recursive: true });
   writeFileSync(join(dir, `fixture-${digest}.txt`), html);
@@ -41,7 +42,8 @@ export function fixtureDist(root, relay) {
     const hash = url.pathname.slice(1);
     if (${JSON.stringify(hashes)}.includes(hash)) return fixtureFetch(new Request(location.origin + '/fixture-' + hash + '.txt', input));
     return fixtureFetch(input, init);
-  }; const FixtureSocket = WebSocket; self.WebSocket = class extends FixtureSocket {
+  }; ${slowReads ? 'const fixtureTimeout = self.setTimeout.bind(self); self.setTimeout = (run, ms, ...args) => fixtureTimeout(run, ms === 5000 ? 60000 : ms, ...args);' : ''}
+  const FixtureSocket = WebSocket; self.WebSocket = class extends FixtureSocket {
     constructor(url, protocols) { if (new URL(url).origin !== '${relay}') throw new Error('Public relay blocked'); super(url, protocols); }
   };`;
   for (const name of readdirSync(dir).filter((n) =>
