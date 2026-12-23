@@ -1,10 +1,11 @@
 // Where the cards of a body stand in its reading order (docs/design.md, Embedded posts; owner, 2026-12-03 05:12 JST:
 // quotes should not all go to the end). Pure: the views draw what this decides.
 //
-// - A quote written in the text carries its `place`; a post named in the words is a reference with a target. Either
-//   one alone on its line stands where it was written; one inside a sentence stays a short link and its card
-//   follows the end of that line.
-// - A quote with no place (a q tag alone) has no position to keep: it follows the words, in the engine's order.
+// - A quote written in the text carries its `place`; a post named in the words is a reference with a target. The card
+//   stands where the post was written and its link leaves the words: a card and a link would say the same thing twice
+//   (owner Post 370888). Only a mark or a bracket left on the line stays with it, before the card.
+// - A profile named inside a sentence is a word of it, like a mention: it stays, and its card follows the line.
+// - A quote with no place (a q tag alone) that the words do not name follows the words, in the engine's order.
 // - A post already drawn is never drawn twice.
 import type { Quote, Segment } from '../engine/protocol.ts';
 import { hasTarget, standalone, type Target } from './reference-post.ts';
@@ -27,6 +28,25 @@ function lineStart(list: readonly Segment[], at: number): boolean {
   return rest === '' || rest.endsWith('\n');
 }
 
+/** Is nothing but marks, spaces and other references left on the line after segment `at`? */
+function endsLine(list: readonly Segment[], at: number): boolean {
+  for (const s of list.slice(at + 1)) {
+    if (s.k === 'ref') continue;
+    if (s.k !== 'text') return false;
+    const [line = '', more] = s.text.split('\n', 2);
+    if (/[^\p{P}\s]/u.test(line)) return false;
+    if (more !== undefined) return true;
+  }
+  return true;
+}
+
+/** Where the words name a placed quote: the engine leaves a link just before the place of one inside a sentence. */
+export function writtenAt(list: readonly Segment[], quote: Quote, place: number): number {
+  const s = list[place - 1];
+  if (s?.k !== 'ref') return -1;
+  return !hasTarget(s) || quoteIdentity(s.quote) === quoteIdentity(quote) ? place - 1 : -1;
+}
+
 function anchorsOf(
   list: readonly Segment[],
   quotes: readonly Quote[],
@@ -39,34 +59,89 @@ function anchorsOf(
   };
   const tail: Card[] = [];
   const seen = new Set<string>();
+  const lifted = new Set<number>();
+  /** The card of the reference at `i`, in its place. */
+  const stand = (i: number, card: Card, profile: boolean): void => {
+    const alone = standalone(list, i);
+    const ends = endsLine(list, i);
+    if (alone || !profile) lifted.add(i);
+    put(alone || (!ends && !profile) ? i : i + 1, { card, late: !alone && (ends || profile) });
+  };
   for (const quote of quotes) {
     const identity = quoteIdentity(quote);
     if (seen.has(identity)) continue;
     seen.add(identity);
     const place = quote.place;
-    if (place === undefined || !Number.isInteger(place) || place < 0) {
-      tail.push({ k: 'quote', quote });
+    const placed = place !== undefined && Number.isInteger(place) && place >= 0;
+    const card: Card = { k: 'quote', quote };
+    const named = placed
+      ? writtenAt(list, quote, place)
+      : list.findIndex((s) => hasTarget(s) && quoteIdentity(s.quote) === identity);
+    if (named >= 0) {
+      stand(named, card, quote.address?.kind === 'profile');
+      continue;
+    }
+    if (!placed) {
+      tail.push(card);
       continue;
     }
     const i = Math.min(place, list.length);
-    put(i, { card: { k: 'quote', quote }, late: !lineStart(list, i) });
+    put(i, { card, late: !lineStart(list, i) });
   }
-  const lifted = new Set<number>();
   list.forEach((s, i) => {
-    if (!hasTarget(s)) return;
-    const alone = standalone(list, i);
-    if (alone) lifted.add(i);
+    if (lifted.has(i) || !hasTarget(s)) return;
+    const profile = s.quote.address?.kind === 'profile';
     const identity = quoteIdentity(s.quote);
-    if (seen.has(identity)) return;
+    if (seen.has(identity)) {
+      // Named again: the card is already here. Inside a sentence the words still need it.
+      if (standalone(list, i) || (!profile && endsLine(list, i))) lifted.add(i);
+      return;
+    }
     seen.add(identity);
-    put(alone ? i : i + 1, { card: { k: 'ref', target: s }, late: !alone });
+    stand(i, { k: 'ref', target: s }, profile);
   });
   return { at, tail, lifted };
 }
 
+/** A link lifted out of its line leaves no gap before a mark, and takes an empty pair of brackets with it. */
+function unbracket(list: readonly Segment[], lifted: ReadonlySet<number>): Segment[] {
+  const out = [...list];
+  for (const i of lifted) {
+    const [a, b] = [out[i - 1], out[i + 1]];
+    if (a?.k !== 'text' || b?.k !== 'text') continue;
+    const open = /[(（[「『【]\s*$/.exec(a.text);
+    const close = /^\s*[)）\]」』】]/.exec(b.text);
+    if (!open || !close) {
+      // A full stop or a comma left behind moves up to the word before it.
+      if (/^\s*[\p{Pe}\p{Po}]/u.test(b.text)) out[i - 1] = { ...a, text: a.text.trimEnd() };
+      continue;
+    }
+    out[i - 1] = { ...a, text: a.text.slice(0, open.index) };
+    out[i + 1] = { ...b, text: b.text.slice(close[0].length) };
+  }
+  return out;
+}
+
+/** The words of a small card that has these posts as cards under it: a link that only ends or fills a line goes. */
+export function wordsBeside(
+  list: readonly Segment[],
+  shown: (s: Segment, at: number) => boolean,
+): readonly Segment[] {
+  const lifted = new Set<number>();
+  list.forEach((s, i) => {
+    if (s.k === 'ref' && shown(s, i) && (standalone(list, i) || endsLine(list, i))) lifted.add(i);
+  });
+  if (!lifted.size) return list;
+  return trimmed(
+    unbracket(list, lifted).filter((_, i) => !lifted.has(i)),
+    false,
+    true,
+  );
+}
+
 /** The line breaks beside a card go with it: the words next to a card neither start nor end with one. */
 function trimmed(list: readonly Segment[], start: boolean, end: boolean): Segment[] {
-  const out = [...list];
+  const out = list.filter((s) => s.k !== 'text' || s.text);
   const text = (i: number): string | undefined => {
     const s = out[i];
     return s?.k === 'text' ? s.text : undefined;
@@ -75,6 +150,9 @@ function trimmed(list: readonly Segment[], start: boolean, end: boolean): Segmen
     if (value) out[i] = { k: 'text', text: value };
     else out.splice(i, 1);
   };
+  // Words that went on after a card on their own line start without the space that stood between.
+  const head = text(0);
+  if (start && head !== undefined && !/^\s*\n/.test(head)) set(0, head.trimStart());
   for (let first = text(0); start && first !== undefined && /^\s*\n/.test(first); first = text(0))
     set(0, first.replace(/^\s*\n/, ''));
   for (
@@ -86,8 +164,9 @@ function trimmed(list: readonly Segment[], start: boolean, end: boolean): Segmen
   return out;
 }
 
-export function planFlow(list: readonly Segment[], quotes: readonly Quote[] = []): Flow {
-  const { at, tail, lifted } = anchorsOf(list, quotes);
+export function planFlow(source: readonly Segment[], quotes: readonly Quote[] = []): Flow {
+  const { at, tail, lifted } = anchorsOf(source, quotes);
+  const list = unbracket(source, lifted);
   const raw: (Card | Segment[])[] = [];
   let words: Segment[] = [];
   let waiting: Card[] = [];

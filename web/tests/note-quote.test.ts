@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import type { Quote } from '../src/engine/protocol.ts';
+import type { EventContextLink, Quote } from '../src/engine/protocol.ts';
 import { t } from '../src/shared/i18n.ts';
+import { noteRef } from '../src/shared/note-id.ts';
 import { createSettings } from '../src/shared/settings.ts';
 import { disposeLinkCards } from '../src/views/link-cards.ts';
 import { quoteCard } from '../src/views/note-quote.ts';
@@ -57,4 +58,42 @@ it('creates no quoted media or preview wants until the warning opens', () => {
   const missing = quoteCard({ state: 'missing', id: 'old' }, env, 'outer');
   expect(missing.textContent).toBe(t('quote.missing'));
   expect(missing.children).toHaveLength(0);
+});
+
+it('draws a post inside a quoted post as a preview: a name, no actions, and no link that repeats it', () => {
+  const env = { instance: 'quote-test', settings: createSettings() } as unknown as ViewEnv;
+  const [middle, inner] = ['a'.repeat(64), 'b'.repeat(64)];
+  const link = { k: 'ref', bech32: noteRef(inner) ?? '', text: 'Someone: …' } as const;
+  const context: EventContextLink = {
+    id: middle,
+    relation: 'quote',
+    state: 'ok',
+    note: {
+      ...note(),
+      id: middle,
+      eventContext: [
+        {
+          id: inner,
+          relation: 'quote',
+          state: 'ok',
+          note: { ...note(), id: inner, segments: [{ k: 'text', text: 'The first post' }] },
+        },
+      ],
+    },
+  };
+  const outer: Quote = {
+    ...quote,
+    id: middle,
+    segments: [{ k: 'text', text: 'Look at this ' }, link],
+    nextId: inner,
+    nextRef: link,
+  };
+  const card = quoteCard(outer, env, 'outer', context);
+  expect(card.querySelector('.qtext')?.textContent).toBe('Look at this');
+  expect(card.querySelector('.minicard .name')?.textContent).toBe(note().author.name);
+  expect(card.querySelector('.minicard .minitext')?.textContent).toBe('The first post');
+  expect(card.querySelector('.acts')).toBeNull();
+  // Without the card the link stays, marked as another post.
+  const alone = quoteCard({ ...outer, nextRef: undefined }, env, 'outer');
+  expect(alone.querySelector('.qtext .refword .i-quote')).not.toBeNull();
 });

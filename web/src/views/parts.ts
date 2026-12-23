@@ -208,14 +208,19 @@ export function segments(list: readonly Segment[], env: ViewEnv, inside = false)
         referenceWords(s),
       );
     const kind = s.bech32.startsWith('np') ? 'profile' : 'thread';
+    const words = referenceWords(s);
+    const post = kind === 'thread';
     return h(
       'button',
       {
-        class: hasTarget(s) && s.quote.state === 'ok' ? 'lnk refword' : 'lnk',
+        class: post ? 'lnk refword' : 'lnk',
         title: `nostr:${s.bech32}`,
+        'aria-label': post ? `${t('post.quoted')}: ${words}` : null,
         onclick: open(kind, { ref: s.bech32 }),
       },
-      referenceWords(s),
+      // Where no card can be drawn, the mark says these are another post's words, not this one's.
+      post ? icon('quote') : null,
+      words,
     );
   });
 }

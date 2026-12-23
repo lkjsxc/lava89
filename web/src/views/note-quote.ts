@@ -2,6 +2,7 @@ import type { EventContextLink, NoteRow, Quote } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { readNoteState, writeNoteState } from '../shared/note-state.ts';
+import { wordsBeside } from '../shared/reading-order.ts';
 import { contextCard, contextLine } from './event-context.ts';
 import { linkCards } from './link-cards.ts';
 import { addressQuote } from './note-address.ts';
@@ -47,16 +48,24 @@ export function quoteCard(
   const open = readNoteState(env.instance, noteId).quotes?.includes(q.id);
   const body = (): HTMLElement => {
     const next = q.nextId;
+    // The next quote is drawn under the words, as a card or a line of its own: its link leaves them.
+    const under = next
+      ? context?.state === 'ok' &&
+        context.note.eventContext?.some((e) => e.id === next && e.state === 'ok')
+      : q.nextRef !== undefined;
+    const words = under
+      ? wordsBeside(q.segments, (s) => s.k === 'ref' && s.bech32 === q.nextRef?.bech32)
+      : q.segments;
     return h(
       'div',
       { 'data-previews': settings.linkPreviews && q.previews?.length ? q.id : null },
-      q.segments.length
-        ? h('div', { class: 'qtext' }, h('div', null, segments(q.segments, env, true)))
+      words.length
+        ? h('div', { class: 'qtext' }, h('div', null, segments(words, env, true)))
         : null,
       mediaGrid(q.media, env, title, q.id),
       settings.linkPreviews ? linkCards(q.previews) : null,
       context?.state === 'ok'
-        ? (context.note.eventContext ?? []).map((edge) => contextCard(edge, env))
+        ? (context.note.eventContext ?? []).map((edge) => contextCard(edge, env, undefined, true))
         : next === noteId || next === q.id
           ? contextLine(next, 'cycle', env)
           : next

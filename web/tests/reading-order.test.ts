@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Author, Quote, ReferenceSegment, Segment } from '../src/engine/protocol.ts';
-import { type Piece, planFlow } from '../src/shared/reading-order.ts';
+import { type Piece, planFlow, wordsBeside } from '../src/shared/reading-order.ts';
 import { hasTarget } from '../src/shared/reference-post.ts';
 
 const author = { pubkey: 'p', name: 'Mika', npub: 'npub1x' } as Author;
@@ -40,10 +40,10 @@ describe('planFlow: quotes written in the text', () => {
     expect(read(flow.pieces)).toEqual(['Intro', '[a]', 'Middle', '[b]', 'End']);
   });
 
-  it('puts a quote written inside a sentence after the end of that line, keeping the link in the words', () => {
+  it('stands a quote written inside a sentence where it was written, with no link beside it', () => {
     const list = [text('See '), ref('b'), text(' — so true.\nNext line'), text('')];
     const flow = planFlow(list, [ok('b', 2)]);
-    expect(read(flow.pieces)).toEqual(['See @note1b — so true.', '[b]', 'Next line']);
+    expect(read(flow.pieces)).toEqual(['See', '[b]', '— so true.\nNext line']);
   });
 
   it('keeps a missing quote at its place and a tag-only quote after the words', () => {
@@ -63,9 +63,9 @@ describe('planFlow: quotes written in the text', () => {
     expect(read(planFlow(list, quotes).pieces)).toEqual([
       'A',
       '[x]',
-      'B says @note1c here',
+      'B says',
       '[c]',
-      'C',
+      'here\nC',
       '[m]',
       'D',
       '[t]',
@@ -79,7 +79,7 @@ describe('planFlow: quotes written in the text', () => {
 });
 
 describe('planFlow: posts named in the words', () => {
-  it('lifts a standalone reference into a card in place and keeps an inline one as a link', () => {
+  it('draws a card in place of a reference, alone on its line or inside a sentence', () => {
     const list = [
       text('Read\n'),
       ref('a', ok('a')),
@@ -87,7 +87,7 @@ describe('planFlow: posts named in the words', () => {
       ref('b', ok('b')),
       text(' too'),
     ];
-    expect(read(planFlow(list).pieces)).toEqual(['Read', '[a]', 'and see @note1b too', '[b]']);
+    expect(read(planFlow(list).pieces)).toEqual(['Read', '[a]', 'and see', '[b]', 'too']);
   });
 
   it('keeps every card in reading order', () => {
@@ -101,7 +101,7 @@ describe('planFlow: posts named in the words', () => {
   it('draws a post once, and never again beside a quote card the note already has', () => {
     const list = [ref('a', ok('a')), text('\n'), ref('a', ok('a')), text('\n'), ref('b', ok('b'))];
     expect(read(planFlow(list).pieces)).toEqual(['[a]', '[b]']);
-    expect(read(planFlow(list, [ok('a')]).pieces)).toEqual(['[b]', '[a]']);
+    expect(read(planFlow(list, [ok('a')]).pieces)).toEqual(['[a]', '[b]']);
   });
 
   it('keeps an unresolved reference as its words and an unavailable one as a card', () => {
@@ -111,5 +111,43 @@ describe('planFlow: posts named in the words', () => {
     expect(words?.k === 'words' && words.segments.map((s) => s.k)).toEqual(['ref']);
     expect(words?.k === 'words' && hasTarget(words.segments[0] as Segment)).toBe(false);
     expect(card?.k === 'ref' && card.target.quote.state).toBe('missing');
+  });
+
+  it('lifts a link that ends its line, with the marks and brackets left there kept or closed', () => {
+    const end = (before: string, after: string): string[] =>
+      read(planFlow([text(before), ref('a', ok('a')), text(after)]).pieces);
+    expect(end('So true ', '')).toEqual(['So true', '[a]']);
+    expect(end('So true ', '。\nNext')).toEqual(['So true。', '[a]', 'Next']);
+    expect(end('So true (', ')\nNext')).toEqual(['So true', '[a]', 'Next']);
+    expect(
+      read(planFlow([text('Both '), ref('a', ok('a')), text(' '), ref('b', ok('b'))]).pieces),
+    ).toEqual(['Both', '[a]', '[b]']);
+  });
+
+  it('keeps the link when no card is drawn there: unresolved, or named again inside a sentence', () => {
+    expect(read(planFlow([text('See '), ref('u')]).pieces)).toEqual(['See @note1u']);
+    const list = [ref('a', ok('a')), text('\nand '), ref('a', ok('a')), text(' again')];
+    expect(read(planFlow(list).pieces)).toEqual(['[a]', 'and @note1a again']);
+  });
+
+  it('keeps a profile named inside a sentence as a word of it', () => {
+    const who: Quote = {
+      ...ok('p'),
+      address: { bech32: 'naddr1p', kind: 'profile', coordinate: '0:p' },
+    };
+    const list = [text('Ask '), ref('p', who), text(' about it')];
+    expect(read(planFlow(list).pieces)).toEqual(['Ask @note1p about it', '[p]']);
+  });
+});
+
+describe('wordsBeside', () => {
+  it('drops only links that end or fill a line and have a card under the words', () => {
+    const all = (): boolean => true;
+    expect(wordsBeside([text('Look '), ref('a')], all)).toEqual([text('Look')]);
+    expect(wordsBeside([ref('a')], all)).toEqual([]);
+    const mid = [text('See '), ref('a'), text(' too')];
+    expect(wordsBeside(mid, all)).toBe(mid);
+    const other = [text('Look '), ref('a')];
+    expect(wordsBeside(other, () => false)).toBe(other);
   });
 });

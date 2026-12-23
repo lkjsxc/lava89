@@ -1,5 +1,5 @@
 // A note whose quotes are written between its paragraphs, the way the engine sends it (Quote.place): one alone on its
-// line, one inside a sentence (its link stays in the words), one that is gone, and one named only by a q tag. The
+// line, one inside a sentence (the engine leaves its link there), one that is gone, and one named only by a q tag. The
 // words around a card alone on its line no longer hold it; the engine lifted it out. No real events.
 import type { Quote, ReferenceSegment, Segment } from '../protocol.ts';
 import { photo } from './art.ts';
@@ -58,7 +58,7 @@ export function addNoteRefFixtures(
       text('Two posts changed how I run my relay.\n'),
       // first: alone on its line, lifted out by the engine (place 1)
       text('\nThis one I read twice: '),
-      inline, // second: inside a sentence, its link stays (place 3: after this line)
+      inline, // second: inside a sentence: its link, then its place (3)
       text(' It still holds up.\nThe third was deleted before I saved it:\n'),
       // gone: alone on its line (place 4)
       text('\nThat is the list.'),
