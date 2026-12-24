@@ -61,7 +61,7 @@ The site is served from `/` over HTTPS, with the [translation models](interface-
 On workspace responses:
 
 ```
-Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss: https:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; font-src 'self' https: data:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; frame-ancestors 'none'; form-action 'none'
+Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' wss: https:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; font-src 'self' https: data:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self' https://platform.twitter.com; frame-ancestors 'none'; form-action 'none'
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 ```
@@ -73,7 +73,7 @@ Referrer-Policy: no-referrer
 - `connect-src 'self' https: wss:` covers relays, media and the [translation asset sources](interface-translate.md#same-origin-asset-hosting).
   `img-src` and `media-src` cover media in notes.
   `worker-src 'self' blob:` permits the same-origin engine and translation
-  Workers and local Worker URLs. `frame-src 'self'` permits the napplet runner.
+  Workers and local Worker URLs. `frame-src` permits the napplet runner and X's post frame, loaded on a reader's press.
 
 Serve `^/napplet-frame-[0-9a-f]{16}\.html$` with the trusted runner policy in
 `web/scripts/napplet-runner.csp`, alongside the usual `nosniff` and referrer

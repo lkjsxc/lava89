@@ -46,6 +46,8 @@ const CASES = [
   ['From Bluesky.', 'ready', 'https://bsky.app/profile/aoi.example/post/3kk'],
   ['A removed video.', 'unavailable', 'https://www.youtube.com/watch?v=xxxxxxxxxxx'],
 ];
+const X_FRAME = `<body style="margin:0;background:#789">X's post<script>parent.postMessage({'twttr.embed':
+{method:'twttr.private.resize',params:[{width:300,height:355}]}},'*')</script>`;
 const open = async (w, h, theme, tab, lang) => {
   const ctx = await browser.newContext({
     viewport: { width: w, height: h },
@@ -56,6 +58,12 @@ const open = async (w, h, theme, tab, lang) => {
   await ctx.route('**/*', (r) =>
     r.request().url().startsWith(base) ? r.continue() : r.fulfill({ status: 200, body: '' }),
   );
+  // X's frame, as far as the card knows it: a page that reports its height the way X's does.
+  const framed = [];
+  await ctx.route('https://platform.twitter.com/**', (r) => {
+    framed.push(r.request().url());
+    return r.fulfill({ contentType: 'text/html', body: X_FRAME });
+  });
   await ctx.routeWebSocket('**/*', (x) => x.close());
   await ctx.addInitScript(
     ([l]) => {
@@ -67,7 +75,7 @@ const open = async (w, h, theme, tab, lang) => {
   const page = await ctx.newPage();
   page.setDefaultTimeout(9000);
   await page.goto(base);
-  return { ctx, page };
+  return { ctx, page, framed };
 };
 const noteOf = (page, text) =>
   page
@@ -139,7 +147,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         let c;
         try {
           c = await open(w, h, theme, tab, lang);
-          await fn(c.page, tag(k));
+          await fn(c.page, tag(k), c.framed);
         } catch (e) {
           failures.push(`${tag(k)}: ${String(e).split('\n').slice(0, 3).join(' | ')}`);
         }
@@ -258,6 +266,30 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         if (m.overflow > 0 || !m.inside || !m.actsBelow)
           failures.push(`${t} thread ${JSON.stringify(m)}`);
         if (shots) await page.screenshot({ path: `${out}/${tag('thread')}.png` });
+      });
+      // "Load the post from X": X is asked for nothing before the press, then for one frame under the site's own CSP.
+      await run('frame', 'home', async (page, t, framed) => {
+        const note = noteOf(page, 'Text only.');
+        await note.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        if (framed.length) failures.push(`${t}: X was asked before the press`);
+        const pages = page.context().pages().length;
+        await note.locator('.xshow').click();
+        await note.locator('.xframebox:not([data-wait])').waitFor();
+        const at = new URL(framed[0]);
+        const asked = `${at.pathname} ${at.searchParams.get('id')} ${at.searchParams.get('theme')} ${at.searchParams.get('lang')}`;
+        if (framed.length !== 1 || asked !== `/embed/Tweet.html 124 ${theme} ${lang.slice(0, 2)}`)
+          failures.push(`${t}: asked X for ${framed.join(' ')}`);
+        const m = await measure(note);
+        const tall = (await note.locator('.xframe').boundingBox())?.height;
+        if (m.overflow > 0 || !m.inside || !m.actsBelow || tall !== 355)
+          failures.push(`${t} frame ${tall} ${JSON.stringify(m)}`);
+        if (
+          await note.locator('.xpost > .xtext, .xpost > .xaway').filter({ visible: true }).count()
+        )
+          failures.push(`${t}: the words stand beside the frame`);
+        if (page.context().pages().length !== pages) failures.push(`${t}: the press opened a page`);
+        if (shots) await note.screenshot({ path: `${out}/${tag('frame')}.png` });
       });
       await run('notifications', 'notifications', async (page, t) => {
         await page.waitForSelector('.notif');

@@ -1,6 +1,7 @@
 import type { LayoutNode } from 'lava89-tiles';
 import { panes } from 'lava89-tiles';
 import { kindOf } from '../views/registry.ts';
+import { closeXFrames } from '../views/x-frame.ts';
 import type { OwnViews } from './own-views.ts';
 import type { Rendered } from './render.ts';
 import { keepStrips } from './strip.ts';
@@ -96,7 +97,10 @@ export function placeViews(
     const el = own.el(view);
     if (!el) continue;
     for (const child of Array.from(body.children))
-      if (child !== el && !child.hasAttribute('hidden')) child.remove();
+      if (child !== el && !child.hasAttribute('hidden')) {
+        closeXFrames(child);
+        child.remove();
+      }
     el.hidden = false;
     place(el, body);
   }

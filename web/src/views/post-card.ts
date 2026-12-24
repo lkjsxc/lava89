@@ -10,6 +10,7 @@ import { icon } from '../shared/icons.ts';
 import { loadImage } from '../shared/media-source.ts';
 import { xText } from '../shared/x-text.ts';
 import { retireImage } from './image-retirement.ts';
+import { awayRow } from './x-frame.ts';
 
 /** Provider names are proper nouns and read as each service writes its own. */
 const SITE: Record<ExternalPostProvider, string> = {
@@ -252,10 +253,7 @@ export function postCard(post: ExternalPost, source: string, own: Release): HTML
           )
         : null,
       words(content),
-      pictures ??
-        (said?.attached
-          ? h('div', { class: 'xaway' }, icon('image'), t('post.mediaAway', { site }))
-          : null),
+      pictures ?? (said?.attached ? awayRow(card, src, site, own) : null),
       state === 'ready' && post.quote ? quote(post.quote, own) : null,
       foot,
     ].filter((x) => x !== null),

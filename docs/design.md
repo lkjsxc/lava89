@@ -424,7 +424,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   cut by Show more, and its source link stretches over it, so a tap, a click or Enter opens the original; author, text and quote
   links open their own addresses. Loading is a grey skeleton; partial is text only,
   with a quiet row that says a picture or video is on X when the text names one (X's `pic.twitter.com` address is never read out, a `t.co` one is a link); unavailable and restricted are one sentence
-  and the source mark. The card is provider-shaped (X, Bluesky, Mastodon, YouTube, niconico, Vimeo) and loads no script or frame.
+  and the source mark. The card is provider-shaped (X, Bluesky, Mastodon, YouTube, niconico, Vimeo). Cards load no script or frame
+  without the reader's press. The one case is that quiet row's "Load the post from X": the press loads X's official frame (sandboxed, no
+  script in our page) in place of the card's words, at the height it reports; the source mark stays. Nothing is asked of X before the
+  press, the press is not remembered (leaving the tab brings the words back), and after 12s without a post the words return and say so.
   A YouTube video link (`watch?v=`, `youtu.be/`, `shorts/`, `live/`, `embed/`, `m.`/`music.` hosts, `t=`/`start=`) draws a
   video card from YouTube's oEmbed (owner Post 346460): the poster first in 16:9 (a Short keeps a tall 320px frame) with
   a play mark, the title in 600, the channel quiet beside the source mark; it opens the canonical page, start time kept.
