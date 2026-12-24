@@ -124,10 +124,10 @@ describe('planFlow: posts named in the words', () => {
     ).toEqual(['Both', '[a]', '[b]']);
   });
 
-  it('keeps the link when no card is drawn there: unresolved, or named again inside a sentence', () => {
+  it('keeps the link only when no card is drawn: a post named again inside a sentence is not said twice', () => {
     expect(read(planFlow([text('See '), ref('u')]).pieces)).toEqual(['See @note1u']);
     const list = [ref('a', ok('a')), text('\nand '), ref('a', ok('a')), text(' again')];
-    expect(read(planFlow(list).pieces)).toEqual(['[a]', 'and @note1a again']);
+    expect(read(planFlow(list).pieces)).toEqual(['[a]', 'and … again']);
   });
 
   it('keeps a profile named inside a sentence as a word of it', () => {
@@ -141,13 +141,14 @@ describe('planFlow: posts named in the words', () => {
 });
 
 describe('wordsBeside', () => {
-  it('drops only links that end or fill a line and have a card under the words', () => {
+  it('drops a link whose card is under the words, inside a sentence too, and the blank lines at the end', () => {
     const all = (): boolean => true;
     expect(wordsBeside([text('Look '), ref('a')], all)).toEqual([text('Look')]);
     expect(wordsBeside([ref('a')], all)).toEqual([]);
     const mid = [text('See '), ref('a'), text(' too')];
-    expect(wordsBeside(mid, all)).toBe(mid);
+    expect(wordsBeside(mid, all)).toEqual([text('See '), text('…'), text(' too')]);
+    expect(wordsBeside([text('Two lines\nhere.\n\n\n')], all)).toEqual([text('Two lines\nhere.')]);
     const other = [text('Look '), ref('a')];
-    expect(wordsBeside(other, () => false)).toBe(other);
+    expect(wordsBeside(other, () => false)).toEqual(other);
   });
 });

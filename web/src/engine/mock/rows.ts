@@ -1,5 +1,6 @@
 // View models of the mock world: the rows exactly as the real engine will hand them over.
 
+import { refId } from '../../shared/note-id.ts';
 import { groupReactions } from '../../shared/reactions.ts';
 import type {
   Author,
@@ -10,6 +11,7 @@ import type {
   ProfileRow,
   Quote,
   Reaction,
+  ReferenceSegment,
   ReplyParent,
 } from '../protocol.ts';
 import { mockAct } from './act-targets.ts';
@@ -21,6 +23,7 @@ import { previewFixtures } from './fixtures-previews.ts';
 import { hiddenOf } from './hidden.ts';
 import { FOLLOWERS, type Person, SELF } from './people.ts';
 import { named, peers } from './petnames.ts';
+import { quoteContext } from './quote-context.ts';
 import type { MNote, World } from './world.ts';
 
 const firstLine = (text: string): string => (text.split('\n')[0] ?? '').slice(0, 120);
@@ -55,7 +58,16 @@ function quoteOf(w: World, id: string, me: string): Quote {
     cw: q.cw,
     previews: w.linkPreviews ? previewFixtures(q.segments) : undefined,
     nextId: q.quote,
+    nextRef: q.segments.find(
+      (s) => s.k === 'ref' && q.quote !== undefined && refId(s.bech32) === q.quote,
+    ) as ReferenceSegment | undefined,
   };
+}
+
+/** A quote written in the words stands right after its link there, as the engine's `place` says. */
+function placed(n: MNote, quote: Quote): Quote {
+  const at = n.segments.findIndex((s) => s.k === 'ref' && refId(s.bech32) === quote.id);
+  return at < 0 ? quote : { ...quote, place: at + 1 };
 }
 
 export type RowOpts = {
@@ -136,7 +148,8 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     actOn: o.activity?.actOn,
     segments: n.segments,
     media: n.media,
-    quotes: n.quotes ?? (n.quote ? [quoteOf(w, n.quote, o.me)] : []),
+    eventContext: o.embedded ? undefined : quoteContext(w, n, o.me, o.thread ? 3 : 2),
+    quotes: n.quotes ?? (n.quote ? [placed(n, quoteOf(w, n.quote, o.me))] : []),
     replyTo: n.re ? replyParent(w, n.re, o, n.replyState) : undefined,
     repostedBy:
       o.activity?.act?.type === 'repost'

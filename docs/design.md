@@ -395,7 +395,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   its target is known it says whose it is, "Mina: …", else its own short id (`note1abcdefg…wxyz`). Address cards say
   their kind only where a press opens something other than a post (napplet, custom feed, emoji set, list, calendar,
   live, community); an article is its cover, title and author.
-  A card inside another card is a preview: face, name, time, words and pictures, with no action row (Post 370888). A
+  A card inside another card is a preview: face, name, time, words and pictures, with no action row (Post 370888); its
+  link leaves the words above it, or becomes a plain "…" inside a sentence, and so does a post named again beside its card.
+  A quote's words end without the blank lines a link or picture left. A
   reference that has actions (a reply's parent, an act's target) moves them to a second line before its name shrinks away.
   Quote tails (`nextRef`), profile text and direct messages keep the short link only. The default height limit is 16 note line heights across text, media, quotes and link cards.
   Long bodies fade over their last visible lines above Show more; Show less folds them again. Quote text fades

@@ -69,7 +69,6 @@ export function contextLine(
 /** The words of a note whose own quotes are drawn as cards under it, without the links those cards replace. */
 export function contextWords(note: NoteRow): readonly Segment[] {
   const shown = new Set(note.eventContext?.filter((e) => e.state === 'ok').map((e) => e.id));
-  if (!shown.size) return note.segments;
   // A nested note's own words carry no resolved posts, so the id is read from the reference itself.
   return wordsBeside(note.segments, (s) => {
     const id = s.k === 'ref' ? (s.quote?.id ?? refId(s.bech32)) : undefined;
