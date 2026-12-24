@@ -313,7 +313,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A reader who cannot write sees it before pressing anything, and no press does nothing. Signed out (owner,
   2026-11-29), Post stays in its place drawn off; one calm line under the composer's bar says posting needs a sign-in
   and that what is written stays, and ends in Sign in; a press on Post or the send key says it again in a toast with
-  Sign in. Signing in carries the visitor's unsent Post into the reader's own (a blank Post, or a new one). Actions
+  Sign in. Signing in carries the visitor's unsent Post into the reader's own (a blank Post, or a new one; one with a picture still uploading is not blank). Actions
   that publish are drawn off (those without a count are not drawn: a
   visitor never had them) and Follow is off. Signed in with only a public key (owner, 2026-11-28), everything stays
   in its place, drawn off: Post, Attach, every note action, the menu's Mute, Pin and Delete, Follow, Join, New

@@ -55,6 +55,22 @@ export function removeDraft(id: string): ArticleDraft | undefined {
   return gone;
 }
 
+/** A publication that settled after its editor closed: the kept draft takes it, with what was typed since. */
+export function recordPublished(
+  id: string,
+  { as, ...record }: Required<Pick<ArticleDraft, 'as' | 'publishedAt' | 'published'>>,
+): void {
+  const kept = getDraft(id);
+  if (kept) putDraft({ ...kept, ...record, as: kept.as ?? as });
+}
+
+/** An editor opened before that publication settled holds an older copy: it takes the kept record too. */
+export function withPublished(d: ArticleDraft): ArticleDraft {
+  const kept = d.published === undefined ? getDraft(d.id) : undefined;
+  if (kept?.published === undefined) return d;
+  return { ...d, as: kept.as, publishedAt: kept.publishedAt, published: kept.published };
+}
+
 /** What publishing sends, as one string: equal means nothing changed since. */
 export const contentOf = (d: ArticleDraft): string =>
   JSON.stringify([d.title, d.summary, d.image, d.topics, d.body]);

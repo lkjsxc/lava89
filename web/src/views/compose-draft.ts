@@ -19,6 +19,8 @@ export type ComposeState = {
   /** Custom emoji put into the text with the picker. */
   emoji?: readonly Emoji[];
   media?: Uploaded[];
+  /** A chosen file is not uploaded yet. It lives in the mounted composer only. */
+  attaching?: true;
   mentions?: Mention[];
 };
 

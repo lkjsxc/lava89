@@ -129,9 +129,16 @@ export function createOpener(p: OpenParts): Opener {
     if (kind === 'settings' && state && 'at' in state) return intoSettings(from, state, opts);
     open(from, kind, state, opts);
   };
-  const blankPost = (s: { text?: string; media?: unknown[]; quote?: unknown; replyTo?: unknown }) =>
+  const blankPost = (s: {
+    text?: string;
+    media?: unknown[];
+    attaching?: unknown;
+    quote?: unknown;
+    replyTo?: unknown;
+  }) =>
     !String(s.text ?? '').trim() &&
     !(Array.isArray(s.media) && s.media.length) &&
+    !s.attaching &&
     !s.quote &&
     !s.replyTo;
   // A quote, or a visitor's text carried through sign-in, goes into a blank Post when there is one.
