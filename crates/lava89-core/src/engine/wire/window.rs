@@ -2,7 +2,8 @@
 use super::{Anchor, Query, Session};
 use crate::engine::{Engine, protocol::InitialWindow, protocol::Input, windows::HEAD_ROWS};
 use serde::Deserialize;
-use serde_json::Value;
+#[path = "window_range.rs"]
+mod range;
 
 #[derive(Deserialize)]
 pub struct RetryHistory {
@@ -207,40 +208,5 @@ impl Session {
                 after,
             },
         }])
-    }
-
-    pub(super) fn source_position(
-        &self,
-        sub: &str,
-        e: &Engine,
-        rows: &[Value],
-        key: &str,
-    ) -> usize {
-        rows.iter()
-            .position(|row| row["key"].as_str() == Some(key))
-            .unwrap_or_else(|| {
-                if self.view(sub, e).is_some_and(|view| {
-                    crate::engine::even_history::holds_anchor(&e.store, view, key)
-                }) {
-                    rows.len()
-                } else {
-                    0
-                }
-            })
-    }
-
-    pub(super) fn source_range(&self, sub: &str, e: &Engine, rows: &[Value]) -> (usize, usize) {
-        let Some((anchor, before, after)) = self.windows.get(sub) else {
-            return (0, 50);
-        };
-        let position = |key: &str| rows.iter().position(|r| r["key"].as_str() == Some(key));
-        if let Some(tail) = self.head_tails.get(sub) {
-            let through = position(tail).map_or(0, |i| i + 1);
-            return (0, (*after).max(through).min(HEAD_ROWS));
-        }
-        let at = anchor
-            .as_deref()
-            .map_or(0, |key| self.source_position(sub, e, rows, key));
-        (at.saturating_sub(*before), at.saturating_add(*after))
     }
 }

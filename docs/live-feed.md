@@ -13,10 +13,11 @@ projects arrivals above that window's anchor and the interface draws them as
 they arrive. The keeper restores the same note and offset after drawing.
 Returning to the top by scrolling shows the new rows and resumes the head.
 Pressing the pill requests the head and releases the selection. Both paths
-tell the Worker which older row was already loaded. The head window grows
-with new arrivals, preserving that older boundary up to 6800 rows. Beyond
-the bound the Worker trims the far end. The loaded window and existing relay
-history cursor stay with the open tab.
+tell the Worker which older row was already loaded. The head window keeps
+the rows loaded so far (at most 6800), and from then on each arrival takes
+the place of the oldest one, so a page left at the head all day stays the
+same size. Rows that leave stay in the store and page back in on scroll. The
+existing relay history cursor stays with the open tab.
 
 The pill counts projected rows above the reading position or keyboard
 selection, up to the last read head.

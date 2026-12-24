@@ -70,6 +70,17 @@ impl Engine {
             self.pace.due = true;
         }
         v.window = Some(window.clone());
+        // The loaded tail sets how many rows a returning reader keeps. From then on an arrival takes the
+        // place of the oldest one: a page left at the head all day must not grow by a row per post.
+        if v.head_through.as_ref().is_some_and(|tail| {
+            window
+                .events
+                .iter()
+                .any(|e| super::rich::anchored(&self.store, e, tail, &v.query))
+        }) {
+            v.after = window.quota.saturating_sub(1);
+            v.head_through = None;
+        }
         let (fresh, own_head) = window.fresh;
         let unavailable = window
             .held
