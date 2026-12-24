@@ -187,19 +187,29 @@ impl Inbox {
         if self.marks.len() >= 4096 && !self.marks.contains_key(&key) {
             return Err("too-large");
         }
-        let rows: Vec<_> = self
-            .messages
-            .iter()
-            .filter(|((a, _), m)| a == account && m.conversation == room)
-            .map(|(_, m)| m)
-            .collect();
-        let at = rows.iter().map(|m| m.at).max().ok_or("not-found")?;
-        let ids = rows
-            .into_iter()
-            .filter(|m| m.at == at)
-            .map(|m| m.id.clone())
-            .collect();
-        self.marks.insert(key, Mark { at, ids });
+        // A restart decrypts wraps out of order, so the newest row held now can be
+        // older than what was already read. The watermark only moves forward.
+        let mut mark = self.marks.get(&key).cloned().unwrap_or_default();
+        let mut found = false;
+        for ((owner, _), row) in &self.messages {
+            if owner != account || row.conversation != room {
+                continue;
+            }
+            found = true;
+            if row.at > mark.at {
+                mark = Mark {
+                    at: row.at,
+                    ids: BTreeSet::new(),
+                };
+            }
+            if row.at == mark.at {
+                mark.ids.insert(row.id.clone());
+            }
+        }
+        if !found {
+            return Err("not-found");
+        }
+        self.marks.insert(key, mark);
         self.revision = self.revision.wrapping_add(1);
         Ok(())
     }

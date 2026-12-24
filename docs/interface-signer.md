@@ -64,6 +64,7 @@ waiting. Index and rules: [interface-specs.md](interface-specs.md). It extends P
 - Cancel: the button is pressable again and its line says `signer.cancelledSignIn`. A later answer from the
   extension is ignored; no account is added from it.
 - Not found at the deadline: the existing `account.fail.missing` words. Refused: `account.fail.refused`.
+  A remote signer that refuses or does not answer: `account.fail.remote`.
 
 ### Keys and reading order
 

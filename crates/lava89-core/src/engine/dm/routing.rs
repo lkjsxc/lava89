@@ -32,6 +32,7 @@ pub fn destinations(store: &Store, recipient: &str) -> Result<Vec<Destination>, 
         .collect())
 }
 pub fn advertisement(
+    store: &Store,
     account: &str,
     relays: &[String],
     now: u64,
@@ -43,9 +44,13 @@ pub fn advertisement(
     for url in relays {
         seen.insert(crate::engine::settings::strict_relay(url).ok_or("rejected")?);
     }
+    // Relays and the store keep the newer list, so a save must follow the one it replaces.
+    let next = store
+        .replaceable(account, 10050)
+        .map_or(0, |list| list.created_at.saturating_add(1));
     Ok(lava89_protocol::UnsignedNostrEvent {
         pubkey: account.into(),
-        created_at: now,
+        created_at: now.max(next),
         kind: 10050,
         tags: seen.into_iter().map(|r| vec!["relay".into(), r]).collect(),
         content: String::new(),

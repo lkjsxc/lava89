@@ -37,7 +37,7 @@ the frame watch uses it only with protocol 8.
 `dm.send` takes an account and a draft containing recipients, text and optional
 replyTo, subject and custom emoji. `dm.seen` succeeds after its read-mark disk
 transaction. `dm.relays.save` publishes the account's kind-10050 inbox list;
-an empty list explicitly withdraws those routes. `Account.inbox` supplies a
+an empty list explicitly withdraws those routes. A save is dated after the list it replaces. `Account.inbox` supplies a
 known current list. Omission is not evidence of an empty list; a list query's
 settled unsupported/not-found result separately proves missing own inboxes.
 
@@ -108,7 +108,7 @@ Lock, removal, signer replacement and Worker stop invalidate the original
 account/client identities before delayed effects can reuse private state.
 A hidden or closed reading view releases its read jobs and network wants.
 
-Read markers contain timestamps and IDs under the local `dm-seen-v1` key.
+Read markers contain timestamps and IDs under the local `dm-seen-v1` key and only move forward.
 Lock retains them. A marker-load failure stays failed until explicit reopen;
 unknown durable unread state is not replaced with invented default counts.
 Existing unencrypted local keys keep their explicit migration path in
