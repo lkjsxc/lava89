@@ -33,7 +33,18 @@ fn a_padded_paragraph_is_its_first_words() {
         "\u{3000}".repeat(40)
     );
     assert_eq!(title_name(&name), "田中さくら…");
-    assert_eq!(title_name("★\nMio"), "Mio…");
+    let long = "a paragraph that does not fit beside it";
+    assert_eq!(title_name(&format!("★\nMio\n{long}")), "Mio…");
+    assert_eq!(title_name(&format!(":star:\nMio\n{long}")), "Mio…");
+}
+
+#[test]
+fn a_name_in_parts_that_fits_is_said_whole() {
+    assert_eq!(title_name("Mina Sato\n(parody)"), "Mina Sato (parody)");
+    assert_eq!(title_name(":star:\nMio"), "Mio");
+    assert_eq!(title_name("Sa\u{200B}m"), "Sa\u{200B}m");
+    assert_eq!(title_name("山田\u{3000}太郎"), "山田\u{3000}太郎");
+    assert_eq!(title_name("Mina\tSato"), "Mina Sato");
 }
 
 #[test]
@@ -48,7 +59,11 @@ fn an_emoji_is_never_cut_in_two_and_codes_give_way_to_words() {
         format!("{}…", "🇯🇵".repeat(14))
     );
     assert_eq!(title_name("佐藤健二 :neko::neko:"), "佐藤健二");
+    assert_eq!(title_name("佐藤健二:neko:"), "佐藤健二");
     assert_eq!(title_name(":neko:"), ":neko:");
+    for name in ["Team:Red:Blue", "did:plc:abc"] {
+        assert_eq!(title_name(name), name);
+    }
 }
 
 #[test]

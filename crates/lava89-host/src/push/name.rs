@@ -1,6 +1,7 @@
 //! A person's name as a notification title says it. A name is relay text of any length; the title is one short line
-//! that must still reach its verb ("… reacted to your note"). The same rules as the interface's own sentences
-//! (web/src/shared/names.ts, `sentenceName`): the part the writer set apart, on one line, cut to 28 columns.
+//! that must still reach its verb ("… reacted to your note"). As in the interface's own sentences
+//! (web/src/shared/names.ts, `sentenceName`) it is the part the writer set apart, on one line, cut to 28 columns.
+//! Unlike there, no profile stands beside a title, so a name that fits whole is said whole: "Mina (parody)".
 
 /// Columns for a name in a sentence: a Latin letter takes one, a kana, kanji or emoji two.
 const ROOM: usize = 28;
@@ -55,11 +56,12 @@ fn wide(c: char) -> bool {
 /// The parts the writer set apart by a line break or by padding no name has inside it, each on one line.
 fn parts(name: &str) -> Vec<String> {
     let mut parts = vec![String::new()];
-    let (mut gap, mut broken) = (0, false);
+    let (mut gap, mut broken, mut lone) = (0, false, ' ');
     for c in name.chars().filter(|c| !dropped(*c)) {
         if blank(c) {
             gap += 1;
             broken |= line_break(c);
+            lone = if gap > 1 || c.is_control() { ' ' } else { c };
             continue;
         }
         if broken || gap >= 4 {
@@ -67,7 +69,7 @@ fn parts(name: &str) -> Vec<String> {
         }
         if let Some(part) = parts.last_mut() {
             if gap > 0 && !part.is_empty() {
-                part.push(' ');
+                part.push(lone);
             }
             part.push(c);
         }
@@ -77,34 +79,37 @@ fn parts(name: &str) -> Vec<String> {
     parts
 }
 
-/// `:code:` of a custom emoji is a picture in the interface and noise in a title: it goes when other words remain.
-fn without_codes(line: &str) -> String {
+/// `line` without the `:code:` of its custom emoji, a picture in the interface and noise in a title. One between two
+/// letters is part of a word (`did:plc:abc`). None when no letter is left.
+fn words(line: &str) -> Option<String> {
     let code = |s: &str| {
         !s.is_empty()
             && s.len() <= 64
             && s.bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
     };
+    let letter = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
     let mut out = String::new();
     let mut rest = line;
     while let Some(at) = rest.find(':') {
         let after = &rest[at + 1..];
         out.push_str(&rest[..at]);
-        match after.find(':').filter(|&end| code(&after[..end])) {
-            Some(end) => rest = &after[end + 1..],
-            None => {
-                out.push(':');
-                rest = after;
-            }
+        let end = after.find(':').filter(|&end| {
+            code(&after[..end])
+                && !(letter(out.chars().last()) && letter(after[end + 1..].chars().next()))
+        });
+        if let Some(end) = end {
+            rest = &after[end + 1..];
+        } else {
+            out.push(':');
+            rest = after;
         }
     }
     out.push_str(rest);
-    let out = out.split_whitespace().collect::<Vec<_>>().join(" ");
-    if out.chars().any(char::is_alphanumeric) {
-        out
-    } else {
-        line.to_owned()
+    if out.len() < line.len() {
+        out = out.split_whitespace().collect::<Vec<_>>().join(" ");
     }
+    out.chars().any(char::is_alphanumeric).then_some(out)
 }
 
 /// The start of `line` that fits, and whether anything was left out. A joined emoji or a flag is never cut in two.
@@ -137,12 +142,15 @@ fn cut(line: &str) -> (String, bool) {
 /// The name for a title; empty when nothing in it would be drawn.
 pub(super) fn title_name(name: &str) -> String {
     let parts = parts(name);
-    let own = parts.iter().find(|p| p.chars().any(char::is_alphanumeric));
-    let line = own.map_or_else(|| parts.join(" "), |part| without_codes(part));
-    let (mut said, short) = cut(&line);
-    if short || (own.is_some() && parts.len() > 1) {
-        said.push('…');
+    let whole = parts.join(" ");
+    let (mut said, short) = cut(&words(&whole).unwrap_or(whole));
+    if !short {
+        return said;
     }
+    if let Some(own) = parts.iter().find_map(|part| words(part)) {
+        said = cut(&own).0;
+    }
+    said.push('…');
     said
 }
 
