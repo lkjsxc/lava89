@@ -1,11 +1,12 @@
-import type { Account } from '../engine/protocol.ts';
+import type { Account, Author } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { saidName } from './parts.ts';
+import { tellApart } from './tell-apart.ts';
 
 export function createLocalRemoval(
   account: Account,
   replacement: boolean,
+  accounts: () => readonly Author[],
   actions: { backup?: () => void; cancel(): void; confirm(): void },
 ) {
   const deadline = performance.now() + 5000;
@@ -46,7 +47,7 @@ export function createLocalRemoval(
     h('div', { class: 'aask-actions' }, backup, h('span', { class: 'abtns' }, drop, stop)),
   );
   const sync = (next: Account) => {
-    const name = saidName(next.author);
+    const name = tellApart(next.author, accounts());
     const heading = t(replacement ? 'account.replace.title' : 'account.remove.local.title', {
       name,
     });

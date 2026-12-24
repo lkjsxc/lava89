@@ -164,6 +164,23 @@ export async function stressChecks(open: Open, check: Check, shot?: Shot): Promi
         all.filter((e) => e.clientWidth < Math.min(24, e.scrollWidth)).map((e) => e.textContent),
       );
     check(`every act row keeps room for its name at ${width}`, names.length === 0, names);
+    // A short name beside an address that has to shrink is not cut by the fraction of a pixel shrinking takes.
+    const cut = await page
+      .locator('.view[data-kind="notifications"]:visible .nhead > .name')
+      .evaluateAll((all) =>
+        all.flatMap((e) => {
+          const nip = e.parentElement?.querySelector<HTMLElement>(':scope > .nip');
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const lost = range.getBoundingClientRect().width - e.getBoundingClientRect().width;
+          return nip && nip.clientWidth > 0 && lost > 0.02 ? [`${e.textContent}: ${lost}`] : [];
+        }),
+      );
+    check(
+      `a name beside a shrinking address is whole at ${width}`,
+      cut.length === 0,
+      cut.slice(0, 4),
+    );
     // A mention of them, chosen in the composer, is a chip under the field.
     await front('compose');
     const field = page.locator('.view[data-kind="compose"]:visible textarea');

@@ -127,20 +127,25 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
     askingRemote = account.signer === 'remote' ? pubkey : '';
     if (askingRemote) return draw();
     dropBox();
-    const handle = createLocalRemoval(account, token !== undefined, {
-      backup: canKey(env) ? () => openBox(pubkey, 'backup') : undefined,
-      cancel: () => {
-        dropRemoval();
-        draw();
-        focusRow(pubkey);
+    const handle = createLocalRemoval(
+      account,
+      token !== undefined,
+      () => env.engine.accounts.get().accounts.map((a) => a.author),
+      {
+        backup: canKey(env) ? () => openBox(pubkey, 'backup') : undefined,
+        cancel: () => {
+          dropRemoval();
+          draw();
+          focusRow(pubkey);
+        },
+        confirm: () => {
+          if (!token) return void remove(account);
+          dropRemoval(false);
+          draw();
+          void act({ a: 'account.replace', token, accept: true });
+        },
       },
-      confirm: () => {
-        if (!token) return void remove(account);
-        dropRemoval(false);
-        draw();
-        void act({ a: 'account.replace', token, accept: true });
-      },
-    });
+    );
     removal = { pubkey, token, handle };
     draw();
     handle.focus();

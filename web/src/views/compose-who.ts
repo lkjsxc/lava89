@@ -10,6 +10,7 @@ import { useAccount } from './account-switch.ts';
 import { ability, readOnlyLine } from './can.ts';
 import { avatar, displayName, saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { tellApart } from './tell-apart.ts';
 
 export type Who = {
   /** The account button (empty when signed out). */
@@ -33,7 +34,10 @@ export function createWho(
     const a = env.engine.accounts.get();
     openMenu(env.layer, el, [
       ...a.accounts.map((x) => ({
-        label: `${x.author.pubkey === a.active ? '✓ ' : ''}${saidName(x.author)}`,
+        label: `${x.author.pubkey === a.active ? '✓ ' : ''}${tellApart(
+          x.author,
+          a.accounts.map((y) => y.author),
+        )}`,
         run: () => void useAccount(env.engine, env.layer, x.author.pubkey),
       })),
       { label: t('view.account'), run: () => env.open('account') },

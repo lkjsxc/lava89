@@ -5,7 +5,7 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { type Ability, abilityText, drawOff } from './can.ts';
 import { act } from './note-actions.ts';
-import { faceButton, how, nameButton, plainName } from './parts.ts';
+import { faceButton, how, nameButton, plainName, saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 /** Not followed yet, not the reader, not muted: who "Follow new" adds. */
@@ -57,7 +57,7 @@ export function memberRow(row: PersonRow, m: MemberEnv): HTMLElement {
           'data-f': 'pick',
           checked: m.selected(row.author.pubkey),
           disabled: m.busy,
-          'aria-label': t('fpack.select', { name }),
+          'aria-label': t('fpack.select', { name: saidName(row.author) }),
           onchange: (e) => m.select(row.author.pubkey, (e.target as HTMLInputElement).checked),
           onclick: (e) => e.stopPropagation(),
         })

@@ -26,7 +26,8 @@ launcher, workspaces and settings page, with lava89's own colours. When in doubt
   (a field's hint, a toast, a question, a menu item, "Followed by") it is cut to 28 columns, 14 kana or kanji, or to
   the short name its writer set apart with a break or padding (`shared/names.ts`: `saidName`, never `plainName`). A
   profile's heading folds past 80 columns behind Show more, as a paragraph there pushed the profile off a phone. On a
-  short act row a zap says only its amount, so the name keeps its room. Nothing pushes a time, an action or a close button out of view; the
+  short act row a zap says only its amount, so the name keeps its room. Where the reader acts on one of several people
+  whose names a sentence cannot tell apart (their accounts, a mention), the end of the key follows it. Nothing pushes a time, an action or a close button out of view; the
   mock's `stress` world and `scripts/smoke-stress.ts` hold this at 1440 and 390.
 
 ## Custom tabs

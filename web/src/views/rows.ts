@@ -86,7 +86,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       event,
       row.lud16,
     );
-  const banner = headerBanner(row.banner, env, t('media.profileBanner', { name: plainName(a) }));
+  const banner = headerBanner(row.banner, env, t('media.profileBanner', { name: saidName(a) }));
   return h(
     'section',
     { class: unnamed(a) ? 'profile pending' : 'profile' },
@@ -95,7 +95,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       'div',
       { class: 'phead' },
       headerAvatar(a, 'av xl', env, (author) =>
-        t('media.profilePicture', { name: plainName(author) }),
+        t('media.profilePicture', { name: saidName(author) }),
       ),
       h(
         'div',

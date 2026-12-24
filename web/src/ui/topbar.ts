@@ -16,7 +16,8 @@ import { ALL_RELAYS } from '../shared/tab-link.ts';
 import { buildText } from '../views/about-facts.ts';
 import { useAccount } from '../views/account-switch.ts';
 import { lockedAccount } from '../views/account-vault.ts';
-import { avatar, plainName, saidName } from '../views/parts.ts';
+import { avatar, plainName } from '../views/parts.ts';
+import { tellApart } from '../views/tell-apart.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
 import { bindTabGrab } from '../wm/tab-drag.ts';
 import { mountOfflineLine } from './offline-line.ts';
@@ -77,7 +78,10 @@ export function createTopBar(
         ...(me
           ? [
               {
-                label: saidName(me.author),
+                label: tellApart(
+                  me.author,
+                  a.accounts.map((y) => y.author),
+                ),
                 sub: t('view.profile'),
                 lead: avatar(me.author, 'av'),
                 run: () =>
@@ -95,7 +99,10 @@ export function createTopBar(
             ]
           : []),
         ...others.map((x, i) => ({
-          label: `${saidName(x.author)}${x.signer === 'none' ? ` (${t('account.signer.none')})` : ''}`,
+          label: `${tellApart(
+            x.author,
+            a.accounts.map((y) => y.author),
+          )}${x.signer === 'none' ? ` (${t('account.signer.none')})` : ''}`,
           lead: avatar(x.author, 'av sm'),
           sep: i === 0,
           run: () => void useAccount(o.engine, o.layer, x.author.pubkey),

@@ -86,18 +86,18 @@ export function emojiImg(
 
 export const displayName = (a: Author): Child[] =>
   a.profileName !== undefined ? [oneLine(a.name)] : withEmoji(nameOf(a), a.emoji);
-const CODES = /\s*:[A-Za-z0-9_-]+:/g;
+const CODE = /:[A-Za-z0-9_-]+:/g;
+const CODES = / ?:[A-Za-z0-9_-]+:/g; // on one line, where a run of blanks is one
 /** The name as plain text, whole, where it stands alone (tab titles, tooltips, a line cut by its own box). */
 export const plainName = (a: Author): string =>
   a.profileName !== undefined
     ? oneLine(a.name)
     : nameOf(a).replace(CODES, '').trim() || shortNpub(a);
 /** The name inside a sentence of the interface: cut, so a long one never becomes the sentence. */
-export const saidName = (a: Author): string =>
-  unnamed(a)
-    ? shortNpub(a)
-    : sentenceName(a.profileName !== undefined ? a.name : a.name.replace(CODES, '')) ||
-      shortNpub(a);
+export const saidName = (a: Author): string => {
+  const raw = a.profileName !== undefined ? a.name : a.name.replace(CODE, '');
+  return unnamed(a) ? shortNpub(a) : sentenceName(raw) || shortNpub(a);
+};
 
 /** A person's name as a button that opens their profile. */
 export function nameButton(

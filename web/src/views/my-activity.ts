@@ -16,6 +16,7 @@ import {
   matchesActivity,
   projectActivity,
 } from './my-activity-model.ts';
+import { plainName } from './parts.ts';
 import type { ViewEnv } from './view-def.ts';
 
 function activityIcon(item: ActivityItem): ReturnType<typeof icon> {
@@ -43,7 +44,10 @@ function activityIcon(item: ActivityItem): ReturnType<typeof icon> {
 function activityRow(item: ActivityItem, env: ViewEnv): HTMLElement {
   const person = item.author ?? (item.pubkey ? knownPerson(item.pubkey) : undefined);
   const label =
-    item.snippet || person?.name || item.pubkey?.slice(0, 8) || item.target?.slice(0, 8);
+    item.snippet ||
+    (person && plainName(person)) ||
+    item.pubkey?.slice(0, 8) ||
+    item.target?.slice(0, 8);
   const target = item.napplet
     ? () => env.open('napplet', { ref: item.napplet })
     : item.target

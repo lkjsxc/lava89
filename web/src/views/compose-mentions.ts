@@ -18,6 +18,7 @@ import { adjustMentions } from './compose-mention-range.ts';
 import { createMentionRequest } from './compose-mention-request.ts';
 import { plainName, saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { keyEnd } from './tell-apart.ts';
 
 type State = { mentions?: Mention[]; replyTo?: string; quote?: string };
 const ADDRESS = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -60,7 +61,10 @@ export function createMentions(
     answered = looking = failed = resolved = false;
   };
   const take = (author: Author): void => {
-    const label = `@${saidName(author)}`;
+    const said = `@${saidName(author)}`;
+    // Two people under one label could not be told apart when one of them is deleted: the wrong one would be notified.
+    const taken = state.mentions?.some((m) => m.label === said && m.pubkey !== author.pubkey);
+    const label = taken ? `${said} (${keyEnd(author)})` : said;
     area.setRangeText(`${label} `, start, end, 'end');
     adjust();
     (state.mentions ??= []).push({
@@ -198,7 +202,12 @@ export function createMentions(
     );
   };
   const adjust = (): void => {
-    state.mentions = adjustMentions(state.mentions ?? [], previous, area.value);
+    state.mentions = adjustMentions(
+      state.mentions ?? [],
+      previous,
+      area.value,
+      area.selectionStart,
+    );
     previous = area.value;
   };
   const input = (): void => {

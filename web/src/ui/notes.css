@@ -42,9 +42,9 @@
 .emo { height: 1.25em; object-fit: contain; vertical-align: -0.25em; -webkit-touch-callout: none; }
 .emo.efail { display: inline-block; height: 1.25em; line-height: 1.25em; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .emo.efail.held { font-size: 0.6em; height: 2.0833em; line-height: 2.0833em; vertical-align: -0.4167em; text-align: center; }
-/* The name wins (owner, 2026-12-02): the NIP-05 shrinks a thousand times faster than the name, so the name keeps its
-   whole width until the address is gone, and the address gives way to an ellipsis (its title says it whole). */
-.nip { display: inline-flex; align-items: center; gap: 2px; flex: 0 1000 auto; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12.5px; white-space: nowrap; }
+/* The name wins (owner, 2026-12-02): the NIP-05 shrinks 100000 times faster than the name (at 1000 a long address
+   still took a fraction of a pixel, and the ellipsis then ate a letter of a short name), so the name keeps its whole width until the address is gone, and the address gives way to an ellipsis (its title says it whole). */
+.nip { display: inline-flex; align-items: center; gap: 2px; flex: 0 100000 auto; min-width: 0; overflow: hidden; color: var(--faint); font-size: 12.5px; white-space: nowrap; }
 /* Under 7em of room the address would be a lone mark and "...", so it goes whole: it wraps to a second line that the
    one-line height hides. The first line is an empty character, which also keeps the baseline. */
 .nhead > .nip { flex-wrap: wrap; gap: 0; height: 1.4em; }
@@ -150,7 +150,7 @@ img.emo:focus-visible, .uemo:focus-visible { outline: 2px solid var(--accent); o
 @media (pointer: fine) { .tmoment:hover > time { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; } }
 /* "via <client>" (interface-client.md): quiet text just before the time; it gives way before the NIP-05 does (twice as
    fast, still far slower than the name), down to a few letters ("via r..."), and under 340px of tile it is not drawn. */
-.nhead > .via { flex: 0 2000 auto; min-width: min(4.5em, 22%); margin-left: auto; overflow: hidden; color: var(--faint); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.nhead > .via { flex: 0 200000 auto; min-width: min(4.5em, 22%); margin-left: auto; overflow: hidden; color: var(--faint); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .nhead > button.via { margin: -6px 0 -6px auto; padding: 6px 0; line-height: inherit; }
 @media (pointer: fine) { .nhead > button.via:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; } }
 .nhead > .via + .tmoment, .nhead > .via + time { margin-left: 0; }
