@@ -131,6 +131,7 @@ impl Network {
                 self.reported.insert(sub, state.into());
             }
         }
+        self.hold_library_reads(now);
         let expired: Vec<_> = self
             .requests
             .iter()

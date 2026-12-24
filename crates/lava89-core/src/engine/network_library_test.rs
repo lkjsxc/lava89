@@ -9,6 +9,8 @@ mod eose;
 mod publish;
 #[path = "network_library_replay_test.rs"]
 mod replay;
+#[path = "network_library_slow_test.rs"]
+mod slow;
 
 const RELAY: &str = "wss://library.test/";
 const NOW: u64 = 10_000;

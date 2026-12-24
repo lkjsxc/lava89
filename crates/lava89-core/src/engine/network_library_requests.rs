@@ -56,3 +56,25 @@ impl LibraryNetwork {
         }
     }
 }
+
+impl Network {
+    /// The library caller owns its deadline. Keep a slow answer's wire open and
+    /// wait longer on each retry. Yield sooner while another read needs the slot.
+    pub(in crate::engine::network) fn hold_library_reads(&mut self, now: u64) {
+        let queued: BTreeSet<_> = self
+            .requests
+            .values()
+            .filter(|r| !r.sent && !r.complete && !r.eose && now >= r.ready_at)
+            .map(|r| r.relay.clone())
+            .collect();
+        for r in self.requests.values_mut().filter(|r| {
+            r.purpose == "library" && r.sent && !r.eose && !r.complete && now >= r.deadline
+        }) {
+            let waits = if queued.contains(&r.relay) { 5 } else { 30 };
+            let until = r
+                .sent_at
+                .saturating_add(r.retry_delay.saturating_mul(waits));
+            r.deadline = r.deadline.max(until.min(now.saturating_add(5_000)));
+        }
+    }
+}
