@@ -4,6 +4,8 @@
    a pane is as narrow as a phone. Thresholds are the measured room at 390 px (docs/design.md, act rows). */
 .nfaces { container: arow / inline-size; }
 .ashort-mark, .ashort-glyph { display: none; flex: none; align-items: center; margin-left: 4px; color: var(--faint); font-size: 12px; font-weight: 400; line-height: 1; }
+/* On the name's line, level with it: the mark is no taller than the words it stands for. */
+.nwho .ashort-target { display: inline-flex; align-items: center; }
 .ashort-glyph .i { width: 14px; height: 14px; }
 .ashort-glyph .emo, .ashort-glyph .uemo { height: 14px; font-size: 13px; opacity: 0.85; }
 /* The words become the marks: the reader's own reaction or the repost icon, and "+N". */
@@ -16,22 +18,24 @@
   .ashort-more > .ashort-mark { display: inline-block; }
 }
 /* Still short: the target mark goes (its words stay in the row's title) before the name is cut below its minimum. */
-@container arow (max-width: 250px) { .ashort-target { display: none; } }
+@container arow (max-width: 250px) { .nwho .ashort-target { display: none; } }
 /* The repost line sits in the view, not in an act row: it follows the view's width. */
 @container (max-width: 460px) {
   .rline .ashort-more > .ashort-words { display: none; }
   .rline .ashort-more > .ashort-mark { display: inline-block; }
-  .rline > .rdid { margin-left: -2px; }
+  .rline > .rdid { margin-left: 0; }
 }
 /* Repost and act context lines over a note at 390 px (notes.css holds their wide layout). */
 @container (max-width: 460px) {
   /* Pack the name at its minimum before distributing spare room. The controls wrap only
      if the fixed marks, whole phrase, minimum name and time cannot fit beside them. */
   :is(.ctx.rline, .ctx.act-context) { gap: 1px; flex-wrap: wrap; }
+  .ctx.rline > .i { margin-right: 3px; }
   .act-context > .act-chip.rchip { padding-inline: 4px; }
   .ctx.act-context > .act-phrase { flex: 1 1 0; min-width: min-content; }
   .ctx.act-context .name { width: 0; flex: 1 1 0; max-width: max-content; }
-  .ctx.rline > .rwho { flex: 1 1 0; }
-  .ctx.rline > .rwho > .name:only-of-type { width: 0; flex: 1 1 0; max-width: max-content; }
-  :is(.ctx.rline, .ctx.act-context) > :is(time, .tmoment)::before { margin-right: 2px; }
+  /* It grows no wider than the name, so "+1 reposted" follows the name instead of standing across a gap. */
+  .ctx.rline > .rwho { flex: 1 1 0; max-width: max-content; }
+  .ctx.rline > .rwho > .name:only-of-type { flex: 0 1 auto; max-width: 100%; }
+  :is(.ctx.rline, .ctx.act-context) > :is(time, .tmoment)::before { margin: 0 3px 0 2px; }
 }

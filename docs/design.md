@@ -343,7 +343,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   hex. When the name comes the header line is redrawn and the face's initial
   updates in place. Text, folds and loaded pictures stay. Tab titles follow.
 - Absolute times under day separators say `HH:mm` when the note and divider share a local day; cross-day reposts retain the original date. Elsewhere older rows include the full date; every time tooltip has the full date and time. Relative time applies in every feed and is off by default.
-- Above the header, in `--faint`: who reposted.
+- Above the header, in `--faint`: who reposted. The words follow the name at any width; a short name leaves its room at the
+  line's end, not inside the sentence. A line of words alone (a kind, Pinned, a channel) starts where the name below does.
 - Replies (owner, 2026-12-02: show what a reply answers in timelines and notifications). Outside a thread a reply
   carries its direct parent above it as a threaded pair, as X, Misskey and nostter do: the parent in the same avatar
   column (full-size face, name, time, at most three lines of text in `--muted`, its pictures small, a mark for quotes,
