@@ -425,7 +425,7 @@ export const en = {
     'Their Lightning service declined to make an invoice. Nothing was paid.',
   'error.not-found': 'It could not be found.',
   'error.internal': 'lava89 ran into an unexpected problem. If it happens again, reload the page.',
-  'error.stale-list': 'Your pinned notes changed elsewhere. Try again.',
+  'error.stale-list': 'Your list changed elsewhere. Try again.',
   'error.list-edit-pending':
     'An earlier list change is still waiting for your signer. Approve or cancel it there first.',
   'act.reply': 'Reply',

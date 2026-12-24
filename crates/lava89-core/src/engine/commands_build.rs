@@ -115,6 +115,7 @@ impl Engine {
                     return Err("rejected");
                 }
                 e.kind = 10005;
+                profile_base = self.store.replaceable(account, 10005);
                 self.edit_list(&mut e, "e", id, on)?;
             }
             Action::ChannelSave { id, channel } => self.channel_save(&mut e, id, channel)?,
@@ -169,6 +170,7 @@ impl Engine {
             }
             Action::Bookmark { id, value } => {
                 e.kind = 10003;
+                profile_base = self.store.replaceable(account, 10003);
                 self.edit_list(&mut e, "e", id, value)?;
             }
             Action::Pin { id, value } => {

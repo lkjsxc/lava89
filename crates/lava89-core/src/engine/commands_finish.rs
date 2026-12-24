@@ -41,7 +41,7 @@ impl Engine {
         let stale_emoji = crate::engine::emoji_home::stale(&self.store, &event, base_id);
         if stale_feed
             || stale_emoji
-            || (matches!(event.kind, 0 | 3 | 10000 | 10001 | 10030)
+            || (matches!(event.kind, 0 | 3 | 10000 | 10001 | 10003 | 10005 | 10030)
                 && self
                     .store
                     .replaceable(&event.pubkey, event.kind)

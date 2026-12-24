@@ -430,7 +430,7 @@ export const ja: Record<keyof typeof en, string> = {
   'error.not-found': '見つかりませんでした。',
   'error.internal':
     'lava89 の内部で予期しない問題が起きました。繰り返すときは、ページを再読み込みしてください。',
-  'error.stale-list': 'ピン留めがほかで変更されました。もう一度お試しください。',
+  'error.stale-list': '一覧がほかで変更されました。もう一度お試しください。',
   'error.list-edit-pending':
     '前の一覧の変更が、まだ署名を待っています。先に署名アプリで承認するか取り消してください。',
   'act.reply': '返信',

@@ -1,12 +1,13 @@
 //! Explicit list edits own their lookup until ready or the 20-second deadline.
-//! Follow and mute edits (kinds 3 and 10000) build on the held list only after this edit's read was answered by
-//! every relay it went to (the account's write relays among them) after the edit began (Duet 52). One relay
+//! Follow, mute and bookmark edits (kinds 3, 10000 and 10003) build on the held list only after this edit's read was
+//! answered by every relay it went to (the account's write relays among them) after the edit began (Duet 52). One relay
 //! finishing alone, typically a fast one holding a stale copy, never establishes freshness while another relay may
 //! still hold a newer list from another device; nor does an answer from before the edit, such as the boot read of
 //! the same list, which the edit's read shares and asks again. A newer copy received meanwhile is in the Store when
 //! the edit is rebuilt; a read some relay left unanswered refuses with `list-not-fresh` at the deadline.
 use super::{
     Engine,
+    commands::SIGN_MS,
     protocol::{Action, Filters, Query, Source},
 };
 use lava89_protocol::NostrFilter;
@@ -23,12 +24,13 @@ impl Pending {
             Action::Publish { .. } => 3, // Only a whole follow list made by an applet waits here.
             Action::Mute { .. } | Action::MutePrepared { .. } => 10000,
             Action::Pin { .. } => 10001,
+            Action::Bookmark { .. } => 10003,
             _ => 10005,
         }
     }
     /// Whether this edit waits for its read to be answered across relays rather than for the list to exist.
     fn wants_fresh(&self) -> bool {
-        matches!(self.kind(), 3 | 10000)
+        matches!(self.kind(), 3 | 10000 | 10003)
     }
 }
 impl Engine {
@@ -55,7 +57,7 @@ impl Engine {
         self.replan(now);
         self.ask_fresh_list_reads(now);
     }
-    /// Asks again every relay whose answer to a pending follow or mute edit's read predates that edit. Edits of one
+    /// Asks again every relay whose answer to a pending edit's fresh read predates that edit. Edits of one
     /// list share its read, so only answers older than the oldest such edit are asked again: a newer edit waits
     /// while an older one may still use them.
     fn ask_fresh_list_reads(&mut self, now: u64) {
@@ -89,9 +91,9 @@ impl Engine {
                         ..Default::default()
                     },
                     Query {
-                        // A follow or mute edit is published to the account's write relays: read it back from
+                        // These edits are published to the account's write relays: read the list back from
                         // every one of them, not only the subset the read planner would pick for the author.
-                        filters: if matches!(kind, 3 | 10000) {
+                        filters: if matches!(kind, 3 | 10000 | 10003) {
                             Filters {
                                 relay_hints: self.account_write_relays(&account),
                                 ..Default::default()
@@ -103,6 +105,7 @@ impl Engine {
                             3 => Source::Following,
                             10000 => Source::Mutes,
                             10001 => Source::Pins,
+                            10003 => Source::Bookmarks,
                             _ => Source::Channels,
                         },
                         target: Some(account.clone()),
@@ -112,24 +115,45 @@ impl Engine {
             })
             .collect()
     }
+    fn list_edit_ready(&self, p: &Pending) -> bool {
+        if p.wants_fresh() {
+            self.queue.is_empty()
+                && self
+                    .network
+                    .list_read_ready(&p.account, p.kind(), p.started)
+        } else {
+            self.store.replaceable(&p.account, p.kind()).is_some()
+                || self.network.list_loaded(&self.store, &p.account, p.kind())
+        }
+    }
+    /// Every edit that ran out of time, and the oldest ready edit of each list. Each edit replaces the whole list, so
+    /// edits that shared a read go one at a time: the next waits for the signature before it, past its own deadline
+    /// if need be, and builds on that result. An edit begun after the signer opened is refused instead, as elsewhere.
+    fn ready_list_edits(&self, now: u64) -> Vec<String> {
+        let mut settled = Vec::new();
+        let mut next = std::collections::BTreeMap::new();
+        for (req, p) in &self.channel_pending {
+            if self.signing.values().any(|s| {
+                s.event.pubkey == p.account
+                    && s.event.kind == p.kind()
+                    && p.started <= s.deadline.saturating_sub(SIGN_MS)
+            }) {
+                continue;
+            }
+            if self.list_edit_ready(p) {
+                let first = next
+                    .entry((&p.account, p.kind()))
+                    .or_insert((p.started, req));
+                *first = (p.started, req).min(*first);
+            } else if now >= p.deadline {
+                settled.push(req.clone());
+            }
+        }
+        settled.extend(next.into_values().map(|(_, req)| req.clone()));
+        settled
+    }
     pub(super) fn resume_channel_actions(&mut self, now: u64) {
-        let ready = self
-            .channel_pending
-            .iter()
-            .filter(|(_, p)| {
-                now >= p.deadline
-                    || if p.wants_fresh() {
-                        self.queue.is_empty()
-                            && self
-                                .network
-                                .list_read_ready(&p.account, p.kind(), p.started)
-                    } else {
-                        self.store.replaceable(&p.account, p.kind()).is_some()
-                            || self.network.list_loaded(&self.store, &p.account, p.kind())
-                    }
-            })
-            .map(|(req, _)| req.clone())
-            .collect::<Vec<_>>();
+        let ready = self.ready_list_edits(now);
         if ready.is_empty() {
             // An answer an edit shares with one that just became ready is asked again only after that one used it.
             self.ask_fresh_list_reads(now);
@@ -139,7 +163,7 @@ impl Engine {
             let Some(pending) = self.channel_pending.remove(&req) else {
                 continue;
             };
-            if now >= pending.deadline {
+            if !self.list_edit_ready(&pending) {
                 // A held list that could not be confirmed is not fresh; a list never seen is not loaded.
                 let held = self
                     .store
