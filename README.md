@@ -9,6 +9,8 @@ Two optional same-origin services retrieve public page previews and send opt-in
 [device push notifications](docs/push.md). Signing keys and the reading store stay
 on the device.
 
+lava89 is owned and directed by @lkjsxc. AI coding agents, including Claude Code, write most of its code, tests and documentation under that direction.
+
 See [the origin move](docs/origin-move.md) for the previous workspace and account recovery.
 
 ## Parts
