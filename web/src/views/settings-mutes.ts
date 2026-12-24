@@ -6,6 +6,7 @@ import type { Account, MuteRow, MuteTarget, Row, SubState } from '../engine/prot
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { sentenceName } from '../shared/names.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { type Keyed, reconcile, watchList } from './lists.ts';
 import { createMuteBatch, targetKey } from './mute-batch.ts';
@@ -111,7 +112,9 @@ export function mutesEntry(env: ViewEnv): { entry: Entry; dispose: Disposer } {
     const drop = (): void => {
       edit(target, false);
       if (!hasActionWindows(env.engine))
-        toast(env.layer, t('mute.removed', { what: name }), () => edit(target, true, was));
+        toast(env.layer, t('mute.removed', { what: sentenceName(name) }), () =>
+          edit(target, true, was),
+        );
     };
     return h(
       'div',

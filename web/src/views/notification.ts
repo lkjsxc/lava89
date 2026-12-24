@@ -6,7 +6,7 @@ import { type Key, t } from '../shared/i18n.ts';
 import { actChip } from './act-context.ts';
 import { actControls } from './act-controls.ts';
 import { actFrame, actMark, sourceNote } from './act-frame.ts';
-import { shortMore, shortTarget } from './act-short.ts';
+import { shortMore, shortTarget, shortZap } from './act-short.ts';
 import { contextCard } from './event-context.ts';
 import { renderNote } from './note.ts';
 import { missingCard } from './note-card.ts';
@@ -38,6 +38,7 @@ function tail(row: NotificationRow): Child {
   const key = headline(row);
   if (!key) return '';
   const words = t(key, { sats: row.sats ?? 0 });
+  if (row.type === 'zap') return shortZap(words, t('zap.sats', { amount: row.sats ?? 0 }));
   const act = row.type === 'reaction' || row.type === 'repost' ? aboutAct(row) : undefined;
   return act ? shortTarget(words, act) : words;
 }

@@ -26,6 +26,19 @@ export function shortMore(more: number): HTMLElement | null {
   );
 }
 
+/** " zapped you 21 sats" in full; the amount alone when the row is short, as the mark at its start says it is a zap. */
+export const shortZap = (words: string, amount: string): HTMLElement =>
+  h(
+    'span',
+    { class: 'ashort-more' },
+    h('span', { class: 'ashort-words' }, words),
+    h(
+      'span',
+      { class: 'ashort-mark', role: 'img', 'aria-label': bare(words), title: bare(words) },
+      amount,
+    ),
+  );
+
 /** " · your reaction" in full; the reader's own reaction emoji (or the repost mark) when the row is short. */
 export function shortTarget(words: string, act: ActRef): HTMLElement {
   const emoji = act.emoji?.emoji ?? '+';

@@ -4,7 +4,7 @@
 // the Accounts tab, a sign-in, a removal, or another browser tab of lava89.
 import type { Engine } from '../engine/client.ts';
 import { type Key, t } from '../shared/i18n.ts';
-import { plainName, toast } from './parts.ts';
+import { saidName, toast } from './parts.ts';
 
 export function watchActiveAccount(
   engine: Pick<Engine, 'accounts' | 'accountState'>,
@@ -20,7 +20,7 @@ export function watchActiveAccount(
     if (!next || (engine.accountState && engine.accountState.get().phase !== 'ready')) return;
     const me = a.accounts.find((x) => x.author.pubkey === next);
     if (me)
-      toast(layer, t(was ? 'account.now' : 'account.signedIn', { name: plainName(me.author) }));
+      toast(layer, t(was ? 'account.now' : 'account.signedIn', { name: saidName(me.author) }));
   });
 }
 

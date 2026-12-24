@@ -18,6 +18,9 @@ export const LONG_TITLE = `${'An extraordinarily long page title that keeps goin
 const LONG_HOST =
   'a-very-long-host-name-for-a-link-card.subdomain.of-an-example-domain.example.com';
 
+/** What a reader takes for the name is its first word; the rest is padding and a paragraph. */
+export const PADDED_NAME = `田中さくら${'\u3000'.repeat(40)}\n\n**お知らせ:** ${'この名前は、名前の欄に書かれたとても長い文章です。改行も空白も入っています。'.repeat(5)}`;
+
 const NAMES: Record<string, Partial<Author>> = {
   sam: {
     name: 'Sam_Rivera_builds_small_tools_for_the_open_web_and_will_not_stop_typing_his_name_until_the_tile_gives_up',
@@ -31,7 +34,9 @@ const NAMES: Record<string, Partial<Author>> = {
     name: '高橋葵（写真と散歩と朝の光と川沿いの道とフィルムとデジタルのどちらも大好きな人です）',
     nip05: 'takahashi.aoi.photo.walks.in.the.morning.light@example.jp',
   },
+  // A short name, blank padding and line breaks, then a paragraph: the shape that once filled the reply field.
   sakura: {
+    name: PADDED_NAME,
     nip05:
       'sakura.no.wagashi.to.kisetsu.no.hanashi@a-very-long-subdomain.of-an-example-domain.example.jp',
   },

@@ -6,7 +6,7 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { mountCompose } from './compose.ts';
 import { canReplyTo, isNappletPost } from './note-reply.ts';
-import { plainName } from './parts.ts';
+import { plainName, saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { threadPart } from './thread-parts.ts';
 import {
@@ -111,7 +111,7 @@ export function mountThread(o: {
       if (soonest < Number.POSITIVE_INFINITY) timer = setTimeout(o.redraw, soonest + 50);
       focus = rows.find((r): r is NoteRow => r.kind === 'note' && r.thread?.role === 'focus');
       if (focus && canReplyTo(focus)) {
-        const name = plainName(focus.author);
+        const name = saidName(focus.author);
         closeSay ??= mountCompose(say, { ...env, instance: `${env.instance}:say` }, undefined, {
           id: focus.id,
           name,

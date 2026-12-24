@@ -5,6 +5,7 @@ import { fullTime, noteTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { sentenceName } from '../shared/names.ts';
 import { avatar, displayName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -34,7 +35,13 @@ export const contextLine = (
     ? h(
         'div',
         { class: 'cctx' },
-        h('span', { class: 'muted clip' }, t(label, { name: ref.name }), ' ', ref.text),
+        h(
+          'span',
+          { class: 'muted clip' },
+          t(label, { name: sentenceName(ref.name) }),
+          ' ',
+          ref.text,
+        ),
         dropButton(clear),
       )
     : null;

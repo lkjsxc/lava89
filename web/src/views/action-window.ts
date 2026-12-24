@@ -2,6 +2,7 @@ import type { Engine } from '../engine/client.ts';
 import type { ActionWindowEntry } from '../engine/client-action-window.ts';
 import { h, syncChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { sentenceName } from '../shared/names.ts';
 import type { Host } from '../wm/host.ts';
 import { avatar } from './avatars.ts';
 import { plainName } from './parts.ts';
@@ -89,7 +90,7 @@ export function mountActionWindows(
         row.face.replaceChildren(...(author ? [avatar(author, 'av xs')] : []));
         row.face.title = author ? plainName(author) : '';
       }
-      const vars = { target: entry.label.target || t('actionWindow.thread') };
+      const vars = { target: sentenceName(entry.label.target ?? '') || t('actionWindow.thread') };
       const text =
         entry.phase === 'cancelled'
           ? t('actionWindow.cancelled')

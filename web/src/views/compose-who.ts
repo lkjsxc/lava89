@@ -8,8 +8,9 @@ import { learnPerson } from '../shared/people.ts';
 import { openMenu } from '../wm/menus.ts';
 import { useAccount } from './account-switch.ts';
 import { ability, readOnlyLine } from './can.ts';
-import { avatar, displayName, plainName } from './parts.ts';
+import { avatar, displayName, saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { tellApart } from './tell-apart.ts';
 
 export type Who = {
   /** The account button (empty when signed out). */
@@ -33,7 +34,10 @@ export function createWho(
     const a = env.engine.accounts.get();
     openMenu(env.layer, el, [
       ...a.accounts.map((x) => ({
-        label: `${x.author.pubkey === a.active ? '✓ ' : ''}${plainName(x.author)}`,
+        label: `${x.author.pubkey === a.active ? '✓ ' : ''}${tellApart(
+          x.author,
+          a.accounts.map((y) => y.author),
+        )}`,
         run: () => void useAccount(env.engine, env.layer, x.author.pubkey),
       })),
       { label: t('view.account'), run: () => env.open('account') },
@@ -48,7 +52,7 @@ export function createWho(
     readOnly.hidden = can !== 'read-only';
     out.hidden = can !== 'signed-out';
     why.hidden = readOnly.hidden && out.hidden;
-    el.title = t('compose.as', { name: me ? plainName(me.author) : '' });
+    el.title = t('compose.as', { name: me ? saidName(me.author) : '' });
     if (me) learnPerson(me.author);
     const next = JSON.stringify([me?.author.pubkey, can]);
     if (next !== signature)

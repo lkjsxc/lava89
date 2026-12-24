@@ -5,6 +5,7 @@ import { countText, dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { cutName, HEADED } from '../shared/names.ts';
 import { openMenu } from '../wm/menus.ts';
 import { ability, abilityText, able } from './can.ts';
 import { headerAvatar, headerBanner } from './header-media.ts';
@@ -16,10 +17,12 @@ import {
   how,
   nameButton,
   plainName,
+  saidName,
   segments,
   unnamed,
 } from './parts.ts';
 import { editable } from './profile-edit.ts';
+import { profileName } from './profile-name.ts';
 import { petnameEditor, petnameProfileName } from './profile-petname.ts';
 import type { ViewEnv } from './registry.ts';
 import { openTheirHome } from './their-home.ts';
@@ -45,6 +48,7 @@ function followButton(env: ViewEnv, pubkey: string, followed: boolean): HTMLElem
 /** The header of a profile. It is the first row of the list, so it scrolls away with the notes. */
 export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
   const a = row.author;
+  const [name, nameMore] = profileName(a, env);
   const can = ability(env.engine);
   const lang = getLang();
   const petname = petnameEditor(row, env);
@@ -82,7 +86,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       event,
       row.lud16,
     );
-  const banner = headerBanner(row.banner, env, t('media.profileBanner', { name: plainName(a) }));
+  const banner = headerBanner(row.banner, env, t('media.profileBanner', { name: saidName(a) }));
   return h(
     'section',
     { class: unnamed(a) ? 'profile pending' : 'profile' },
@@ -91,7 +95,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
       'div',
       { class: 'phead' },
       headerAvatar(a, 'av xl', env, (author) =>
-        t('media.profilePicture', { name: plainName(author) }),
+        t('media.profilePicture', { name: saidName(author) }),
       ),
       h(
         'div',
@@ -169,12 +173,17 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
     h(
       'h1',
       { class: 'pname' },
-      h('bdi', null, displayName(a)),
+      name,
       a.bot ? h('span', { class: 'badge' }, t('note.bot')) : null,
       row.followsYou ? h('span', { class: 'badge' }, t('profile.followsYou')) : null,
     ),
+    nameMore,
     petnameProfileName(a)
-      ? h('div', { class: 'muted' }, t('petname.profile', { name: petnameProfileName(a) }))
+      ? h(
+          'div',
+          { class: 'muted' },
+          t('petname.profile', { name: cutName(petnameProfileName(a), HEADED) }),
+        )
       : null,
     a.nip05
       ? h(
@@ -226,7 +235,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
             'span',
             null,
             t('profile.known', {
-              names: plainName(who.named) + moreText(who.more),
+              names: saidName(who.named) + moreText(who.more),
             }),
           ),
         )
