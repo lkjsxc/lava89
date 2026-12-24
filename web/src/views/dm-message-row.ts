@@ -5,7 +5,7 @@ import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { dmAuthor } from './dm-parts.ts';
-import { copy, faceButton, nameButton, plainName, segments, unicodeEmoji } from './parts.ts';
+import { copy, faceButton, nameButton, saidName, segments, unicodeEmoji } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export function renderDmMessage(o: {
@@ -87,7 +87,7 @@ export function renderDmMessage(o: {
           onclick: () => o.jump(m.replyTo ?? ''),
         },
         ref
-          ? `${t('dm.inReply', { name: plainName(dmAuthor(o.people, ref.author)) })} ${ref.excerpt.split('\n')[0] ?? ''}`
+          ? `${t('dm.inReply', { name: saidName(dmAuthor(o.people, ref.author)) })} ${ref.excerpt.split('\n')[0] ?? ''}`
           : t('dm.replyGone'),
       ),
     );

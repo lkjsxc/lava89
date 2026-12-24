@@ -1,7 +1,7 @@
 import type { Account } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { plainName } from './parts.ts';
+import { saidName } from './parts.ts';
 
 export function createLocalRemoval(
   account: Account,
@@ -46,7 +46,7 @@ export function createLocalRemoval(
     h('div', { class: 'aask-actions' }, backup, h('span', { class: 'abtns' }, drop, stop)),
   );
   const sync = (next: Account) => {
-    const name = plainName(next.author);
+    const name = saidName(next.author);
     const heading = t(replacement ? 'account.replace.title' : 'account.remove.local.title', {
       name,
     });

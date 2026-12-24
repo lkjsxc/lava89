@@ -4,7 +4,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { kv } from '../shared/storage.ts';
 import { ability } from './can.ts';
-import { plainName } from './parts.ts';
+import { saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { amount, errorWords } from './wallet-parts.ts';
 import { active, canPay, recoveryLine, satBalance, validAmount } from './wallet-pay-parts.ts';
@@ -169,7 +169,7 @@ export function createZapEcash(
       balance,
       h('div', null, t('wtab.send.balance', { amount: amount(quote?.balance ?? 0) + ' sats' })),
       over && !busy
-        ? h('div', { class: 'wpartial' }, t('wtab.send.insufficient', { name: plainName(author) }))
+        ? h('div', { class: 'wpartial' }, t('wtab.send.insufficient', { name: saidName(author) }))
         : null,
     );
     if (recovering && operation) {
@@ -188,9 +188,9 @@ export function createZapEcash(
     note.textContent = busy
       ? ''
       : failure === 'no-common-mint' || failure === 'invalid-recipient'
-        ? t('wtab.send.noCommon', { name: plainName(author) })
+        ? t('wtab.send.noCommon', { name: saidName(author) })
         : failure === 'insufficient-funds'
-          ? t('wtab.send.insufficient', { name: plainName(author) })
+          ? t('wtab.send.insufficient', { name: saidName(author) })
           : failure === 'fee-limit'
             ? t('wtab.send.fee')
             : failure

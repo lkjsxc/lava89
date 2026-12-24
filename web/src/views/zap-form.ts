@@ -3,7 +3,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { kv } from '../shared/storage.ts';
 import { ability } from './can.ts';
-import { plainName } from './parts.ts';
+import { saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import type { ZapDraft } from './zap-draft.ts';
 import { createZapEcash } from './zap-ecash.ts';
@@ -147,7 +147,7 @@ export function createZapForm(
               shares: quote.recipients
                 .map((row) =>
                   t('zap.share', {
-                    name: plainName(zapAuthor(row.pubkey, row.author)),
+                    name: saidName(zapAuthor(row.pubkey, row.author)),
                     amount: zapSats(row.amountMsat ?? 0),
                   }),
                 )

@@ -18,9 +18,9 @@ import type { createDmDraftPool } from './dm-draft-pool.ts';
 import { transmitDm } from './dm-draft-send.ts';
 import { createDmDraftStore } from './dm-draft-store.ts';
 import { renderDmOutbox } from './dm-outbox.ts';
-import { dmAuthor, dmError, dmNames, inboxSetup } from './dm-parts.ts';
+import { dmAuthor, dmError, dmSaidNames, inboxSetup } from './dm-parts.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
-import { plainName } from './parts.ts';
+import { saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export function createDmCompose(o: {
@@ -128,7 +128,7 @@ export function createDmCompose(o: {
     area.placeholder =
       peers.length > 1
         ? t('dm.sayGroup', { n: peers.length })
-        : t('dm.say', { name: dmNames(peers, people) });
+        : t('dm.say', { name: dmSaidNames(peers, people) });
     area.disabled = !store.ready();
     emoji.disabled = !store.ready();
     const tooLong = length() > 16 * 1024;
@@ -153,7 +153,7 @@ export function createDmCompose(o: {
             'span',
             { class: 'muted clip' },
             message
-              ? `${t('compose.replyingTo', { name: plainName(dmAuthor(people, message.author)) })} ${message.text.split('\n')[0] ?? ''}`
+              ? `${t('compose.replyingTo', { name: saidName(dmAuthor(people, message.author)) })} ${message.text.split('\n')[0] ?? ''}`
               : t('dm.replyGone'),
           ),
           h(
@@ -179,7 +179,7 @@ export function createDmCompose(o: {
               h(
                 'div',
                 { class: 'fstate muted' },
-                t('dm.noInbox', { name: dmNames(blocked, people) }),
+                t('dm.noInbox', { name: dmSaidNames(blocked, people) }),
               ),
             ]),
     );

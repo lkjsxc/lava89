@@ -3,7 +3,7 @@ import type { Account } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { lockedAccount, protectedAccount, signerLabel } from './account-vault.ts';
-import { displayName, faceButton, plainName, shortNpub, unnamed } from './parts.ts';
+import { displayName, faceButton, plainName, saidName, shortNpub, unnamed } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export type AccountRow = {
@@ -26,7 +26,7 @@ type Controls = {
 };
 
 export function accountRow(a: AccountRow, env: ViewEnv, c: Controls): HTMLElement {
-  const name = plainName(a.account.author);
+  const name = saidName(a.account.author);
   const { author, signer } = a.account;
   const protectedKey = protectedAccount(env.engine, a.account);
   const locked = lockedAccount(env.engine, a.account);

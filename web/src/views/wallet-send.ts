@@ -2,7 +2,7 @@ import type { Engine } from '../engine/client.ts';
 import type { WalletOperation, WalletState } from '../engine/wallet-types.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
-import { plainName } from './parts.ts';
+import { saidName } from './parts.ts';
 import {
   active,
   amountField,
@@ -58,7 +58,7 @@ export function createWalletSend(engine: Engine, send: WalletDispatch, draw: () 
     else if (result?.journal) result = undefined;
   }
   function error(op: WalletOperation): HTMLElement {
-    const name = submitted?.name ?? (person.picked ? plainName(person.picked) : '');
+    const name = submitted?.name ?? (person.picked ? saidName(person.picked) : '');
     const key =
       op.error === 'no-common-mint'
         ? 'wtab.send.noCommon'
@@ -80,12 +80,12 @@ export function createWalletSend(engine: Engine, send: WalletDispatch, draw: () 
     const author = person.picked;
     const label =
       author && validAmount(value)
-        ? t('wtab.send.action', { name: plainName(author), amount: satAmount(Number(value)) })
+        ? t('wtab.send.action', { name: saidName(author), amount: satAmount(Number(value)) })
         : t('wtab.act.send');
     const submit = () => {
       if (request || disabled || !author || tooMuch || !validAmount(value)) return;
       done = result = undefined;
-      submitted = { amount: satAmount(Number(value)), name: plainName(author) };
+      submitted = { amount: satAmount(Number(value)), name: saidName(author) };
       request = send({
         type: 'send',
         recipient: author.pubkey,

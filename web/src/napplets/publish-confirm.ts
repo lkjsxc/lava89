@@ -2,7 +2,7 @@ import type { AppletEvent } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { ability, failureText } from '../views/can.ts';
-import { plainName, toast } from '../views/parts.ts';
+import { saidName, toast } from '../views/parts.ts';
 import type { ViewEnv } from '../views/registry.ts';
 
 export type Publication = Pick<AppletEvent, 'kind' | 'content' | 'tags'>;
@@ -69,7 +69,7 @@ export function confirmAppletPost(
     h(
       'p',
       { class: 'muted' },
-      t('napplet.postAs', { account: author ? plainName(author) : pubkey, kind: event.kind }),
+      t('napplet.postAs', { account: author ? saidName(author) : pubkey, kind: event.kind }),
     ),
     h('pre', { class: 'applet-confirm-content' }, event.content),
     event.tags.length

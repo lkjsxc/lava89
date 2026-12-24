@@ -6,7 +6,7 @@ import { type Child, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { referenceText } from '../shared/reference-label.ts';
 import { mediaGrid } from './note-media.ts';
-import { segments } from './parts.ts';
+import { nameText, segments } from './parts.ts';
 import { flowBody } from './reference-cards.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -126,7 +126,7 @@ export function opening(list: readonly ArticleBlock[], max = 280): string {
             : s.k === 'link'
               ? s.text
               : s.k === 'mention'
-                ? `@${s.name}`
+                ? `@${nameText(s.name)}`
                 : s.k === 'hashtag'
                   ? `#${s.tag}`
                   : '',

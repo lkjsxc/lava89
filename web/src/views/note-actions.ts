@@ -25,7 +25,7 @@ import { pinItems } from './note-pins.ts';
 import { canReplyTo } from './note-reply.ts';
 import { fullText } from './note-text.ts';
 import { translateItems } from './note-translate.ts';
-import { copy, plainName, toast } from './parts.ts';
+import { copy, plainName, saidName, toast } from './parts.ts';
 import { dressQuick, HEART, quickMine, quickOf } from './quick-reaction.ts';
 import { drawQuickReaction } from './quick-reaction-owner.ts';
 import { createReactors } from './reactors.ts';
@@ -272,7 +272,7 @@ export function actionRow(
       ...(/^[0-9a-f]{64}$/.test(row.id)
         ? [{ label: t('menu.openJson'), run: () => env.open('event-json', { id: row.id }) }]
         : []),
-      mute(t('menu.mutePerson', { name: plainName(row.author) }), {
+      mute(t('menu.mutePerson', { name: saidName(row.author) }), {
         k: 'person',
         pubkey: row.author.pubkey,
       }),

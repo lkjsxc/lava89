@@ -12,7 +12,7 @@ import { createLocalRemoval } from './account-remove.ts';
 import { type AccountRow, accountRow } from './account-row.ts';
 import { type AccountBox, canVault, lockedAccount, vaultFailure } from './account-vault.ts';
 import { type Keyed, reconcile } from './lists.ts';
-import { plainName, toast } from './parts.ts';
+import { saidName, toast } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 type Kind = 'backup' | 'unlock' | 'protect';
@@ -119,7 +119,7 @@ export function mountAccount(el: HTMLElement, env: ViewEnv): () => void {
         : signer === 'extension'
           ? () => void act({ a: 'account.add', how: 'extension' })
           : undefined;
-    toast(env.layer, t('account.removed', { name: plainName(author) }), again);
+    toast(env.layer, t('account.removed', { name: saidName(author) }), again);
   };
   const startRemoval = (account: Account, token?: string): void => {
     const pubkey = account.author.pubkey;

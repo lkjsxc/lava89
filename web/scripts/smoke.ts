@@ -2761,6 +2761,10 @@ try {
     await runStep('thread', () => threadChecks(openPath, fact));
   } else if (process.argv.includes('--only=profile-header')) {
     await runStep('profile-header', () => profileHeader(launched));
+  } else if (process.argv.includes('--only=stress')) {
+    await runStep('stress', () =>
+      stressChecks((given, size) => open(launched, '/', given, size), fact),
+    );
   } else if (process.argv.includes('--only=mentions')) {
     await runStep('mention-loading', () => mentionLoadingChecks(openTouch, fact));
     await runStep('mentions', () => mentionChecks(openTouch, fact));

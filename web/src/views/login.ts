@@ -6,7 +6,7 @@ import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { mountAdd } from './account-add.ts';
 import { avatar } from './avatars.ts';
-import { plainName } from './parts.ts';
+import { saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 /** One way in: what it is called, one line on what it needs, then its controls and its status line. */
@@ -76,7 +76,7 @@ export function mountLogin(el: HTMLElement, env: ViewEnv): () => void {
     if (me)
       who.replaceChildren(
         avatar(me.author, 'av xs'),
-        h('span', null, t('login.signedInAs', { name: plainName(me.author) })),
+        h('span', null, t('login.signedInAs', { name: saidName(me.author) })),
         manage,
       );
     ways.sync();

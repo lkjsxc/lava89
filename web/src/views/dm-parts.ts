@@ -4,7 +4,7 @@ import { h } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
 import { knownPerson } from '../shared/people.ts';
 import { avatar } from './avatars.ts';
-import { faceButton, how, plainName } from './parts.ts';
+import { faceButton, how, plainName, saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 export const dmError = (code: string): string => {
@@ -18,6 +18,9 @@ export const dmAuthor = (people: ReadonlyMap<string, Author>, pubkey: string): A
   knownPerson(pubkey) ?? { pubkey, npub: '', name: '', emoji: [], verified: false };
 export const dmNames = (keys: readonly string[], people: ReadonlyMap<string, Author>): string =>
   keys.map((key) => plainName(dmAuthor(people, key))).join(t('list.sep'));
+/** The same people inside a sentence. */
+export const dmSaidNames = (keys: readonly string[], people: ReadonlyMap<string, Author>): string =>
+  keys.map((key) => saidName(dmAuthor(people, key))).join(t('list.sep'));
 export const openMessage = (
   env: ViewEnv,
   participants: readonly string[],

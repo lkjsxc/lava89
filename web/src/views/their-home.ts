@@ -3,7 +3,7 @@ import { clockOf, dayOf, fullTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import type { MenuItem } from '../wm/menus.ts';
-import { how, plainName } from './parts.ts';
+import { how, plainName, saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { type StampOptions, stampTime } from './stamp-time.ts';
 export const homeTitle = (name: string): string => t('home.theirs', { name });
@@ -43,7 +43,7 @@ export function momentTime(
   const { actor, at } = target;
   const button = options.previous instanceof HTMLButtonElement ? options.previous : undefined;
   const was = button?.firstElementChild ?? options.previous;
-  const name = actor ? plainName(actor) : '';
+  const name = actor ? saidName(actor) : '';
   const title =
     options.latest && actor ? t('time.latest', { name, time: fullTime(at) }) : undefined;
   const next = stampTime(at, env, { ...options, title });

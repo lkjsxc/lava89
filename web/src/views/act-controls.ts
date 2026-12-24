@@ -24,7 +24,7 @@ import { openEmojiPicker } from './emoji-picker.ts';
 import { openEventItem } from './event-open.ts';
 import { actionWhat } from './failure-words.ts';
 import { act as publishAct } from './note-actions.ts';
-import { copy, plainName, toast } from './parts.ts';
+import { copy, saidName, toast } from './parts.ts';
 import {
   HEART,
   holdToChoose,
@@ -58,7 +58,7 @@ export function actMenuItems(target: ActRef, env: ViewEnv, moment?: MenuItem): M
     ...(signedIn
       ? [
           {
-            label: t('menu.mutePerson', { name: plainName(target.actor) }),
+            label: t('menu.mutePerson', { name: saidName(target.actor) }),
             off: ability(env.engine) !== 'ok',
             run: () =>
               void publishAct(env, (as) => ({
@@ -93,7 +93,7 @@ export function actControls(
     const live = id && confirmed ? withCountActions(confirmed, as) : undefined;
     const can = ability(env.engine);
     const off = !live || can !== 'ok';
-    const name = target ? plainName(target.actor) : '';
+    const name = target ? saidName(target.actor) : '';
     const what = target ? t(`actx.what.${target.type}`) : '';
     const say = (
       key: 'actx.react' | 'actx.repost' | 'actx.unrepost',

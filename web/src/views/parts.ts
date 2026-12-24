@@ -6,6 +6,7 @@ import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { linkedView } from '../shared/incoming-link.ts';
 import { loadImage } from '../shared/media-source.ts';
+import { oneLine, sentenceName } from '../shared/names.ts';
 import { knownPerson } from '../shared/people.ts';
 import { referenceText } from '../shared/reference-label.ts';
 import { hasTarget, shortLabel } from '../shared/reference-post.ts';
@@ -28,14 +29,14 @@ export const how = (e: MouseEvent): { split?: boolean; background?: boolean } =>
  * name: the person is shown by a short npub until the profile comes, and the real name then takes its place. */
 const RAW = /^(?:[0-9a-f]{64}|npub1[a-z0-9]{40,})$/;
 export const unnamed = (a: Author): boolean =>
-  a.profileName === undefined && (!a.name.trim() || RAW.test(a.name.trim()));
+  a.profileName === undefined && (!oneLine(a.name) || RAW.test(oneLine(a.name)));
 const brief = (key: string): string =>
   key.length > 18 ? `${key.slice(0, key.startsWith('npub1') ? 10 : 8)}…${key.slice(-4)}` : key;
 export const shortNpub = (a: Author): string => brief(a.npub || a.pubkey);
 /** A name that came alone (a mention): shortened when it is a key. */
 export const nameText = (name: string): string =>
-  RAW.test(name.trim()) ? brief(name.trim()) : name;
-const nameOf = (a: Author): string => (unnamed(a) ? shortNpub(a) : a.name);
+  RAW.test(name.trim()) ? brief(name.trim()) : oneLine(name);
+const nameOf = (a: Author): string => (unnamed(a) ? shortNpub(a) : oneLine(a.name));
 
 /** Profile and editor share the banner's quiet background when its picture is unavailable. */
 export function showBanner(el: HTMLElement, url: string | undefined): void {
@@ -84,14 +85,19 @@ export function emojiImg(
 }
 
 export const displayName = (a: Author): Child[] =>
-  a.profileName !== undefined ? [a.name] : withEmoji(nameOf(a), a.emoji);
-/** The name as plain text (tab titles, tooltips). */
+  a.profileName !== undefined ? [oneLine(a.name)] : withEmoji(nameOf(a), a.emoji);
+const CODES = /\s*:[A-Za-z0-9_-]+:/g;
+/** The name as plain text, whole, where it stands alone (tab titles, tooltips, a line cut by its own box). */
 export const plainName = (a: Author): string =>
   a.profileName !== undefined
-    ? a.name
-    : nameOf(a)
-        .replace(/\s*:[A-Za-z0-9_-]+:/g, '')
-        .trim() || shortNpub(a);
+    ? oneLine(a.name)
+    : nameOf(a).replace(CODES, '').trim() || shortNpub(a);
+/** The name inside a sentence of the interface: cut, so a long one never becomes the sentence. */
+export const saidName = (a: Author): string =>
+  unnamed(a)
+    ? shortNpub(a)
+    : sentenceName(a.profileName !== undefined ? a.name : a.name.replace(CODES, '')) ||
+      shortNpub(a);
 
 /** A person's name as a button that opens their profile. */
 export function nameButton(

@@ -16,7 +16,7 @@ import {
 import { createPastedMentions } from './compose-mention-pasted.ts';
 import { adjustMentions } from './compose-mention-range.ts';
 import { createMentionRequest } from './compose-mention-request.ts';
-import { plainName } from './parts.ts';
+import { plainName, saidName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 
 type State = { mentions?: Mention[]; replyTo?: string; quote?: string };
@@ -60,7 +60,7 @@ export function createMentions(
     answered = looking = failed = resolved = false;
   };
   const take = (author: Author): void => {
-    const label = `@${plainName(author)}`;
+    const label = `@${saidName(author)}`;
     area.setRangeText(`${label} `, start, end, 'end');
     adjust();
     (state.mentions ??= []).push({
