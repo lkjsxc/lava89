@@ -55,6 +55,7 @@ const csp = readFileSync('web/scripts/workspace.csp', 'utf8').trim();
 const modes = [
   'qr',
   'profile',
+  'renewed',
   'cors',
   'amount',
   'bad',
@@ -267,6 +268,35 @@ async function walletPays(page, zap, scenario, shot) {
   await page.waitForTimeout(500);
   assert.equal(wallet.paid.length, asked, 'never asked for twice');
 }
+/** The first invoice runs out on the page's clock and is renewed; its receipt then arrives late. */
+async function renewed(page, zap, shot) {
+  await zap.locator('.zap-handoff').waitFor();
+  const first = issued;
+  await page.waitForTimeout(1100); // the second request carries a later time, so its own id
+  await page.evaluate(() => {
+    const now = Date.now;
+    Date.now = () => now() + 86_400_000;
+    window.fixtureClockBack = () => {
+      Date.now = now;
+    };
+  });
+  const again = zap.getByRole('button', { name: 'New invoice' });
+  await again.waitFor();
+  await shot('expired');
+  await page.evaluate(() => window.fixtureClockBack());
+  await again.click();
+  await zap.locator('.zap-handoff').waitFor();
+  assert.equal(callbackCalls, 2);
+  assert.notEqual(issued.pr, first.pr);
+  await shot('second');
+  return first.fixtureReceipt;
+}
+function deliver(event) {
+  receipt = event;
+  for (const [socket, subs] of subscriptions)
+    for (const [id, filters] of subs)
+      if (filters.some((f) => matches(event, f))) send(socket, ['EVENT', id, event]);
+}
 async function run(width, scenario) {
   mode = scenario;
   issued = receipt = undefined;
@@ -387,7 +417,14 @@ async function run(width, scenario) {
       await walletPays(page, zap, scenario, (name) =>
         page.screenshot({ path: resolve(out, `${scenario}-${name}-${width}.png`) }),
       );
-    else {
+    else if (scenario === 'renewed') {
+      const shot = (name) =>
+        page.screenshot({ path: resolve(out, `renewed-${name}-${width}.png`) });
+      deliver(await renewed(page, zap, shot));
+      await status.getByText('Zapped 21 sats').waitFor();
+      assert.equal(await zap.locator('.zap-handoff:visible').count(), 0);
+      await shot('settled');
+    } else {
       const qr = zap.locator('canvas.zap-qr');
       if (width === 390) await zap.locator('.zap-show-qr').click();
       await qr.waitFor();
@@ -419,10 +456,7 @@ async function run(width, scenario) {
       assert.equal(signs, 1);
       assert.equal(callbackCalls, 1);
       await page.screenshot({ path: resolve(out, scenario + '-' + width + '.png') });
-      receipt = issued.fixtureReceipt;
-      for (const [socket, subs] of subscriptions)
-        for (const [id, filters] of subs)
-          if (filters.some((f) => matches(receipt, f))) send(socket, ['EVENT', id, receipt]);
+      deliver(issued.fixtureReceipt);
       await status.getByText('Zapped 21 sats').waitFor();
       assert.equal(await zap.locator('canvas.zap-qr:visible').count(), 0);
     }

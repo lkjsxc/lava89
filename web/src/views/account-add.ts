@@ -16,7 +16,7 @@ type Way = 'extension' | 'key' | 'create';
 const failure = (way: Way, remote: boolean, code: Failure['code'] | undefined): Key => {
   if (code === 'signer-refused') return remote ? 'account.fail.remote' : 'account.fail.refused';
   if (code === 'cancelled') return 'signer.cancelledSignIn';
-  if (code === 'signer-missing') return 'account.fail.missing';
+  if (code === 'signer-missing') return remote ? 'account.fail.remote' : 'account.fail.missing';
   if (code === 'rejected' && way === 'key') return 'account.fail.rejected';
   if (code === 'too-large') return 'account.fail.full';
   return `error.${code ?? 'internal'}` as Key;

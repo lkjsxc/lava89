@@ -7,7 +7,7 @@ import type { ViewEnv } from './registry.ts';
 export function createComposeMedia(
   thumbs: HTMLElement,
   env: ViewEnv,
-  state: Pick<ComposeState, 'draftId' | 'media'>,
+  state: Pick<ComposeState, 'draftId' | 'media' | 'attaching'>,
   save: () => void,
   changed: (removed?: boolean) => void,
   /** The reader edits a picture: as typing does, this ends a wait to post. */
@@ -19,6 +19,7 @@ export function createComposeMedia(
     (removed, edit) => {
       if (restoring) return;
       state.media = media.media();
+      state.attaching = media.count() > state.media.length || undefined;
       if (removed) state.draftId = crypto.randomUUID();
       save();
       if (edit) edited();
@@ -28,6 +29,8 @@ export function createComposeMedia(
   );
   media.restore(state.media ?? []);
   restoring = false;
+  // Files that were still uploading went with the page that held them.
+  if (state.attaching) (state.attaching = undefined), save();
   return {
     add: (files: FileList | undefined | null) => media.add(files ?? []),
     status: media.status,
@@ -36,6 +39,7 @@ export function createComposeMedia(
     clear(persist = true) {
       media.clear();
       state.media = [];
+      state.attaching = undefined;
       if (persist) save();
     },
     restore: (uploaded: readonly Uploaded[]) => media.restore(uploaded),

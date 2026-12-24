@@ -77,7 +77,7 @@ describe('following activity', () => {
       },
     });
     expect(result.window?.timeline.anchor).toBe(grouped.key);
-  });
+  }, 30_000); // Pages the whole mock history without a pause; ~2.5s idle, past 5s on a loaded host.
 
   it('reads older relay cursors only at the cache edge, then merges a newly learned actor in the window', async () => {
     const world = createWorld(now);

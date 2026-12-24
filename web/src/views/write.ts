@@ -25,7 +25,9 @@ import {
   listDrafts,
   newDraft,
   putDraft,
+  recordPublished,
   removeDraft,
+  withPublished,
 } from './write-store.ts';
 
 type Mode = 'write' | 'preview' | 'both';
@@ -88,6 +90,7 @@ export function mountWrite(
   };
   const save = (): void => {
     clearTimeout(saveTimer);
+    draft = withPublished(draft);
     if (isEmpty(draft) && draft.published === undefined) removeDraft(draft.id);
     else putDraft(draft), (savedAt = Date.now());
     saveViewState(env.instance, { ...state, draft: draft.id });
@@ -153,12 +156,14 @@ export function mountWrite(
     publishButton();
     save();
     const sent = draft;
-    void publishArticle(env, env.engine.me(), sent, line, abort.signal, go).then((done) => {
+    const as = env.engine.me();
+    void publishArticle(env, as, sent, line, abort.signal, go).then((done) => {
       publishing = false;
-      if (done && !abort.signal.aborted) {
-        // The draft now records what was published; later typing makes Update available.
-        const record = { publishedAt: done.publishedAt, published: contentOf(sent) };
-        draft = { ...draft, ...record, as: draft.as ?? env.engine.me() };
+      // The draft now records what was published; later typing makes Update available.
+      const record = done && { publishedAt: done.publishedAt, published: contentOf(sent) };
+      if (abort.signal.aborted) return record && recordPublished(sent.id, { ...record, as });
+      if (record) {
+        draft = { ...draft, ...record, as: draft.as ?? as };
         save();
       }
       publishButton();

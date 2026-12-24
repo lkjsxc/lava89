@@ -313,7 +313,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A reader who cannot write sees it before pressing anything, and no press does nothing. Signed out (owner,
   2026-11-29), Post stays in its place drawn off; one calm line under the composer's bar says posting needs a sign-in
   and that what is written stays, and ends in Sign in; a press on Post or the send key says it again in a toast with
-  Sign in. Signing in carries the visitor's unsent Post into the reader's own (a blank Post, or a new one). Actions
+  Sign in. Signing in carries the visitor's unsent Post into the reader's own (a blank Post, or a new one; one with a picture still uploading is not blank). Actions
   that publish are drawn off (those without a count are not drawn: a
   visitor never had them) and Follow is off. Signed in with only a public key (owner, 2026-11-28), everything stays
   in its place, drawn off: Post, Attach, every note action, the menu's Mute, Pin and Delete, Follow, Join, New
@@ -781,7 +781,8 @@ explains how built-in hints coexist with Vimium.
   can pay only after a separate press. A touch phone shows Open wallet,
   Show QR and Copy invoice. Desktop
   shows a 240px code and Copy invoice. The quiet waiting line keeps the amount
-  beside the time left, followed by Invoice expired and New invoice. Split
+  beside the time left, followed by Invoice expired and New invoice. A new invoice keeps the
+  amount and comment, and a late receipt for the one it replaced still counts. Split
   invoices are handled in turn ("1 of 2").
 - A wallet reply says "Paid 500 sats, waiting for the receipt". The provider's
   receipt for this request turns the line indigo, "Zapped 500 sats". The note's

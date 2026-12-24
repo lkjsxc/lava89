@@ -28,7 +28,7 @@ retaining a hidden wait that the user cannot finish.
 Core policy admits at most 64 pending calls, with at most 16 per client. Each
 call permits four distinct URL challenges; an identical URL has no additional
 output. Calls retain the earlier of their operation deadline and the existing
-60-second RPC limit. Unopened relay sockets close after 10 seconds. An exact
+60-second RPC limit. A bunker address uses its first three distinct relays. Unopened relay sockets close after 10 seconds. An exact
 negative request OK or response-subscription CLOSED retires that direction.
 The RPC ends when every request path or every reply path is unavailable.
 An open path with a pending signer reply retains the original deadline.

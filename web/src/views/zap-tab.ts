@@ -12,8 +12,9 @@ import { createZapForm } from './zap-form.ts';
 import {
   createInvoiceDisplay,
   drawZapWallet,
+  firstUnpaid,
   invoiceStep,
-  matchesInvoice,
+  issuedMsat,
   payWithAvailableWallet,
   type WalletPhase,
   zapFailureText,
@@ -37,6 +38,8 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
   let walletPayment: AbortController | undefined;
   let invoices: readonly ZapInvoice[] = [];
   let index = 0;
+  let replaced: readonly ZapInvoice[] = []; // Renewed away, but one may still settle late.
+  let comment = '';
   let outcome: WalletPhase = 'manual';
   let unsent = false; // The last try never reached the wallet, so it may be tried again.
   let closed = false;
@@ -49,7 +52,8 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     env,
     target,
     () => ({
-      hashes: invoices.slice(index).map((invoice) => invoice.paymentHash),
+      // The engine takes 32: what is still owed first, then the newest replaced.
+      hashes: [...invoices.slice(index), ...replaced].map((row) => row.paymentHash).slice(0, 32),
       pending: !settled && invoices.length > 0,
     }),
     acceptReceipts,
@@ -103,7 +107,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
       pause();
       entry.reset();
       account = engine.me();
-      invoices = [];
+      invoices = replaced = [];
       index = 0;
       settled = false;
       restored = false;
@@ -134,6 +138,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     if (saved) {
       invoices = saved.invoices;
       index = saved.index;
+      comment = saved.comment ?? entry.comment();
       restored = true;
     }
     form.hidden = settled || invoices.length > 0; // absent-by-view: issued invoice
@@ -163,7 +168,6 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     if (!active() || signing || ability(engine) !== 'ok' || (!renew && primary.disabled)) return;
     entry.pause();
     const previous = renew ? invoices[index] : undefined;
-    const previousIndex = index;
     const controller = new AbortController();
     signing = controller;
     clearInterval(clock);
@@ -171,6 +175,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     payment.hidden = true;
     const cancel = signerCancel('compose.cancel', () => controller.abort());
     const progress = (text: string): void => replaceChildren(note, text, ' ', cancel);
+    if (!renew) comment = entry.comment();
     progress(t('write.signing'));
     cancel.focus({ preventScroll: true });
     if (
@@ -184,8 +189,8 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
         as: account,
         intent: {
           target,
-          amountMsat: entry.amount() * 1000,
-          comment: entry.comment(),
+          amountMsat: renew ? issuedMsat(invoices) : entry.amount() * 1000,
+          comment,
           ...(previous ? { recipient: previous.recipient } : {}),
         },
       },
@@ -198,7 +203,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     clearTimeout(signTimer);
     signing = undefined;
     if (closed || settled) return;
-    if (previous && previousIndex !== index) return void offerInvoice();
+    if (previous && previous !== invoices[index]) return void offerInvoice();
     if (controller.signal.aborted || !result.ok || !result.zapIntent?.invoices.length) {
       if (renew) {
         payment.hidden = false;
@@ -216,6 +221,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     }
     entry.remember();
     restored = false;
+    replaced = previous ? [previous, ...replaced] : [];
     invoices = previous
       ? invoices.map((invoice, at) => (at === index ? result.zapIntent!.invoices[0]! : invoice))
       : result.zapIntent.invoices;
@@ -226,7 +232,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     const invoice = invoices[index];
     draft.manual =
       !settled && outcome === 'manual' && invoice && invoice.expiresAt > Date.now()
-        ? { account, invoices, index }
+        ? { account, invoices, index, comment }
         : undefined;
     saveViewSlice(env.instance, 'zapDraft', draft);
   }
@@ -274,11 +280,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
   }
   function acceptReceipts(evidence: readonly ZapReceipt[]): void {
     const start = index;
-    while (
-      invoices[index] &&
-      evidence.some((row) => matchesInvoice(invoices[index]!, row, account))
-    )
-      index++;
+    index = firstUnpaid(invoices, index, replaced, evidence, account);
     if (index === start) return;
     if (index === invoices.length) finish();
     else if (!signing) offerInvoice();
@@ -291,8 +293,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     note.classList.add('zapped');
     form.hidden = true;
     if (ecash !== undefined) entry.finishEcash(ecash);
-    const paid = invoices.reduce((sum, invoice) => sum + invoice.amountMsat, 0);
-    const amount = zapSats(ecash === undefined ? paid : ecash * 1000);
+    const amount = zapSats(ecash === undefined ? issuedMsat(invoices) : ecash * 1000);
     note.textContent = t(ecash === undefined ? 'zap.done' : 'zap.ecash.done', { amount });
   }
 }

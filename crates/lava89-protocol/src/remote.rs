@@ -28,13 +28,17 @@ impl Remote {
                 if !matches!(u.scheme(), "ws" | "wss") {
                     return None;
                 }
-                relays.push(p::normalize_relay_url(&value)?);
+                let relay = p::normalize_relay_url(&value)?;
+                // Each RPC opens one socket per relay: keep the first three distinct ones.
+                if relays.len() < 3 && !relays.contains(&relay) {
+                    relays.push(relay);
+                }
             }
             if key == "secret" {
                 token = Some(value.into_owned());
             }
         }
-        if relays.is_empty() || relays.len() > 3 {
+        if relays.is_empty() {
             return None;
         }
         let secret = p::generate_secret_key();

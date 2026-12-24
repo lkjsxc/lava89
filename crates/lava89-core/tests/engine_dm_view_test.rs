@@ -165,7 +165,7 @@ fn private_text_has_inert_parts_and_same_conversation_reply_context() -> Result 
 fn verified_empty_inbox_blocks_only_its_participant() -> Result {
     let a = key(1)?;
     let b = key(2)?.public_key();
-    let withdrawal = dm::routing::advertisement(&a.public_key(), &[], 42)?;
+    let withdrawal = dm::routing::advertisement(&Engine::new().store, &a.public_key(), &[], 42)?;
     assert_eq!(withdrawal.kind, 10050);
     assert!(withdrawal.tags.is_empty());
     let event = UnsignedEvent::new(

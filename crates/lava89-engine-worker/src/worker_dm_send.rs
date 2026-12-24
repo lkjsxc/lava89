@@ -211,7 +211,7 @@ async fn advertise(
     let (event, routes) = {
         let h = host.borrow();
         lifetime::check(&h, client, account, epoch)?;
-        let event = dm::routing::advertisement(account, &relays, h.time() / 1000)?;
+        let event = dm::routing::advertisement(&h.engine.store, account, &relays, h.time() / 1000)?;
         let own = h
             .engine
             .network

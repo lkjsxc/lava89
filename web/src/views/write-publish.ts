@@ -44,10 +44,14 @@ export function publishArticle(
   let id: string | undefined;
   let accepted = 0;
   let settled = false;
+  // A closed editor still learns whether a relay took the article; then its updates end.
+  const watch = new AbortController();
+  signal.addEventListener('abort', () => settled && watch.abort(), { once: true });
   return new Promise((done) => {
     const finish = (outcome: PublishOutcome | undefined): void => {
       if (settled) return;
       settled = true;
+      if (signal.aborted) watch.abort();
       done(outcome);
     };
     const open = (): HTMLElement | null =>
@@ -82,7 +86,7 @@ export function publishArticle(
       .act(
         { a: 'publish', as, what: { k: 'note', draft: articleDraft(d, publishedAt) } },
         {
-          deliverySignal: signal,
+          deliverySignal: watch.signal,
           signed(signed) {
             id = signed;
             if (!accepted) say(t('write.sending'));

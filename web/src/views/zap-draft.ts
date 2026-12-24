@@ -9,6 +9,7 @@ export type ZapDraft = {
     account: string;
     invoices: readonly ZapInvoice[];
     index: number;
+    comment?: string;
   };
 };
 export type ZapTabState = {
