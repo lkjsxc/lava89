@@ -108,6 +108,18 @@ impl Relay {
 }
 
 impl Network {
+    /// A caller-owned library watch past its EOSE stays open without holding a
+    /// read slot, until the relay itself refuses more subscriptions.
+    pub(super) fn standing(&self, r: &Request) -> bool {
+        r.purpose == "library"
+            && r.live
+            && r.eose
+            && self
+                .relays
+                .get(&r.relay)
+                .is_some_and(|peer| peer.capacity.is_none())
+    }
+
     pub(super) fn current_wire(&self, relay: &str, wire: &str) -> bool {
         self.requests
             .values()

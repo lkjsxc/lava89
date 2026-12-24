@@ -56,7 +56,11 @@ impl Network {
         }
         let mut counts = self.delivery_check_counts();
         let mut wires = BTreeSet::new();
-        for r in self.requests.values().filter(|r| r.sent) {
+        for r in self
+            .requests
+            .values()
+            .filter(|r| r.sent && !self.standing(r))
+        {
             if !wires.insert((&r.relay, &r.wire_id)) {
                 continue;
             }
@@ -142,6 +146,7 @@ impl Network {
                         .filter(|(_, q)| {
                             q.relay == r.relay
                                 && q.sent
+                                && !self.standing(q)
                                 && !edit_read(q)
                                 && !eviction::protects_wire(&self.requests, q, now, stall_grace)
                                 // Avoid replaying large finite hydration for every name.
