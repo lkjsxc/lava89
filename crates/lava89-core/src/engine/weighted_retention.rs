@@ -19,10 +19,29 @@ impl Engine {
         self.durable_retention_for_authors(now_ms, &BTreeSet::new())
     }
 
+    /// What a cache write records beside `rows`: observations of those rows alone.
+    /// A write runs every few seconds, so its cost must not follow the size of the store.
+    pub fn durable_write_observation(
+        &self,
+        now_ms: u64,
+        rows: &[crate::cache::Record],
+    ) -> crate::cache::durable::Access {
+        self.durable_retention(now_ms, &BTreeSet::new(), Some(rows))
+    }
+
     pub fn durable_retention_for_authors(
         &self,
         now_ms: u64,
         requested: &BTreeSet<String>,
+    ) -> crate::cache::durable::Access {
+        self.durable_retention(now_ms, requested, None)
+    }
+
+    fn durable_retention(
+        &self,
+        now_ms: u64,
+        requested: &BTreeSet<String>,
+        rows: Option<&[crate::cache::Record]>,
     ) -> crate::cache::durable::Access {
         let input = self.retention_inputs();
         let policies: Vec<_> = input
@@ -42,14 +61,14 @@ impl Engine {
             .iter()
             .map(|pubkey| (pubkey.clone(), person(pubkey)))
             .collect();
-        let weights = self.store.retention_weights(|kind, pubkey| {
+        let weight = |kind, pubkey: &str| {
             if !super::network::public_kind_for_optimizer(kind) {
                 return 0;
             }
             *authors
                 .entry(pubkey.to_owned())
                 .or_insert_with(|| person(pubkey))
-        });
+        };
         let first = self
             .network
             .relays
@@ -57,10 +76,14 @@ impl Engine {
             .filter_map(|(url, relay)| relay.first_event_ms.map(|ms| (url.clone(), ms)))
             .collect();
         let mut access = self.store.durable_access(
-            now_ms / 60_000,
-            input.own,
-            input.held,
-            &weights,
+            crate::cache::durable::Access {
+                minute: now_ms / 60_000,
+                own: input.own,
+                held: input.held,
+                ..Default::default()
+            },
+            rows,
+            weight,
             &first,
             self.network.optimizer.link.observed_state(),
         );

@@ -47,7 +47,7 @@ pub async fn put_with_access(
     rows: &[Record],
     access: &cache::MetadataAccess,
 ) -> Result<(), String> {
-    super::idb_contexts::put(db, rows, &[], access, &cache::durable::Access::default())
+    super::idb_contexts::put(db, rows, &[], access, |_| Some(Default::default()))
         .await
         .map(|_| ())
 }

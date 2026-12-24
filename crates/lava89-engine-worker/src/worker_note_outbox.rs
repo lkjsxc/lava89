@@ -174,8 +174,8 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
         };
         let cache = (!records.is_empty()).then(|| {
             Box::new(idb_accounts::NoteCache {
+                access: h.engine.durable_write_observation(h.time(), &records),
                 records,
-                access: h.engine.durable_retention_observation(h.time()),
             })
         });
         h.note_outbox.busy = true;

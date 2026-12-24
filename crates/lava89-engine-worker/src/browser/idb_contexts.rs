@@ -17,8 +17,10 @@ pub async fn put(
     rows: &[Record],
     contexts: &[Context],
     access: &cache::MetadataAccess,
-    durable: &cache::durable::Access,
+    observe: impl Fn(&[Record]) -> Option<cache::durable::Access> + 'static,
 ) -> Result<Option<Vec<Context>>, String> {
+    let durable = observe(rows).ok_or("persistence stopped")?;
+    let observe = Rc::new(observe);
     let metadata: Vec<_> = rows
         .iter()
         .filter(|row| row.is_checkpoint())
@@ -38,14 +40,14 @@ pub async fn put(
     let result = idb_commit::commit_stores(db, &["events", "kv"], |tx| {
         writes
             .borrow_mut()
-            .push(idb_retention::write(tx, rows, durable)?);
+            .push(idb_retention::write(tx, rows, &durable)?);
         let kv = tx.object_store("kv")?;
         let context_request = needs_context
             .then(|| kv.get(&context::CONTEXT_KEY.into()))
             .transpose()?;
         let transaction = tx.clone();
         let writes = writes.clone();
-        let durable = durable.clone();
+        let observe = observe.clone();
         let output = output.clone();
         idb_metadata::load(
             tx,
@@ -57,6 +59,8 @@ pub async fn put(
                 // A checkpoint-only legacy body may already have left the events store.
                 // Install every referenced body before publishing its reference.
                 if !merged.required.is_empty() {
+                    // A Worker stopped since then still commits, with neutral hints.
+                    let durable = observe(&merged.required).unwrap_or_default();
                     writes.borrow_mut().push(idb_retention::write(
                         &transaction,
                         &merged.required,
