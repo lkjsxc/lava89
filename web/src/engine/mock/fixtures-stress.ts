@@ -3,7 +3,8 @@
 // phone, a word of hundreds of letters. People change in place, so every row that draws them does (notes, reposts,
 // notifications, profiles, accounts, tab titles); the notes added here carry the rest: reposts by several of them, a
 // reply line, a client name, a link card, a quote, mentions and reaction chips. Channel and emoji set names too.
-import type { Author } from '../protocol.ts';
+import { noteRef } from '../../shared/note-id.ts';
+import type { Author, Segment } from '../protocol.ts';
 import { byHandle, EMOJI, EMOJI_SETS, emojiOf } from './people.ts';
 import { initialReactions } from './reactions.ts';
 import { idOf, type World } from './world.ts';
@@ -101,5 +102,34 @@ export function addStress(w: World): void {
     quote: head.id,
   });
   w.arrive(byHandle('taro'), `@sam ${LONG_WORD}`, at(2), { id: idOf(7303), re: head.id });
+  addNested(w);
   w.notes.sort((a, b) => b.at - a.at);
+}
+
+/** Posts that quote posts that quote posts (owner Post 370888), the way the engine sends them: a link inside a sentence
+ * stays in the words, one alone on its line is lifted out and leaves its blank lines. Names and words have no end. */
+function addNested(w: World): void {
+  const at = w.base - 16 * 24 * 60 * 60_000;
+  const link = (n: number): Segment => ({
+    k: 'ref',
+    bech32: noteRef(idOf(n)) ?? '',
+    text: 'Sam: …',
+    fallback: { kind: 'note', author: 'Sam' },
+  });
+  const text = (value: string): Segment => ({ k: 'text', text: value });
+  const put = (n: number, by: string, segments: Segment[], quote?: number): void => {
+    w.arrive(byHandle(by), '', at - (n - 7310) * 60_000, {
+      id: idOf(n),
+      segments,
+      quote: quote === undefined ? undefined : idOf(quote),
+    });
+  };
+  put(7314, 'kenji', [text(`The first post. ${LONG_WORD}`)]);
+  put(7313, 'lena', [text('The third says '), link(7314), text(' and stops.')], 7314);
+  put(7312, 'taro', [text('What '), link(7313), text(' said still holds.')], 7313);
+  put(7311, 'sam', [text(`As ${LONG_WORD} wrote in `), link(7312), text(', twice.')], 7312);
+  put(7310, 'aoi', [text('Four posts deep.')], 7311);
+  // Two lines and the blank ones a lifted link left: nothing here is long enough to fade.
+  put(7316, 'mio', [text('A short line.\nAnd another.\n\n\n\n\n')], 7314);
+  put(7315, 'aoi', [text('A quote that ends in blank lines.')], 7316);
 }

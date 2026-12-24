@@ -53,9 +53,10 @@ export function quoteCard(
       ? context?.state === 'ok' &&
         context.note.eventContext?.some((e) => e.id === next && e.state === 'ok')
       : q.nextRef !== undefined;
-    const words = under
-      ? wordsBeside(q.segments, (s) => s.k === 'ref' && s.bech32 === q.nextRef?.bech32)
-      : q.segments;
+    const words = wordsBeside(
+      q.segments,
+      (s) => Boolean(under) && s.k === 'ref' && s.bech32 === q.nextRef?.bech32,
+    );
     return h(
       'div',
       { 'data-previews': settings.linkPreviews && q.previews?.length ? q.id : null },

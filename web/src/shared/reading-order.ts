@@ -50,7 +50,12 @@ export function writtenAt(list: readonly Segment[], quote: Quote, place: number)
 function anchorsOf(
   list: readonly Segment[],
   quotes: readonly Quote[],
-): { at: Map<number, Anchor[]>; tail: Card[]; lifted: Set<number> } {
+): {
+  at: Map<number, Anchor[]>;
+  tail: Card[];
+  lifted: ReadonlySet<number>;
+  elided: ReadonlySet<number>;
+} {
   const at = new Map<number, Anchor[]>();
   const put = (i: number, anchor: Anchor): void => {
     const current = at.get(i);
@@ -60,6 +65,7 @@ function anchorsOf(
   const tail: Card[] = [];
   const seen = new Set<string>();
   const lifted = new Set<number>();
+  const elided = new Set<number>();
   /** The card of the reference at `i`, in its place. */
   const stand = (i: number, card: Card, profile: boolean): void => {
     const alone = standalone(list, i);
@@ -93,15 +99,20 @@ function anchorsOf(
     const profile = s.quote.address?.kind === 'profile';
     const identity = quoteIdentity(s.quote);
     if (seen.has(identity)) {
-      // Named again: the card is already here. Inside a sentence the words still need it.
+      // Named again: the card is already here, so a second link would only repeat it (owner Post 370888).
       if (standalone(list, i) || (!profile && endsLine(list, i))) lifted.add(i);
+      else if (!profile) elided.add(i);
       return;
     }
     seen.add(identity);
     stand(i, { k: 'ref', target: s }, profile);
   });
-  return { at, tail, lifted };
+  return { at, tail, lifted, elided };
 }
+
+/** Inside a sentence whose card stands elsewhere "…" holds the link's place: without it the sentence would break. */
+const elide = (list: readonly Segment[], at: ReadonlySet<number>): readonly Segment[] =>
+  at.size ? list.map((s, i) => (at.has(i) ? { k: 'text', text: '…' } : s)) : list;
 
 /** A link lifted out of its line leaves no gap before a mark, and takes an empty pair of brackets with it. */
 function unbracket(list: readonly Segment[], lifted: ReadonlySet<number>): Segment[] {
@@ -122,18 +133,22 @@ function unbracket(list: readonly Segment[], lifted: ReadonlySet<number>): Segme
   return out;
 }
 
-/** The words of a small card that has these posts as cards under it: a link that only ends or fills a line goes. */
+/** The words of a small card that has these posts as cards under it: their links go, or leave "…" inside a
+ * sentence, as the cards stand below. The blank lines a lifted link or picture left at the end go as well: they only push the text into
+ * the fade that says there is more. */
 export function wordsBeside(
   list: readonly Segment[],
   shown: (s: Segment, at: number) => boolean,
 ): readonly Segment[] {
   const lifted = new Set<number>();
+  const elided = new Set<number>();
   list.forEach((s, i) => {
-    if (s.k === 'ref' && shown(s, i) && (standalone(list, i) || endsLine(list, i))) lifted.add(i);
+    if (s.k !== 'ref' || !shown(s, i)) return;
+    if (standalone(list, i) || endsLine(list, i)) lifted.add(i);
+    else elided.add(i);
   });
-  if (!lifted.size) return list;
   return trimmed(
-    unbracket(list, lifted).filter((_, i) => !lifted.has(i)),
+    unbracket(elide(list, elided), lifted).filter((_, i) => !lifted.has(i)),
     false,
     true,
   );
@@ -165,8 +180,8 @@ function trimmed(list: readonly Segment[], start: boolean, end: boolean): Segmen
 }
 
 export function planFlow(source: readonly Segment[], quotes: readonly Quote[] = []): Flow {
-  const { at, tail, lifted } = anchorsOf(source, quotes);
-  const list = unbracket(source, lifted);
+  const { at, tail, lifted, elided } = anchorsOf(source, quotes);
+  const list = unbracket(elide(source, elided), lifted);
   const raw: (Card | Segment[])[] = [];
   let words: Segment[] = [];
   let waiting: Card[] = [];

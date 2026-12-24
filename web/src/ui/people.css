@@ -97,7 +97,7 @@ button.stat:hover { text-decoration: underline; }
 /* The name keeps room to be read: on a narrow card the actions take a line of their own instead of its place. */
 .minicard .minihead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
 .minicard .minihead .name { flex: 1 1 5em; min-width: 0; max-width: max-content; font-weight: 600; }
-.minicard .minihead time { flex: none; margin-left: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.minicard .minihead time { flex: 0 1 auto; text-align: end; margin-left: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
 .minicard .minitext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); white-space: normal; }
 /* A nested event inside a card is not another box: a rule at its left, so depth reads without stacking borders. */
 .minicard .minicard { margin-top: 6px; padding: 0 0 0 10px; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: none; }
