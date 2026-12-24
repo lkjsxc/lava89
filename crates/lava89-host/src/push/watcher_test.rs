@@ -98,7 +98,9 @@ fn coalesces_per_kind_and_device_and_skips_self_mute_and_old() -> Result<(), Err
     }
     watcher.lookup("known-author", relay, 20);
     let mut profile = event(4, "known-author", 18, 0);
-    profile.content = r#"{"display_name":"Known"}"#.into();
+    profile.content =
+        r#"{"display_name":"Known author who tells the whole story of a life in the name field"}"#
+            .into();
     assert!(watcher.profile(profile));
     let arrival = Instant::now();
     for event in [
@@ -129,7 +131,10 @@ fn coalesces_per_kind_and_device_and_skips_self_mute_and_old() -> Result<(), Err
     assert_eq!(watcher.flush(&service, arrival, &out), Some(timeout));
     let early = drain(&mut received)?;
     assert_eq!(early.len(), 4);
-    assert_eq!(early[0].1["title"], "Known reacted to your note");
+    assert_eq!(
+        early[0].1["title"],
+        "Known author who tells the w… reacted to your note"
+    );
     assert_eq!(early[0], early[1]);
     assert_eq!(early[2].1["title"], "New message");
     assert_eq!(early[2].1["body"], "");
