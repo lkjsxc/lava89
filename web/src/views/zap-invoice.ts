@@ -135,6 +135,26 @@ export function matchesInvoice(invoice: ZapInvoice, receipt: ZapReceipt, account
   );
 }
 
+/** The first share without a receipt. One for an invoice since renewed for the same person counts too. */
+export function firstUnpaid(
+  invoices: readonly ZapInvoice[],
+  index: number,
+  replaced: readonly ZapInvoice[],
+  evidence: readonly ZapReceipt[],
+  account: string,
+): number {
+  const paid = (share: ZapInvoice): boolean =>
+    [share, ...replaced.filter((old) => old.recipient === share.recipient)].some((invoice) =>
+      evidence.some((row) => matchesInvoice(invoice, row, account)),
+    );
+  let next = index;
+  while (next < invoices.length && paid(invoices[next]!)) next++;
+  return next;
+}
+
+export const issuedMsat = (invoices: readonly ZapInvoice[]): number =>
+  invoices.reduce((sum, invoice) => sum + invoice.amountMsat, 0);
+
 export function invoiceHandoff(
   invoice: Pick<ZapInvoice, 'invoice' | 'expiresAt'>,
   valid: () => boolean,

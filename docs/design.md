@@ -781,7 +781,8 @@ explains how built-in hints coexist with Vimium.
   can pay only after a separate press. A touch phone shows Open wallet,
   Show QR and Copy invoice. Desktop
   shows a 240px code and Copy invoice. The quiet waiting line keeps the amount
-  beside the time left, followed by Invoice expired and New invoice. Split
+  beside the time left, followed by Invoice expired and New invoice. A new invoice keeps the
+  amount and comment, and a late receipt for the one it replaced still counts. Split
   invoices are handled in turn ("1 of 2").
 - A wallet reply says "Paid 500 sats, waiting for the receipt". The provider's
   receipt for this request turns the line indigo, "Zapped 500 sats". The note's
