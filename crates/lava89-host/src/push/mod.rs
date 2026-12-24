@@ -1,5 +1,6 @@
 //! Same-origin, opt-in Web Push. Browser subscriptions have no account credentials.
 mod config;
+mod name;
 mod policy;
 mod relay;
 mod store;

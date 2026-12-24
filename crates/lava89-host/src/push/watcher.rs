@@ -1,5 +1,7 @@
 use super::{
-    Service, config, now,
+    Service, config,
+    name::title_name,
+    now,
     policy::{self, Notice, Payload},
     relay::{self, Delivery, Lane, MAX_CONNECTIONS, MAX_RELAYS, Plan},
     store::Device,
@@ -190,7 +192,7 @@ impl Watcher {
                 ["display_name", "displayName", "name"]
                     .into_iter()
                     .find_map(|key| {
-                        let name = policy::clean(data.get(key)?.as_str()?, 64);
+                        let name = title_name(data.get(key)?.as_str()?);
                         (!name.is_empty()).then_some(name)
                     })
             })
