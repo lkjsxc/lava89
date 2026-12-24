@@ -46,25 +46,18 @@ impl Store {
 
     pub(crate) fn durable_access(
         &self,
-        minute: u64,
-        own: BTreeSet<String>,
-        mut held: BTreeSet<String>,
-        weights: &BTreeMap<String, u64>,
+        mut access: crate::cache::durable::Access,
+        rows: Option<&[crate::cache::Record]>,
+        mut score: impl FnMut(u64, &str) -> u64,
         first_ms: &BTreeMap<String, u64>,
         link: LinkState,
     ) -> crate::cache::durable::Access {
-        use crate::cache::durable::{Access, Observation};
-        held.extend(self.context_pins.iter().cloned());
-        let mut access = Access {
-            minute,
-            own,
-            held,
-            ..Default::default()
-        };
-        for event in self.events.values() {
+        use crate::cache::durable::Observation;
+        access.held.extend(self.context_pins.iter().cloned());
+        let mut observe = |event: &CompactEvent| {
             let id = event.id_hex();
             let author = event.pubkey_hex();
-            let weight = weights.get(&id).copied().unwrap_or(1);
+            let weight = score(event.kind, &author);
             let first = self
                 .seen_on
                 .get(event.id())
@@ -84,6 +77,13 @@ impl Store {
                 .and_modify(|old| *old = (*old).max(weight))
                 .or_insert(weight);
             access.events.insert(id, observation);
+        };
+        match rows {
+            Some(rows) => rows
+                .iter()
+                .filter_map(|row| self.events.get(&decode_id(&row.id)?))
+                .for_each(|event| observe(event)),
+            None => self.events.values().for_each(|event| observe(event)),
         }
         access
     }

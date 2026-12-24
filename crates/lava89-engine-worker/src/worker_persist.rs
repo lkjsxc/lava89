@@ -77,18 +77,20 @@ pub(super) fn persist(host: &Rc<RefCell<Host>>) {
                     } else {
                         // Observe only actual cache writes, after the asynchronous IDB boundary.
                         // This also captures newly opened windows before their bodies are scored.
-                        if let Some(durable) = observation(&weak, &Default::default()) {
-                            idb::put_read_contexts(
-                                &work.0,
-                                &work.1,
-                                &work.7.contexts,
-                                &work.8,
-                                &durable,
-                            )
-                            .await
-                        } else {
-                            Err("persistence stopped".into())
-                        }
+                        let writer = weak.clone();
+                        idb::put_read_contexts(
+                            &work.0,
+                            &work.1,
+                            &work.7.contexts,
+                            &work.8,
+                            move |rows| {
+                                let host = writer.upgrade()?;
+                                let h = host.borrow();
+                                (!h.stopped)
+                                    .then(|| h.engine.durable_write_observation(h.time(), rows))
+                            },
+                        )
+                        .await
                     }
                 }
                 Err(error) => Err(error),

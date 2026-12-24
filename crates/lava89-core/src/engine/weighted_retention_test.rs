@@ -202,3 +202,38 @@ fn thin_hints_leave_observed_capacity_and_durable_costs_unchanged() {
         engine.durable_retention_observation(60_000).events[&note.id].refetch > baseline.refetch
     );
 }
+
+#[test]
+fn a_write_observes_its_own_rows_exactly_and_no_others() {
+    let mut engine = Engine::new();
+    let rows: Vec<_> = [(1, 0), (2, 1), (3, 5), (4, 4)]
+        .into_iter()
+        .map(|(id, kind)| {
+            let event = event(id, id, kind);
+            engine.store.insert_deferred(event.clone(), None);
+            crate::cache::Record {
+                id: event.id,
+                created_at: event.created_at,
+                kind: Some(kind),
+                raw: String::new(),
+                receipt: None,
+            }
+        })
+        .collect();
+    for id in 100..400 {
+        engine.store.insert_deferred(event(id, id, 1), None);
+    }
+    engine.store.mark_read(&rows[1].id);
+    let whole = engine.durable_retention_observation(60_000);
+    let written = engine.durable_write_observation(60_000, &rows);
+    assert!(whole.events.len() > 300);
+    assert_eq!(written.events.len(), rows.len());
+    assert_eq!(written.minute, whole.minute);
+    for row in &rows {
+        let (a, b) = (written.events[&row.id], whole.events[&row.id]);
+        assert_eq!(
+            (a.minute, a.weight, a.refetch),
+            (b.minute, b.weight, b.refetch)
+        );
+    }
+}
