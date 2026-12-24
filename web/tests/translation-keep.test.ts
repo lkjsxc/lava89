@@ -49,6 +49,8 @@ describe('withoutBold', () => {
     expect(withoutBold('**🔥 Hola 🔥**\nmuy **bueno**')).toBe('🔥 Hola 🔥\nmuy bueno');
     expect(withoutBold('これは**大事**です。***とても***')).toBe('これは大事です。とても');
     expect(withoutBold('**https://example.com/a**')).toBe('https://example.com/a');
+    expect(withoutBold('**LIVE NOW ** 🔥')).toBe('LIVE NOW  🔥');
+    expect(withoutBold('**Wichtig:**heute')).toBe('Wichtig:heute');
   });
 
   it('leaves marks that are no pair around words', () => {
@@ -60,6 +62,9 @@ describe('withoutBold', () => {
       '****',
       'x\n**a\nb**',
       '__init__.py',
+      'https://example.com/**foo**/x',
+      '**/*.ts and src/**',
+      'f(**args, **kwargs)',
     ])
       expect(withoutBold(text)).toBe(text);
   });
