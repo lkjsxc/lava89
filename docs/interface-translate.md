@@ -33,7 +33,8 @@ an Apache-2.0 client, at no cost). Everything runs on the reader's device; no tr
   5-word notes in close languages (Spanish, Russian, Swedish) about 3 in 10 now read `translate.unknown`, where the
   reader can name the language.
 - Links, Nostr addresses and the emoji a line opens or closes with are not given to a model, which would change them
-  (`translation-keep.ts`). A model that answers nothing gives `translate.failed`, never an empty translation.
+  (`translation-keep.ts`). Pairs of bold marks (`**`) are taken away first: a model gave back one of the two.
+  A model that answers nothing gives `translate.failed`, never an empty translation.
 - Engine: the browser's Translator (desktop Chrome and Edge 138+). One that gives no answer in 3 seconds, or makes no
   progress on its model for 20, is passed over for the models of T2. Shots: `translate`, `translate-download`,
   `translate-none`, with the browser APIs stood in for in the page.

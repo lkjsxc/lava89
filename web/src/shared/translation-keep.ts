@@ -17,6 +17,14 @@ const KEEP = new RegExp(
   'gmu',
 );
 
+/** Pairs of Markdown bold marks around words of one line. A note shows them as written; a power (2**3) is
+ * not one, and `__` is left alone, as names in code carry it. */
+const BOLD = /(?<![\w*\\])(\*{2,3})(?=[^\s*])([^\n]*?[^\s*\\])\1(?![\w*])/gu;
+
+/** `text` without its bold marks. A model takes them for words and answers with one of the two, or puts them around
+ *  other words, so a translation says the words plainly; the note above it keeps its marks. */
+export const withoutBold = (text: string): string => text.replace(BOLD, '$2');
+
 /** Translates the words of `text` with `step`, which takes and answers them in order, and puts everything else back
  *  where it was. Undefined when a model answered nothing for words it was given. */
 export async function translateWords(

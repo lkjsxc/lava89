@@ -1,6 +1,6 @@
 // Links, Nostr addresses and emoji come through a translation as they were; only the words change.
 import { describe, expect, it } from 'vitest';
-import { translateWords } from '../src/shared/translation-keep.ts';
+import { translateWords, withoutBold } from '../src/shared/translation-keep.ts';
 
 const shout = (text: string, seen: string[] = []) =>
   translateWords(text, async (words) => {
@@ -40,5 +40,27 @@ describe('translateWords', () => {
 
   it('is undefined when a model answers nothing', async () => {
     expect(await translateWords('hola a todos', async () => [''])).toBeUndefined();
+  });
+});
+
+describe('withoutBold', () => {
+  it('takes pairs of bold marks away, beside emoji and inside a sentence', () => {
+    expect(withoutBold('🚀🔥 **LIVE AIRDROP!** 🔥🚀')).toBe('🚀🔥 LIVE AIRDROP! 🔥🚀');
+    expect(withoutBold('**🔥 Hola 🔥**\nmuy **bueno**')).toBe('🔥 Hola 🔥\nmuy bueno');
+    expect(withoutBold('これは**大事**です。***とても***')).toBe('これは大事です。とても');
+    expect(withoutBold('**https://example.com/a**')).toBe('https://example.com/a');
+  });
+
+  it('leaves marks that are no pair around words', () => {
+    for (const text of [
+      '2**3 and 4**5',
+      '** note',
+      'a ** b ** c',
+      'one **open',
+      '****',
+      'x\n**a\nb**',
+      '__init__.py',
+    ])
+      expect(withoutBold(text)).toBe(text);
   });
 });

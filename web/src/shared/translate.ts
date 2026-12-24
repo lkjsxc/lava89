@@ -1,6 +1,7 @@
 // On-device translation uses the browser's APIs or explicitly installed Bergamot models.
 import { chinese, scriptLanguage } from './note-script.ts';
 import { offlineTranslation } from './offline-translator.ts';
+import { withoutBold } from './translation-keep.ts';
 import { modelTag, offlineRoute, offlineSources } from './translation-pairs.ts';
 import type { DownloadPlan } from './translation-worker-protocol.ts';
 
@@ -173,9 +174,10 @@ export async function translateText(
   const from = options.from ? modelTag(options.from) : await detectLanguage(text);
   if (!from) return { k: 'unknown' };
   if (from === modelTag(to)) return { k: 'same', from };
+  const words = withoutBold(text);
   const offline = async (fallback: Translated): Promise<Translated> => {
     if (!offlineTranslation.enabled()) return fallback;
-    const r = await offlineTranslation.translate(text, from, to, {
+    const r = await offlineTranslation.translate(words, from, to, {
       allowDownload: options.allowDownload,
       signal: options.signal,
       onProgress: (loaded, total) => options.progress?.(total ? loaded / total : 0, total),
@@ -200,7 +202,7 @@ export async function translateText(
     );
     if (can === 'unavailable') return offline({ k: 'pair', from });
     const s = await session(t, from, to, (share) => options.progress?.(share));
-    return remember(key, { k: 'done', from, text: await s.translate(text) });
+    return remember(key, { k: 'done', from, text: await s.translate(words) });
   } catch (error) {
     return error === UNANSWERED ? offline({ k: 'failed' }) : { k: 'failed' };
   }

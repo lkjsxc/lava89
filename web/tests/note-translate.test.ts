@@ -101,6 +101,12 @@ describe('translating', () => {
   it('says so where the browser has no translator', async () => {
     expect(await translateText('Bonjour', 'en')).toEqual({ k: 'unsupported' });
   });
+  it('gives the translator no bold marks to lose', async () => {
+    browser('en');
+    expect(await translateText('🔥 **LIVE AIRDROP!** 🔥', 'ja')).toMatchObject({
+      text: '[en>ja] 🔥 LIVE AIRDROP! 🔥',
+    });
+  });
   it('translates into the interface language once, and keeps the answer', async () => {
     const create = browser('ja');
     expect(await translateText('こんにちは', 'en')).toEqual({
