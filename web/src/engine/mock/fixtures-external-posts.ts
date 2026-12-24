@@ -34,7 +34,16 @@ export const externalPostFixtures = {
   partial: {
     ...base,
     state: 'partial',
-    content: { url: base.url, author: { name: 'Aoi' }, text: content.text, media: [] },
+    content: {
+      url: base.url,
+      author: { name: 'Aoi' },
+      // As X's public text source gives it: a t.co address, and the attached picture as an address.
+      text: [
+        ...content.text,
+        { kind: 'text', text: ' https://t.co/0bVDbEsJYi pic.twitter.com/QPmXh4FZYZ' },
+      ],
+      media: [],
+    },
   },
   unavailable: { ...base, state: 'unavailable' },
   restricted: { ...base, state: 'restricted' },

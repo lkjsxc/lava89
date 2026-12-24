@@ -8,6 +8,7 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { loadImage } from '../shared/media-source.ts';
+import { xText } from '../shared/x-text.ts';
 import { retireImage } from './image-retirement.ts';
 
 /** Provider names are proper nouns and read as each service writes its own. */
@@ -161,7 +162,9 @@ export function postCard(post: ExternalPost, source: string, own: Release): HTML
   const site = SITE[post.provider];
   const src = safe(post.url) ?? source;
   const state = post.state;
-  const content = state === 'ready' || state === 'partial' ? post.content : undefined;
+  const given = state === 'ready' || state === 'partial' ? post.content : undefined;
+  const said = given && post.provider === 'x' ? xText(given.text) : undefined;
+  const content = given && said ? { ...given, text: said.text } : given;
   const by = content?.author?.name || content?.author?.handle || '';
   const sourceLink = h(
     'a',
@@ -236,6 +239,7 @@ export function postCard(post: ExternalPost, source: string, own: Release): HTML
     card.append(...[media(content, own, false), words(content), foot].filter((x) => x !== null));
     return card;
   }
+  const pictures = media(content, own, false);
   const reply = safe(state === 'ready' ? post.replyToUrl : undefined);
   card.append(
     ...[
@@ -248,7 +252,10 @@ export function postCard(post: ExternalPost, source: string, own: Release): HTML
           )
         : null,
       words(content),
-      media(content, own, false),
+      pictures ??
+        (said?.attached
+          ? h('div', { class: 'xaway' }, icon('image'), t('post.mediaAway', { site }))
+          : null),
       state === 'ready' && post.quote ? quote(post.quote, own) : null,
       foot,
     ].filter((x) => x !== null),

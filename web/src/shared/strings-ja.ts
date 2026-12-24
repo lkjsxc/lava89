@@ -1826,6 +1826,7 @@ export const ja: Record<keyof typeof en, string> = {
   'post.quoted': '引用された投稿',
   'post.image': '画像',
   'post.video': '動画',
+  'post.mediaAway': '画像や動画は{site}で見られます。',
   'embed.loading': '探しています…',
   'embed.missing': '見つかりませんでした。',
   'embed.error': 'どのリレーからも応答がありませんでした。',
