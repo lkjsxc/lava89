@@ -3,6 +3,8 @@ use super::{
     protocol::{Action, Output},
 };
 use lava89_protocol::{NostrEvent, UnsignedNostrEvent, is_pubkey};
+/// How long the signer may hold one event.
+pub(super) const SIGN_MS: u64 = 60_000;
 impl Engine {
     pub(super) fn action(
         &mut self,
@@ -21,6 +23,7 @@ impl Engine {
                 | Action::FollowMany(_)
                 | Action::Mute { .. }
                 | Action::MutePrepared { .. }
+                | Action::Bookmark { .. }
         ) || matches!(&action, Action::Publish { kind, .. } if kind == "applet:3")
         {
             // A list edit reads the account's list from its relays first (channel_pending.rs).
@@ -115,7 +118,7 @@ impl Engine {
                     self.error(Some(req), code);
                     return;
                 }
-                let deadline = now + 60000;
+                let deadline = now + SIGN_MS;
                 self.signing.insert(
                     req.clone(),
                     Signing {
@@ -162,7 +165,7 @@ mod applet;
 #[path = "commands_build.rs"]
 mod build;
 
-/// What a deferred follow or mute edit would be refused for at once, so it never waits only to be refused.
+/// What a deferred list edit would be refused for at once, so it never waits only to be refused.
 fn invalid_list_edit(action: &Action) -> Option<&'static str> {
     match action {
         Action::Follow { pubkey, .. } if !is_pubkey(pubkey) => Some("invalid-pubkey"),

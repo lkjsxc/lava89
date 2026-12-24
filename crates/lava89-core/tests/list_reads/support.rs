@@ -35,12 +35,12 @@ pub fn owner_lookup(e: &mut Engine, relay: &str, account: &str) -> Value {
         .find(|f| f[0] == "REQ" && f[2]["authors"] == json!([account]))
         .expect("owner lookup")
 }
-/// Whether a relay frame reads one author's follow or mute list: the edit's own read, or an owner lookup the
+/// Whether a relay frame reads one author's follow, mute or bookmark list: the edit's own read, or an owner lookup the
 /// engine re-sent, which an absent list's evidence also waits for.
 pub fn is_list_read(frame: &Value) -> bool {
     let kinds = frame[2]["kinds"].as_array();
     frame[0] == "REQ"
-        && kinds.is_some_and(|ks| ks.contains(&json!(3)) || ks.contains(&json!(10000)))
+        && kinds.is_some_and(|ks| [3, 10000, 10003].iter().any(|k| ks.contains(&json!(k))))
         && frame[2]["authors"].as_array().is_some_and(|a| a.len() == 1)
 }
 /// Engine time one round of reads runs for: a relay paces its next REQ by up to 100 ms.

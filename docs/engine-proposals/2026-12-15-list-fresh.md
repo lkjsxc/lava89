@@ -50,6 +50,18 @@ then answer for everyone.
   is a new `message` value under an existing code. The interface words it as
   `reason.list-not-fresh` and falls back to `error.not-found`.
 
+- Bookmark edits (kind 10003) follow the same rules since 2026-12-24 (Duet 211).
+  They used to build on the cached list at once and dropped bookmarks added on
+  another device.
+- Edits of one list that wait on the same read run one at a time, oldest first.
+  The next waits for the signature before it, past its own deadline if need be,
+  and builds on that result. Before 2026-12-24 they all became ready together,
+  and all but one were refused with `list-edit-pending`. An edit begun while
+  the signer is already open is still refused that way.
+- A bookmark or joined-channel (kind 10005) list replaced while the signer is
+  open is refused with `stale-list`, like follows, mutes and pins. Pin and
+  channel edits still build on the cached list without a fresh read.
+
 ## Limits
 
 - Every edit pays one read round trip (usually well under a second). A relay

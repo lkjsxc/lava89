@@ -49,7 +49,6 @@ fn first_lists_require_successful_untruncated_owner_lookup() {
         }
         e.network.verifying = response == "verifying";
         e.drain();
-        let signs = matches!(response, "EOSE" | "metadata");
         let actions = [
             Action::Follow {
                 pubkey: "a".repeat(64),
@@ -66,8 +65,7 @@ fn first_lists_require_successful_untruncated_owner_lookup() {
             },
         ];
         let reqs: Vec<String> = actions.iter().map(|a| format!("{a:?}")).collect();
-        // The bookmark goes first: as before, no list-action read is in flight when it decides.
-        for (req, action) in reqs.iter().zip(actions).rev() {
+        for (req, action) in reqs.iter().zip(actions) {
             let (req, account) = (req.clone(), key.clone());
             e.input(
                 Input::Action {
@@ -78,28 +76,20 @@ fn first_lists_require_successful_untruncated_owner_lookup() {
                 4,
             );
         }
-        // The bookmark edit still decides at once from the owner lookup.
         let out = e.drain();
-        let bookmark = list_reads::outputs_for(&out, &reqs[2]);
-        assert_eq!(
-            list_reads::sign_request(&bookmark).is_some(),
-            signs,
-            "{response}"
-        );
-        if !signs {
-            assert_eq!(list_reads::refusal(&bookmark), Some("list-not-loaded"));
-        }
-        // Follow and mute edits wait for their own read of the list, which gets the answer the owner lookup got.
+        // Follow, mute and bookmark edits wait for their own read of the list, which gets the answer the owner lookup got.
         // A truncated owner lookup leaves the read unanswered, as does a pending one. While verifying, the
         // account's lists arrive through the verification queue, and the edits must build on them.
         let tag = vec!["p".to_string(), "c".repeat(64)];
-        let held = [3, 10000].map(|kind| own(kind, 1, vec![tag.clone()]));
+        let held = [3, 10000, 10003].map(|kind| own(kind, 1, vec![tag.clone()]));
         let mut asked = 0;
         let at = list_reads::each_read(&mut e, 5, |e, relay, req, at| {
             asked += 1;
             match response {
                 "EOSE" | "metadata" => list_reads::answer(e, relay, req, &[], at),
-                "verifying" => list_reads::answer(e, relay, req, &[&held[0], &held[1]], at),
+                "verifying" => {
+                    list_reads::answer(e, relay, req, &[&held[0], &held[1], &held[2]], at)
+                }
                 "CLOSED" => {
                     let closed = json!(["CLOSED", req[1], "blocked"]).to_string();
                     e.network.message(relay, &closed, at);
@@ -112,15 +102,14 @@ fn first_lists_require_successful_untruncated_owner_lookup() {
         let mut out = [out, e.drain()].concat();
         if !matches!(response, "EOSE" | "metadata" | "verifying") {
             assert!(
-                reqs[..2]
-                    .iter()
+                reqs.iter()
                     .all(|r| list_reads::outputs_for(&out, r).is_empty()),
                 "{response}: waits for the deadline: {out:?}"
             );
             e.tick(4 + 20_000);
             out = e.drain();
         }
-        for req in &reqs[..2] {
+        for req in &reqs {
             let edit = list_reads::outputs_for(&out, req);
             let draft = list_reads::sign_request(&edit);
             match response {
