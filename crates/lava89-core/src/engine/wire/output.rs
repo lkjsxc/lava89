@@ -43,6 +43,7 @@ impl Session {
                     );
                 }
                 self.delivered.insert(sub.clone(), rows.clone());
+                self.settle_head_tail(&sub);
                 let mut out = vec![Output::Rows {
                     sub: sub.clone(),
                     rows,

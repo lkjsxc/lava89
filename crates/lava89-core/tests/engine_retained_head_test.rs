@@ -15,7 +15,7 @@ fn rows(messages: &[Value]) -> Vec<String> {
 }
 
 #[test]
-fn a_top_window_keeps_the_delivered_tail_and_grows_as_arrivals_prepend() {
+fn a_top_window_keeps_the_loaded_rows_and_an_arrival_replaces_the_oldest() {
     let mut engine = Engine::new();
     let mut wire = wire::Session::default();
     engine.signed_out_global_filter = false;
@@ -60,8 +60,11 @@ fn a_top_window_keeps_the_delivered_tail_and_grows_as_arrivals_prepend() {
                 op["op"] == "insert"
                     && op["before"] == previously_loaded[0]
                     && op["rows"][0]["key"] == id
-            }) && !ops.iter().any(|op| op["op"] == "drop")
+            }) && ops
+                .iter()
+                .any(|op| op["op"] == "remove" && op["key"] == tail.as_str())
         })));
+    let tail = &previously_loaded[previously_loaded.len() - 2];
     accept(
         &mut wire,
         &mut engine,
@@ -70,7 +73,82 @@ fn a_top_window_keeps_the_delivered_tail_and_grows_as_arrivals_prepend() {
     );
     let current = rows(&output(&mut wire, &mut engine));
     assert_eq!(current[0], id);
-    assert_eq!(&current[1..], previously_loaded);
+    assert_eq!(
+        current[1..],
+        previously_loaded[..previously_loaded.len() - 1]
+    );
+}
+
+#[test]
+fn a_head_followed_after_a_return_does_not_grow_with_arrivals() {
+    for source in ["global", "notifications"] {
+        let mut engine = Engine::new();
+        let mut wire = wire::Session::default();
+        engine.signed_out_global_filter = false;
+        let owner = "a".repeat(64);
+        let post = |at: u64| {
+            let tags = vec![vec!["p".into(), owner.clone()]];
+            event(at, 1, &format!("post {at}"), tags)
+        };
+        for at in 1..=100 {
+            engine.store.insert(post(at), None);
+        }
+        accept(
+            &mut wire,
+            &mut engine,
+            json!({"t":"open","sub":"feed","query":{"source":source,"account":owner}}),
+            0,
+        );
+        output(&mut wire, &mut engine);
+        accept(
+            &mut wire,
+            &mut engine,
+            json!({"t":"window","sub":"feed","anchor":"top","before":0,"after":80}),
+            1,
+        );
+        let mut shown = rows(&output(&mut wire, &mut engine));
+        assert_eq!(shown.len(), 80, "{source}");
+        accept(
+            &mut wire,
+            &mut engine,
+            json!({"t":"window","sub":"feed","anchor":"top","headThrough":shown[79],"before":0,"after":60}),
+            2,
+        );
+        assert_eq!(rows(&output(&mut wire, &mut engine)), shown, "{source}");
+        for at in 101..=150 {
+            engine.enqueue("cache".into(), post(at));
+            engine.tick(at * 1000);
+            for message in output(&mut wire, &mut engine) {
+                if message["t"] == "rows" {
+                    shown = rows(&[message]);
+                    continue;
+                }
+                for op in message["ops"].as_array().into_iter().flatten() {
+                    match op["op"].as_str() {
+                        Some("insert") => {
+                            let at = shown.iter().position(|key| op["before"] == key.as_str());
+                            let at = at.unwrap_or(shown.len());
+                            let keys = op["rows"].as_array().expect("rows").iter();
+                            let keys: Vec<_> = keys
+                                .map(|row| row["key"].as_str().expect("key").to_owned())
+                                .collect();
+                            shown.splice(at..at, keys);
+                        }
+                        Some("remove") => shown.retain(|key| op["key"] != key.as_str()),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        assert_eq!(shown.len(), 80, "{source}: fifty arrivals, the same window");
+        assert_eq!(
+            shown
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len(),
+            80
+        );
+    }
 }
 
 #[test]

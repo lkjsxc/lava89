@@ -56,6 +56,7 @@ impl Session {
         }
         let ops = diff(&previous, &next);
         self.delivered.insert(sub.clone(), next);
+        self.settle_head_tail(&sub);
         if ops.is_empty() {
             vec![]
         } else {
