@@ -66,7 +66,7 @@ async fn fallback(Query(args): Query<Args>) -> Response {
     }
     Json(json!({
         "url":args.url, "author_name":"Reader",
-        "html":"<blockquote><p>Fallback &amp; safe<script>ignored()</script><a href='javascript:bad()'> link</a></p></blockquote>",
+        "html":"<blockquote><p>Fallback<br>&amp; safe<script>ignored()</script><a href='javascript:bad()'> link</a></p></blockquote>",
         "thumbnail_url":"https://127.0.0.1/media/a.png",
     })).into_response()
 }
@@ -207,7 +207,7 @@ async fn x_preview_routes_replay_fixtures_and_share_cache() {
         let value = lookup(&app, &format!("https://x.com/reader/status/{id}")).await;
         assert_eq!(value["post"]["state"], state);
         if state == "partial" {
-            assert_eq!(value["description"], "Fallback & safe link");
+            assert_eq!(value["description"], "Fallback\n& safe link");
             assert_eq!(value["post"]["content"]["media"], json!([]));
             assert!(!value.to_string().contains("javascript"));
         } else {

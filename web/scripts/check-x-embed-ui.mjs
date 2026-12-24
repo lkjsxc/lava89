@@ -114,6 +114,7 @@ const measure = (note) =>
       face: Boolean(card.querySelector('img.xface')),
       who: card.querySelector('.xname')?.textContent ?? '',
       time: card.querySelector('.xtime')?.textContent ?? '',
+      away: card.querySelector('.xaway')?.textContent ?? '',
       gone: card.querySelector('.xgone')?.textContent ?? '',
       stray: scrollers.length,
     };
@@ -186,6 +187,11 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         }
         if (state === 'partial' && (m.quote || m.images || !m.text || m.face || !m.who))
           bad.push('partial is text only');
+        if (
+          state === 'partial' &&
+          (/pic\.twitter/.test(m.text) || !m.away || !m.links.some((l) => /t\.co/.test(l)))
+        )
+          bad.push('partial says its picture as an address');
         if ((state === 'unavailable' || state === 'restricted') && !m.gone) bad.push('no sentence');
         if (state === 'loading' && m.gone) bad.push('loading draws a verdict');
         if (bad.length) failures.push(`${t} ${state} ${source}: ${bad.join('; ')}`);

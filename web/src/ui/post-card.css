@@ -13,6 +13,9 @@ a.xwho:hover .xname { text-decoration: underline; }
 .xreply { position: relative; z-index: 2; align-self: flex-start; color: var(--faint); font-size: 12.5px; }
 .xtext { font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; }
 .xlink { position: relative; z-index: 2; }
+/* The source gave words only: where the picture is, in the shape of a quiet row. */
+.xaway { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--hold); color: var(--muted); font-size: 13px; line-height: 1.4; }
+.xaway .i { flex: none; width: 16px; height: 16px; }
 .xmedia { display: grid; gap: 2px; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); aspect-ratio: var(--r, 1.78); max-height: 320px; }
 .xmedia.n2, .xmedia.n4 { grid-template-columns: 1fr 1fr; }
 .xmedia.n3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }

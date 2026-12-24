@@ -1799,6 +1799,7 @@ export const en = {
   'post.quoted': 'Quoted post',
   'post.image': 'Image',
   'post.video': 'Video',
+  'post.mediaAway': 'The picture or video is on {site}.',
   'embed.loading': 'Looking for it…',
   'embed.missing': 'Not found.',
   'embed.error': 'No relay answered.',

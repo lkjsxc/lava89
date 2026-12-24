@@ -22,6 +22,9 @@ pub fn parse(status: &XStatus<'_>, bytes: &[u8]) -> Option<ExternalPost> {
     let source: String = paragraph
         .descendants()
         .filter_map(|node| {
+            if node.value().as_element().is_some_and(|e| e.name() == "br") {
+                return Some("\n");
+            }
             let text = node.value().as_text()?;
             (!node
                 .ancestors()
