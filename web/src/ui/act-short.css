@@ -18,7 +18,7 @@
   .ashort-more > .ashort-mark { display: inline-block; }
 }
 /* Still short: the target mark goes (its words stay in the row's title) before the name is cut below its minimum. */
-@container arow (max-width: 250px) { .ashort-target { display: none; } }
+@container arow (max-width: 250px) { .nwho .ashort-target { display: none; } }
 /* The repost line sits in the view, not in an act row: it follows the view's width. */
 @container (max-width: 460px) {
   .rline .ashort-more > .ashort-words { display: none; }

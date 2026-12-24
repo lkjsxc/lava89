@@ -44,6 +44,10 @@ function measure() {
         lines: Math.round(line.getBoundingClientRect().height),
       };
     }),
+    // An act row this short keeps its width for the name.
+    short: all('.view .nfaces')
+      .filter((row) => row.clientWidth <= 250)
+      .map((row) => [...row.querySelectorAll('.ashort-target')].some(seen)),
     marks: all('.view .nwho .ashort-glyph').map((glyph) => {
       const a = glyph.getBoundingClientRect();
       const b = glyph.closest('.nwho').querySelector('.name').getBoundingClientRect();
@@ -100,6 +104,7 @@ async function look(width, lang, path, tab) {
       if (r.after > 14) failures.push(`${tag}: a gap of ${r.after}px after ${r.name}`);
       if (r.lines > 30) failures.push(`${tag}: the repost line of ${r.name} wraps`);
     }
+    if (got.short.some(Boolean)) failures.push(`${tag}: a mark takes a short row's room`);
     for (const m of got.marks)
       if (Math.abs(m.off) > 1.5) failures.push(`${tag}: a mark ${m.off}px off its name's middle`);
     for (const l of got.labels)
@@ -119,7 +124,8 @@ try {
       [w, l, '/p/komorebi'],
     ]),
   );
-  const seen = { reposts: 0, marks: 0, labels: 0 };
+  cases.push([280, 'en', '/', 'notifications']);
+  const seen = { reposts: 0, marks: 0, labels: 0, short: 0 };
   const next = async () => {
     for (let c = cases.shift(); c; c = cases.shift()) {
       const got = await look(...c);
