@@ -1,6 +1,12 @@
 // Article drafts kept on this device (docs/articles.md): one stored list under `lkjstr:articles`, at most 40, the
 // most recently edited first. A Write tab keeps the id of the draft it holds, so a reload brings the same text back.
+import { createSignal } from '../shared/signal.ts';
 import { kv } from '../shared/storage.ts';
+
+/** A signed version no relay has answered for yet, as this page or an earlier one sent it. */
+export type Sending = Required<Pick<ArticleDraft, 'as' | 'publishedAt' | 'published'>> & {
+  readonly id: string;
+};
 
 export type ArticleDraft = {
   readonly id: string;
@@ -17,6 +23,8 @@ export type ArticleDraft = {
   readonly publishedAt?: number;
   /** What was last published from this draft (or what Edit started from): Update is offered once it differs. */
   readonly published?: string;
+  /** Kept until a relay is known to have it, so a page closed too early can still find out (write-sending.ts). */
+  readonly sending?: Sending;
   readonly updatedAt: number;
 };
 
@@ -55,20 +63,32 @@ export function removeDraft(id: string): ArticleDraft | undefined {
   return gone;
 }
 
-/** A publication that settled after its editor closed: the kept draft takes it, with what was typed since. */
+/** Counts publications recorded on kept drafts, for whatever shows one. */
+export const recorded = createSignal(0);
+
+export function recordSending(draft: string, sending: Sending): void {
+  const kept = getDraft(draft);
+  if (kept) putDraft({ ...kept, sending });
+}
+
+/** A relay has it: the kept draft takes the record, with what was typed since. A newer sending stays open. */
 export function recordPublished(
   id: string,
   { as, ...record }: Required<Pick<ArticleDraft, 'as' | 'publishedAt' | 'published'>>,
 ): void {
   const kept = getDraft(id);
-  if (kept) putDraft({ ...kept, ...record, as: kept.as ?? as });
+  if (!kept) return;
+  const sending = kept.sending?.published === record.published ? undefined : kept.sending;
+  putDraft({ ...kept, ...record, sending, as: kept.as ?? as });
+  recorded.set(recorded.get() + 1);
 }
 
-/** An editor opened before that publication settled holds an older copy: it takes the kept record too. */
+/** An editor may hold an older copy than the store: the kept draft always knows best what was sent. */
 export function withPublished(d: ArticleDraft): ArticleDraft {
-  const kept = d.published === undefined ? getDraft(d.id) : undefined;
-  if (kept?.published === undefined) return d;
-  return { ...d, as: kept.as, publishedAt: kept.publishedAt, published: kept.published };
+  const kept = getDraft(d.id);
+  if (!kept) return d;
+  const { publishedAt, published, sending } = kept;
+  return { ...d, as: kept.as ?? d.as, publishedAt, published, sending };
 }
 
 /** What publishing sends, as one string: equal means nothing changed since. */

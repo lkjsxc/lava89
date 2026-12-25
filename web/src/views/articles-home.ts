@@ -10,7 +10,7 @@ import {
 import { hubHeader, hubTab } from './hub.ts';
 import type { ViewEnv } from './registry.ts';
 import { createDraftList } from './write-drafts.ts';
-import type { ArticleDraft } from './write-store.ts';
+import { type ArticleDraft, recorded } from './write-store.ts';
 
 export type Section = 'followed' | 'everyone' | 'yours';
 const SCOPES: readonly Section[] = ['followed', 'everyone', 'yours'];
@@ -283,9 +283,10 @@ export function mountArticlesHome(
     activate();
   });
   const offVisible = env.visible.subscribe(refreshPicks);
+  const offRecorded = recorded.subscribe(draw);
   return () => {
     offAccount();
-    offVisible();
+    for (const off of [offVisible, offRecorded]) off();
     width.disconnect();
     clearTimeout(timer);
     picksGeneration++;

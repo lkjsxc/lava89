@@ -178,6 +178,37 @@ fn article_rows_show_the_newest_revision_and_drafts_only_to_their_author() {
 }
 
 #[test]
+fn an_own_article_is_relayed_only_once_a_relay_served_it() {
+    let sent = signed(
+        &generate_secret_key(),
+        1_700_000_000,
+        30023,
+        "x",
+        json!([["d", "a"]]),
+    );
+    let mut e = Engine::new();
+    e.store.insert(sent.clone(), None);
+    let me = &sent.pubkey;
+    let mut s = Session::default();
+    let query = json!({"source":"profile","pubkey":me,"show":"articles","account":me});
+    accept(
+        &mut s,
+        &mut e,
+        json!({"t":"open","sub":"s","query":query}),
+        0,
+    );
+    let window = json!({"t":"window","sub":"s","anchor":"top","before":0,"after":20});
+    accept(&mut s, &mut e, window, 0);
+    let first = serde_json::to_string(&output(&mut s, &mut e)).expect("json");
+    assert!(first.contains("naddr1") && !first.contains("relayed"));
+    // The open view hears of it although the event itself is not new.
+    e.enqueue("wss://local.test/".into(), sent);
+    e.tick(1000);
+    let next = serde_json::to_string(&output(&mut s, &mut e)).expect("json");
+    assert!(next.contains("\"relayed\":true"), "{next}");
+}
+
+#[test]
 fn preview_lines_are_one_based_and_only_top_level() {
     let markdown = "\nfirst\nsecond\n\nTitle\n=====\n\n> quote\n> more\n\n- item\n  - nested\n\n```rust\ncode\n```\n\n| A | B |\n| --- | --- |\n| x | y |\n\n---\n";
     let out = Session::article_preview("test".into(), markdown, &Engine::new());

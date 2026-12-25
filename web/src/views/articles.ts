@@ -7,6 +7,7 @@ import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { mountArticlesHome } from './articles-home.ts';
 import type { ViewEnv } from './registry.ts';
 import { mountWrite, type WriteState } from './write.ts';
+import { watchSending } from './write-sending.ts';
 import type { ArticleDraft } from './write-store.ts';
 
 export const mountArticles =
@@ -43,5 +44,9 @@ export const mountArticles =
       saveViewState(env.instance, state);
     };
     show();
-    return () => stop();
+    const settled = watchSending(env, el);
+    return () => {
+      settled();
+      stop();
+    };
   };
