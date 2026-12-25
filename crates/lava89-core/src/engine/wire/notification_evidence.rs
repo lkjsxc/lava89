@@ -58,7 +58,6 @@ fn selected(q: &Query, engine: &Engine, unread: bool) -> Evidence {
     let Some(converted) = q.convert() else {
         return empty;
     };
-    let seen = engine.seen.get(account).copied().unwrap_or(0);
     let events = query::events(&engine.store, &converted);
     let ids = events
         .iter()
@@ -66,18 +65,12 @@ fn selected(q: &Query, engine: &Engine, unread: bool) -> Evidence {
             if event.kind != 9735 {
                 return false;
             }
-            let at = event.created_at.saturating_mul(1000);
             !unread
                 || engine
                     .notification_zaps
                     .get(account)
                     .is_some_and(|state| state.pending(&event.id))
-                || at > seen
-                || (at == seen
-                    && engine
-                        .notification_ties
-                        .get(account)
-                        .is_some_and(|ties| !ties.contains(&event.id)))
+                || super::notification_read::after_mark(engine, account, event)
         })
         .map(|event| event.id.as_str());
     let mut evidence = engine.zaps.receipts.evidence(

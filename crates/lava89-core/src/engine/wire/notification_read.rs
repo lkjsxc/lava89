@@ -89,7 +89,23 @@ pub(super) fn unread(
     state.is_unread(&event.id, &payment, aliases, ordinary)
 }
 
-/// Timestamp ties are remembered so a new event in the same second remains unread.
+/// Newer than the read mark, or beside it and not among the events read with it.
+pub(super) fn after_mark(
+    engine: &Engine,
+    account: &str,
+    event: &lava89_protocol::NostrEvent,
+) -> bool {
+    let at = event.created_at.saturating_mul(1000);
+    let seen = engine.seen.get(account).copied().unwrap_or(0);
+    at >= seen
+        && engine
+            .notification_ties
+            .get(account)
+            .map_or(at > seen, |ids| !ids.contains(&event.id))
+}
+
+/// The clock bounds a new mark: an event dated ahead of it is remembered by ID, as are
+/// timestamp ties, so what arrives before its date (or in the same second) remains unread.
 pub fn notification_watermark(
     engine: &crate::engine::Engine,
     account: &str,
@@ -105,9 +121,11 @@ pub fn notification_watermark(
             super::notification_subject::subject(engine, &query, event, account).is_some()
         })
         .collect::<Vec<_>>();
+    let now = engine.network.now;
     let at = events
         .iter()
         .map(|e| e.created_at.saturating_mul(1000))
+        .filter(|at| *at <= now)
         .max()
         .unwrap_or(0)
         .max(engine.seen.get(account).copied().unwrap_or(0));
@@ -115,7 +133,7 @@ pub fn notification_watermark(
         at,
         events
             .iter()
-            .filter(|e| e.created_at.saturating_mul(1000) == at)
+            .filter(|e| e.created_at.saturating_mul(1000) >= at)
             .take(crate::engine::accounts::TIE_IDS)
             .map(|e| e.id.clone())
             .collect(),

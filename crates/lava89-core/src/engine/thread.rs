@@ -149,6 +149,23 @@ fn classify(store: &Store, events: &[Event], focus: &str) -> (Positions, Vec<Str
         }
     }
     let mut queue = VecDeque::from([(focus, 0)]);
+    // A deleted or unknown reply must not take the replies under it along: they still name the
+    // focus as their root. Their depth is at least two, below the note that is not here.
+    for event in events {
+        let root = if event.kind == 1111 {
+            crate::comments::root(store, event)
+        } else {
+            reply_root(event).filter(|_| policy(event.kind).thread_root)
+        };
+        if root.as_deref() == Some(focus)
+            && parent(store, event)
+                .is_some_and(|id| id != focus && !by_id.contains_key(id.as_str()))
+            && !positions.contains_key(&event.id)
+        {
+            positions.insert(event.id.clone(), ("reply", 2));
+            queue.push_back((&event.id, 2));
+        }
+    }
     while let Some((id, depth)) = queue.pop_front() {
         for child in children.get(id).into_iter().flatten() {
             if !positions.contains_key(*child) {
