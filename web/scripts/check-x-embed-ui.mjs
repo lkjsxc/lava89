@@ -47,8 +47,9 @@ const CASES = [
   ['A removed video.', 'unavailable', 'https://www.youtube.com/watch?v=xxxxxxxxxxx'],
 ];
 const X_FRAME = `<body style="margin:0;background:#789">X's post<script>parent.postMessage({'twttr.embed':
-{method:'twttr.private.resize',params:[{width:300,height:355}]}},'*')</script>`;
-const open = async (w, h, theme, tab, lang) => {
+{method:'twttr.private.resize',params:[{width:300,height:355}]}},'*');
+parent.postMessage({'twttr.embed':{method:'twttr.private.rendered',params:[{}]}},'*')</script>`;
+const open = async (w, h, theme, tab, lang, settings = {}) => {
   const ctx = await browser.newContext({
     viewport: { width: w, height: h },
     colorScheme: theme,
@@ -66,11 +67,12 @@ const open = async (w, h, theme, tab, lang) => {
   });
   await ctx.routeWebSocket('**/*', (x) => x.close());
   await ctx.addInitScript(
-    ([l]) => {
+    ([l, s]) => {
       localStorage.setItem('lkjstr:mock', '{"live":false}');
       localStorage.setItem('lkjstr:layout:main', l);
+      localStorage.setItem('lkjstr:settings', s);
     },
-    [layout(tab)],
+    [layout(tab), JSON.stringify(settings)],
   );
   const page = await ctx.newPage();
   page.setDefaultTimeout(9000);
@@ -143,10 +145,10 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
   for (const theme of ['light', 'dark']) {
     for (const lang of ['en-US', 'ja-JP']) {
       const tag = (k) => `${k}-${w}-${theme}-${lang.slice(0, 2)}`;
-      const run = async (k, tab, fn) => {
+      const run = async (k, tab, fn, settings = { xPosts: false }) => {
         let c;
         try {
-          c = await open(w, h, theme, tab, lang);
+          c = await open(w, h, theme, tab, lang, settings);
           await fn(c.page, tag(k), c.framed);
         } catch (e) {
           failures.push(`${tag(k)}: ${String(e).split('\n').slice(0, 3).join(' | ')}`);
@@ -267,7 +269,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
           failures.push(`${t} thread ${JSON.stringify(m)}`);
         if (shots) await page.screenshot({ path: `${out}/${tag('thread')}.png` });
       });
-      // "Load the post from X": X is asked for nothing before the press, then for one frame under the site's own CSP.
+      // With the setting off, "Load the post from X": X is asked for nothing before the press, then for one frame under the site's own CSP.
       await run('frame', 'home', async (page, t, framed) => {
         const note = noteOf(page, 'Text only.');
         await note.scrollIntoViewIfNeeded();
@@ -275,7 +277,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         if (framed.length) failures.push(`${t}: X was asked before the press`);
         const pages = page.context().pages().length;
         await note.locator('.xshow').click();
-        await note.locator('.xframebox:not([data-wait])').waitFor();
+        await note.locator('.xpost.xdrawn').waitFor();
         const at = new URL(framed[0]);
         const asked = `${at.pathname} ${at.searchParams.get('id')} ${at.searchParams.get('theme')} ${at.searchParams.get('lang')}`;
         if (framed.length !== 1 || asked !== `/embed/Tweet.html 124 ${theme} ${lang.slice(0, 2)}`)
@@ -291,6 +293,33 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         if (page.context().pages().length !== pages) failures.push(`${t}: the press opened a page`);
         if (shots) await note.screenshot({ path: `${out}/${tag('frame')}.png` });
       });
+      // By default the post is there without a press, and nothing around it moves as it arrives.
+      await run(
+        'auto',
+        'home',
+        async (page, t, framed) => {
+          const note = noteOf(page, 'Text only.');
+          await note.waitFor({ state: 'attached' });
+          const at = () =>
+            note.evaluate((el) => {
+              const next = (el.closest('[data-key]') ?? el).nextElementSibling;
+              return [el, next].map((n) => Math.round(n.getBoundingClientRect().top)).join();
+            });
+          await note.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+          const before = await at();
+          await note.locator('.xpost.xdrawn').waitFor();
+          const after = await at();
+          if (before !== after) failures.push(`${t}: rows moved from ${before} to ${after}`);
+          if (framed.length !== 1) failures.push(`${t}: asked X ${framed.length} times`);
+          if (await note.locator('.xshow, .xtext').filter({ visible: true }).count())
+            failures.push(`${t}: the words or the button stand beside the post`);
+          const m = await measure(note);
+          if (m.overflow > 0 || !m.inside || !m.actsBelow)
+            failures.push(`${t} ${JSON.stringify(m)}`);
+          if (shots) await note.screenshot({ path: `${out}/${tag('auto')}.png` });
+        },
+        {},
+      );
       await run('notifications', 'notifications', async (page, t) => {
         await page.waitForSelector('.notif');
         const n = await page.locator('.view:visible .xpost').count();

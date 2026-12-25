@@ -4,7 +4,7 @@ import { createWorld } from '../src/engine/mock/world.ts';
 import type { EngineStats } from '../src/engine/protocol.ts';
 import { clockOf, fullTime } from '../src/shared/format.ts';
 import { setLang } from '../src/shared/i18n.ts';
-import { createSettings } from '../src/shared/settings.ts';
+import { createSettings, DEFAULT_SETTINGS } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { loadViewState } from '../src/shared/view-state.ts';
 import { createRowList } from '../src/views/feed-draw.ts';
@@ -61,15 +61,17 @@ it('draws each page once and closes failed or untitled preview slots', () => {
     kind: 'page' as const,
     title: 'Story',
   };
-  const cards = linkCards([card, card]);
+  const cards = linkCards([card, card], DEFAULT_SETTINGS);
   expect(cards).toHaveLength(1);
   const root = document.createElement('div');
   root.append(...cards);
   disposeLinkCards(root);
-  expect(linkCards([{ ...card, kind: 'link', title: '/story' }])).toHaveLength(0);
-  expect(linkCards([{ ...card, title: undefined }])).toHaveLength(0);
-  expect(linkCards([{ ...card, title: '  ' }])).toHaveLength(0);
-  expect(linkCards([{ ...card, title: undefined, kind: 'loading' }])).toHaveLength(1);
+  expect(linkCards([{ ...card, kind: 'link', title: '/story' }], DEFAULT_SETTINGS)).toHaveLength(0);
+  expect(linkCards([{ ...card, title: undefined }], DEFAULT_SETTINGS)).toHaveLength(0);
+  expect(linkCards([{ ...card, title: '  ' }], DEFAULT_SETTINGS)).toHaveLength(0);
+  expect(
+    linkCards([{ ...card, title: undefined, kind: 'loading' }], DEFAULT_SETTINGS),
+  ).toHaveLength(1);
 });
 
 it('prints reactions once, with a suffix only on the number that reports a lower bound', () => {

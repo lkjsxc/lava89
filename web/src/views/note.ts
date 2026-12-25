@@ -162,7 +162,7 @@ export function renderNote(
         mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
         row.eventContext?.map((link) => contextCard(link, env, options?.queueImage)) ??
           row.quotes.map((q) => quoteCard(q, env, row.id)),
-        env.settings.get().linkPreviews ? linkCards(row.previews) : null,
+        linkCards(row.previews, env.settings.get()),
       ]);
     // Each quote stands where it was written (owner, 2026-12-03 05:12 JST). The media keep one grid after the last
     // words, so a note that ends in a quote still shows its own pictures above it.
@@ -177,10 +177,10 @@ export function renderNote(
         flow.slice(0, after),
         mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
         flow.slice(after),
-        env.settings.get().linkPreviews ? linkCards(row.previews, 'links') : null,
+        linkCards(row.previews, env.settings.get(), 'links'),
       ],
       false,
-      env.settings.get().linkPreviews ? linkCards(row.previews, 'posts') : [],
+      linkCards(row.previews, env.settings.get(), 'posts'),
     );
   };
   const warningChanged = (open: boolean): void => {

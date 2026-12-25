@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS = {
   // Every tile's tab bar at this edge; `bar` follows where the bar is (owner, Post 258471, 2026-12-14).
   tabsAt: 'bar' as 'bar' | 'bottom' | 'top',
   linkPreviews: true,
+  xPosts: true, // posts from X load in X's own frame without a press
   relaySync: true, // private application records (UI field added by settings slice)
   showSensitive: false, // content-warned notes open
   visitorFilter: true, // signed out, Global folds repeats and floods (signedOutGlobalFilter)
@@ -90,6 +91,7 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('showSensitive', BOOL),
   field('visitorFilter', BOOL),
   field('linkPreviews', BOOL),
+  field('xPosts', BOOL),
   field('reactionGrace', BOOL),
   field('uiScale', num(0.5, 2, 0.05)),
   field('tabScale', num(0.8, 2, 0.05)),

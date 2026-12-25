@@ -19,15 +19,23 @@ a.xwho:hover .xname { text-decoration: underline; }
 .xaway .i { flex: none; width: 16px; height: 16px; }
 .xawaywords { flex: 1 1 150px; min-width: 0; }
 .xshow { position: relative; z-index: 2; background: var(--bg); color: var(--fg); font-size: 13px; }
-/* X's own frame, after a press: it brings its own border and corners, so the card gives up its padding around it. */
-.xpost > [hidden] { display: none; }
-.xframebox { outline: none; position: relative; z-index: 2; margin: -4px -6px 0; border-radius: 12px; overflow: clip; }
-.xframebox[data-wait] { background: var(--hold); }
-.xframebox[data-wait] .xframe { opacity: 0; pointer-events: none; }
-.xwait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
-.xwait[hidden] { display: none; }
 @media (pointer: coarse) { .xshow { min-height: 40px; } }
-.xframe { display: block; width: 100%; height: 220px; border: 0; color-scheme: normal; }
+/* X's own frame (x-card.ts). Until X has drawn the post the words stand in its room, the picture's place tinted below them; then the
+   frame is all there is: it brings its own border, corners and way to X, so the card has none (owner, Post 392976, 2026-12-25). */
+/* X draws a post at most 550px wide. */
+.link-card.xpost:has(> .xaway) { max-width: 552px; }
+.xpost[style*="height"] .xaway { flex: 1 1 auto; align-content: center; justify-content: center; }
+.xpost[style*="height"] .xawaywords { flex: 0 1 auto; }
+.xframebox { position: absolute; inset: 0; z-index: 2; outline: none; }
+/* A browser draws nothing in another site's frame outside the window, so the waiting frame stands unseen inside it. */
+.xwait > .xframebox { position: fixed; inset: 0 auto auto 0; z-index: -1; opacity: 0; pointer-events: none; }
+.link-card.xdrawn, .link-card.xdrawn:hover { padding: 0; border-color: transparent; background: none; cursor: auto; }
+.xdrawn > :not(.xframebox, .xmore) { display: none; }
+.xframe { display: block; width: 100%; height: 220px; border: 0; color-scheme: light; } /* X's page is a light one in either theme; another scheme here paints it an opaque white ground. */
+/* Taller than its room while the reader is looking at it: nothing below moves until they press or have passed it. */
+.xmore { display: none; }
+.xcut > .xmore { display: block; position: absolute; z-index: 3; bottom: 8px; left: 50%; translate: -50%; background: var(--bg); color: var(--fg); font-size: 13px; }
+.xcut > .xframebox { mask-image: linear-gradient(#000 calc(100% - 72px), transparent); }
 .xmedia { display: grid; gap: 2px; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); aspect-ratio: var(--r, 1.78); max-height: 320px; }
 .xmedia.n2, .xmedia.n4 { grid-template-columns: 1fr 1fr; }
 .xmedia.n3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
@@ -48,6 +56,10 @@ a.xwho:hover .xname { text-decoration: underline; }
 .xsrc:focus-visible { outline-offset: 2px; }
 .xsrc .i { width: 12px; height: 12px; }
 .xpost:hover .xsrc { color: var(--accent); }
+/* An X post has no row that leads to X (owner, Post 392976, 2026-12-25): the whole card does, and its link is named for the keyboard. */
+[data-provider="x"] .xsrc > * { display: none; }
+[data-provider="x"] > .xfoot { min-height: 0; }
+[data-provider="x"] > .xfoot:not(:has(.xtime)) { margin-top: -6px; }
 .xgone { color: var(--muted); font-size: 14px; line-height: 1.4; }
 .xpost[data-state="loading"] { background: var(--hold); min-height: 132px; }
 .xbar { display: block; height: 11px; width: 100%; border-radius: 6px; background: var(--line); }

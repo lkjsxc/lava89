@@ -73,7 +73,7 @@ Referrer-Policy: no-referrer
 - `connect-src 'self' https: wss:` covers relays, media and the [translation asset sources](interface-translate.md#same-origin-asset-hosting).
   `img-src` and `media-src` cover media in notes.
   `worker-src 'self' blob:` permits the same-origin engine and translation
-  Workers and local Worker URLs. `frame-src` permits the napplet runner and X's post frame, loaded on a reader's press.
+  Workers and local Worker URLs. `frame-src` permits the napplet runner and X's post frame, which loads by itself unless the reader turns it off.
 
 Serve `^/napplet-frame-[0-9a-f]{16}\.html$` with the trusted runner policy in
 `web/scripts/napplet-runner.csp`, alongside the usual `nosniff` and referrer

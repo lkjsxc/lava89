@@ -824,6 +824,9 @@ export const ja: Record<keyof typeof en, string> = {
   'set.linkPreviews': 'ノート: リンクのプレビュー',
   'set.linkPreviews.d':
     'リンク先のタイトルと画像をカードで表示します。取得のために、リンクの URL を lava89 のプレビューサービスへ送ります。',
+  'set.xPosts': 'ノート: Xの投稿を読み込む',
+  'set.xPosts.d':
+    'リンクされたXの投稿の画像や動画を、押さなくても表示します。投稿を読み込んだことがXに伝わります。オフにすると、投稿ごとのボタンで読み込みます。',
   'docs.previewPrivacy':
     'リンクのプレビューを有効にすると、タイトルや画像の取得のためにリンク先の URL を lava89 のプレビューサービスへ送信します。',
   'set.showSensitive': '読む: 閲覧注意のノートを最初から開く',

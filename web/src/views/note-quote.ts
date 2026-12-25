@@ -64,7 +64,7 @@ export function quoteCard(
         ? h('div', { class: 'qtext' }, h('div', null, segments(words, env, true)))
         : null,
       mediaGrid(q.media, env, title, q.id),
-      settings.linkPreviews ? linkCards(q.previews) : null,
+      linkCards(q.previews, settings),
       context?.state === 'ok'
         ? (context.note.eventContext ?? []).map((edge) => contextCard(edge, env, undefined, true))
         : next === noteId || next === q.id
