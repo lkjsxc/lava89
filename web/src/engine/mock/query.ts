@@ -291,7 +291,7 @@ export function select(w: World, q: Query, me: string, profileWritable = false):
     return unknown ? [fixed(pendingProfile(unknown))] : [];
   }
   if (q.source === 'relay' && q.relay) {
-    const admin = PEOPLE[0]?.author;
+    const admin = PEOPLE[8]?.author; // Hiroshi, the operator
     return [{ key: `relay:${q.relay}`, row: () => relayHead(w, q.relay ?? '', admin) }, ...notes];
   }
   if (q.source === 'search') return [...searchPeople(w, q, me), ...notes];

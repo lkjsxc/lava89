@@ -25,6 +25,7 @@ import {
   listDrafts,
   newDraft,
   putDraft,
+  recorded,
   recordPublished,
   removeDraft,
   withPublished,
@@ -160,13 +161,12 @@ export function mountWrite(
     void publishArticle(env, as, sent, line, abort.signal, go).then((done) => {
       publishing = false;
       // The draft now records what was published; later typing makes Update available.
-      const record = done && { publishedAt: done.publishedAt, published: contentOf(sent) };
-      if (abort.signal.aborted) return record && recordPublished(sent.id, { ...record, as });
-      if (record) {
+      if (done) {
+        const record = { as, publishedAt: done.publishedAt, published: contentOf(sent) };
         draft = { ...draft, ...record, as: draft.as ?? as };
-        save();
+        recordPublished(sent.id, record);
       }
-      publishButton();
+      if (!abort.signal.aborted) publishButton();
     });
   };
   publish.addEventListener('click', go);
@@ -282,6 +282,7 @@ export function mountWrite(
   publishButton();
   foot();
   requestAnimationFrame(() => fields.growAll());
+  const offRecorded = recorded.subscribe(() => ((draft = withPublished(draft)), publishButton()));
   const offVisible = env.visible.subscribe(
     (on) => void (on && mode() !== 'preview' && fields.growAll()),
   );
@@ -290,6 +291,7 @@ export function mountWrite(
     abort.abort();
     sizes.disconnect();
     barSize.disconnect();
+    offRecorded();
     offVisible();
     who.dispose();
     preview.dispose();

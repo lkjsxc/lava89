@@ -432,6 +432,8 @@ export type Article = {
   readonly blocks: readonly ArticleBlock[];
   /** The Markdown as written, only on the reader's own article (for Edit). */
   readonly source?: string;
+  /** Only on the reader's own article: a relay has served this version, so it is known to be published. */
+  readonly relayed?: boolean;
   /** Kind 30024: a draft on relays, never shown to anyone but its author by lava89. */
   readonly draft?: boolean;
 };

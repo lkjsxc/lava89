@@ -113,6 +113,14 @@ pub(super) fn project(event: &NostrEvent, store: &Store, account: Option<&str>) 
     }
     if own {
         value["source"] = json!(event.content);
+        // The device holds a signed article before any relay answers: only a relay that served it proves it arrived.
+        if store
+            .seen_on(&event.id)
+            .iter()
+            .any(|url| url.starts_with("ws"))
+        {
+            value["relayed"] = json!(true);
+        }
     }
     if event.kind == 30024 {
         value["draft"] = json!(true);

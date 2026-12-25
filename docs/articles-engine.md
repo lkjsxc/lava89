@@ -56,6 +56,8 @@ Code counts at full weight; custom emoji count as one.
 - `title` is `''` without a title tag; `image` only for http(s); `publishedAt` is `published_at` in
   milliseconds; `topics` are `t` tags as written, without repeats, at most 12.
 - `source` (the Markdown as written) is only on the reader's own rows; `draft: true` marks kind 30024.
+- `relayed: true`, also only on the reader's own rows, says a relay served this event. The device stores a signed
+  article before any relay answers, so its presence alone proves nothing.
 - The store keeps one revision per address, so feeds and profiles show the newest revision.
 
 ## Feeds and drafts

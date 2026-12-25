@@ -80,20 +80,30 @@ function setup() {
       },
     },
   };
-  const el = document.body.appendChild(document.createElement('div'));
-  saveViewState('zap-1', { target, author: { pubkey: recipient, name: 'carol', npub: '' } });
-  unmount = mountZapTab(el, {
+  let el: HTMLElement;
+  const env = {
     engine,
     instance: 'zap-1',
     visible: createSignal(true),
     setTitle() {},
     open() {},
-  } as unknown as ViewEnv);
+  } as unknown as ViewEnv;
+  const mount = (): void => {
+    el = document.body.appendChild(document.createElement('div'));
+    unmount = mountZapTab(el, env);
+  };
+  saveViewState('zap-1', { target, author: { pubkey: recipient, name: 'carol', npub: '' } });
+  mount();
   const button = (name: string) =>
     [...el.querySelectorAll('button')].find((b) => b.textContent === name)!;
   return {
     intents,
     issued,
+    reload() {
+      unmount();
+      el.remove();
+      mount();
+    },
     line: () => el.querySelector('.zap-line[role="status"]')?.textContent,
     handoff: () => el.querySelector('.zap-payment:not([hidden]) .zap-handoff'),
     become: (active: string) => accounts.set(who(active)),
@@ -134,6 +144,18 @@ it('takes the receipt of an invoice paid just before it was renewed', async () =
   await vi.advanceTimersByTimeAsync(4000);
   expect(zap.line()).toBe('Zapped 100 sats');
   expect(zap.handoff()).toBeNull();
+});
+
+it('still takes that receipt after a reload', async () => {
+  const zap = setup();
+  await zap.press('100');
+  await zap.press('Zap 100 sats');
+  await vi.advanceTimersByTimeAsync(60_000);
+  await zap.press('New invoice');
+  zap.reload();
+  zap.settle(zap.issued[0]!, alice);
+  await vi.advanceTimersByTimeAsync(4000);
+  expect(zap.line()).toBe('Zapped 100 sats');
 });
 
 it('renews an invoice for its own amount and comment after another account used the tab', async () => {

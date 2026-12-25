@@ -5,7 +5,7 @@ import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { failureText } from './can.ts';
 import type { ViewEnv } from './registry.ts';
-import { type ArticleDraft, contentOf, topicsOf } from './write-store.ts';
+import { type ArticleDraft, contentOf, recordSending, topicsOf } from './write-store.ts';
 
 export type PublishOutcome = { readonly id?: string; readonly publishedAt: number };
 
@@ -33,7 +33,9 @@ export function publishArticle(
   retry: () => void,
 ): Promise<PublishOutcome | undefined> {
   // The first publication's date is fixed here, to the second, so a later edit can send the same one.
-  const publishedAt = d.publishedAt ?? Math.floor(Date.now() / 1000) * 1000;
+  // One that may already be out keeps the date it was sent with.
+  const publishedAt =
+    d.publishedAt ?? d.sending?.publishedAt ?? Math.floor(Date.now() / 1000) * 1000;
   const update = d.published !== undefined;
   const say = (text: string, tone = '', ...more: (HTMLElement | null)[]): void => {
     if (signal.aborted) return;
@@ -89,6 +91,7 @@ export function publishArticle(
           deliverySignal: watch.signal,
           signed(signed) {
             id = signed;
+            recordSending(d.id, { id, as, publishedAt, published: contentOf(d) });
             if (!accepted) say(t('write.sending'));
           },
           delivery: delivered,

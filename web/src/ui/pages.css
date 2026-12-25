@@ -193,6 +193,8 @@
   .pair-open.btn { text-decoration: none; }
   .pair-code:not(.revealed) { display: none; }
 }
+/* A list in a setting takes the setting's width, not that of the longest name in it. */
+.sitem > * { max-width: 100%; }
 /* Mutes in Settings: one list in four groups; each row is a target, a Public|Private choice and remove. */
 .mhead { margin: 10px 0 0; color: var(--faint); font-size: 12.5px; font-weight: 600; }
 .mgroup[hidden], .mnote[hidden] { display: none; }
@@ -200,6 +202,7 @@
 .mnote:empty { display: none; }
 .mrow > .mvis { flex: none; margin-left: auto; }
 .mrow > .x { margin-left: 0; }
+.mrow > .avb { align-self: center; }
 .mvis .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
 .mvis .chip .i { width: 12px; height: 12px; }
 .mvis .chip:disabled { opacity: 0.45; cursor: default; }

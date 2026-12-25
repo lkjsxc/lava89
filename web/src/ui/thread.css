@@ -29,6 +29,8 @@
 .tsay.compose { gap: 4px; padding: 2px 12px 10px var(--textx); border-bottom: 1px solid var(--sep); }
 .tsay .cinput { flex: none; min-height: 0; }
 .tsay .cinput > .ctext, .tsay .ctext { flex: none; height: auto; min-height: 40px; max-height: 40vh; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); field-sizing: content; }
+/* A long name in the hint ends in …: the empty field stays one line. */
+.tsay .ctext::placeholder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tsay .ctext:focus { border-color: var(--accent); }
 .tsay .cbar { padding-top: 2px; border-top: 0; }
 /* A fresh empty reply stands alone. A restored warning or attachment keeps the bar visible before focus. */

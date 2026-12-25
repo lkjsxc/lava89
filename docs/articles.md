@@ -128,8 +128,9 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
   so in one line under the bar. The `d` tag is made once per draft (a short time-based slug) and kept.
 - While publishing, the line under the bar says what is happening: Signing, then Sending, then "Published on 3
   relays" with Open; or what failed with Retry. The text stays in the editor in every case.
-  Leaving the editor does not lose the answer: the kept draft records a publication accepted later. Closing the
-  page before any relay answers does, and the draft stays unpublished.
+  Leaving the editor does not lose the answer: the kept draft records a publication accepted later. If the page
+  closes first, the draft remembers the signed event, and the next visit to Articles records it once one of the
+  author's relays serves it (`article.relayed`). Until then a second Publish keeps the same address and first date.
 - Editing an article keeps its `d` tag and `published_at`, so the address and the first publication date stay; the
   new event replaces the old one on relays. Update is offered only while the text differs from what was
   published.

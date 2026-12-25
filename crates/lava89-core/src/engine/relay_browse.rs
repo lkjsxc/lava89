@@ -82,8 +82,10 @@ impl Engine {
         if !relay.starts_with("ws") || !self.store.note_seen(id, relay) {
             return;
         }
+        let article = self.store.lease(id).is_some_and(|e| e.kind == 30023);
         for v in self.views.values_mut() {
             if v.query.source == Source::Custom
+                || (article && v.query.source == Source::Profile)
                 || (v.query.source == Source::Relay && v.query.target.as_deref() == Some(relay))
             {
                 v.dirty = true;

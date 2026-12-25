@@ -4,6 +4,9 @@
 .zap-person { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .zap-person > .avb { flex: none; }
 .zap-recipient-name { font-weight: 600; }
+/* A long name gives way first: the address says where the money goes. */
+.zap-address { flex: 0 1 auto; max-width: 55%; }
+.zap-person > .zap-recipient-name { flex: 0 100 auto; }
 .zap-address, .zap-recipient-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .zap-address, .zap-split, .zap-line, .zap-step { font-size: 12.5px; }
 .zap-form, .zap-payment, .zap-handoff { display: flex; flex-direction: column; gap: 8px; }

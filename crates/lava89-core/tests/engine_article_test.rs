@@ -178,6 +178,63 @@ fn article_rows_show_the_newest_revision_and_drafts_only_to_their_author() {
 }
 
 #[test]
+fn a_signed_article_tells_the_page_its_id_before_any_relay_answers() {
+    let key = generate_secret_key();
+    let author = signed(&key, 1, 1, "", json!([])).pubkey;
+    let (mut s, mut e) = (Session::default(), Engine::new());
+    let form = json!({"identifier":"a","title":"A","summary":"","image":"","topics":[]});
+    let what = json!({"k":"note","draft":{"text":"Words","longForm":form}});
+    let act = json!({"t":"act","req":"p","action":{"a":"publish","as":author,"what":what}});
+    accept(&mut s, &mut e, act, 1_700_000_000_000);
+    let out = output(&mut s, &mut e);
+    let sign = out.iter().find(|f| f["t"] == "sign").expect("sign");
+    let draft: Value = serde_json::from_str(sign["event"].as_str().expect("event")).expect("JSON");
+    let article = signed(
+        &key,
+        draft["created_at"].as_u64().expect("time"),
+        30023,
+        "Words",
+        draft["tags"].clone(),
+    );
+    let event = serde_json::to_string(&article).expect("json");
+    let answer = json!({"t":"signed","req":sign["req"],"event":event});
+    accept(&mut s, &mut e, answer, 1_700_000_000_100);
+    let told = json!({"t":"publish.signed","req":"p","id":article.id});
+    assert!(output(&mut s, &mut e).contains(&told));
+}
+
+#[test]
+fn an_own_article_is_relayed_only_once_a_relay_served_it() {
+    let sent = signed(
+        &generate_secret_key(),
+        1_700_000_000,
+        30023,
+        "x",
+        json!([["d", "a"]]),
+    );
+    let mut e = Engine::new();
+    e.store.insert(sent.clone(), None);
+    let me = &sent.pubkey;
+    let mut s = Session::default();
+    let query = json!({"source":"profile","pubkey":me,"show":"articles","account":me});
+    accept(
+        &mut s,
+        &mut e,
+        json!({"t":"open","sub":"s","query":query}),
+        0,
+    );
+    let window = json!({"t":"window","sub":"s","anchor":"top","before":0,"after":20});
+    accept(&mut s, &mut e, window, 0);
+    let first = serde_json::to_string(&output(&mut s, &mut e)).expect("json");
+    assert!(first.contains("naddr1") && !first.contains("relayed"));
+    // The open view hears of it although the event itself is not new.
+    e.enqueue("wss://local.test/".into(), sent);
+    e.tick(1000);
+    let next = serde_json::to_string(&output(&mut s, &mut e)).expect("json");
+    assert!(next.contains("\"relayed\":true"), "{next}");
+}
+
+#[test]
 fn preview_lines_are_one_based_and_only_top_level() {
     let markdown = "\nfirst\nsecond\n\nTitle\n=====\n\n> quote\n> more\n\n- item\n  - nested\n\n```rust\ncode\n```\n\n| A | B |\n| --- | --- |\n| x | y |\n\n---\n";
     let out = Session::article_preview("test".into(), markdown, &Engine::new());

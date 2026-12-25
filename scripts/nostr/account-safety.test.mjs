@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { openState, sha256 } from '../nostr-enqueue.mjs';
 import { initAccount } from './account.mjs';
+import { RELAYS } from './event.mjs';
 import { MAX_BYTES, sendRelay, wireBytes } from './relay.mjs';
 import * as signerModule from './signer.mjs';
 import { stateFixture } from './test-fixture.mjs';
@@ -118,7 +119,9 @@ test('the signer exposes only constrained operations that build their own events
     return Buffer.from(secret);
   }, { author, wallClock: () => time });
   assert.equal(signerModule.signAccountEvent, undefined);
-  assert.deepEqual(Object.keys(signerModule.accountSigner).sort(), ['follow', 'notice', 'profile']);
+  assert.deepEqual(Object.keys(signerModule.accountSigner).sort(), ['follow', 'notice', 'profile', 'relays']);
+  const list = signer.relays({ base: null, now: T, tags: [['r', 'wss://elsewhere.invalid/']], kind: 1 });
+  assert.deepEqual([list.kind, list.tags], [10002, RELAYS.map(url => ['r', url])]);
   const base = sign({ kind: 3, tags: [['p', friend]], content: '' }, T - 100);
   // Caller-supplied tags, content or kinds have no way in.
   const event = signer.follow({ base, pubkey: lkjsxc, now: T, tags: [['t', 'spam']], content: 'x', kind: 1 });

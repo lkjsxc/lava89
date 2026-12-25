@@ -16,10 +16,11 @@ isolated signer, by an explicit operator command:
 node scripts/nostr-presence.mjs account show
 node scripts/nostr-presence.mjs account profile FIELD VALUE
 node scripts/nostr-presence.mjs account follow HEX_PUBKEY [--new-list]
+node scripts/nostr-presence.mjs account relays
 node scripts/nostr-presence.mjs account notice notice.txt review.json
 ```
 
-`show` reads the newest kind 0 and kind 3 from every configured relay and
+`show` reads the newest kind 0, kind 3 and kind 10002 from every configured relay and
 never opens the store.
 
 ## Choosing the revision to edit
@@ -27,7 +28,7 @@ never opens the store.
 [NIP-01](https://github.com/nostr-protocol/nips/blob/master/01.md) keeps only
 the newest replaceable event, so an edit of an older revision silently drops
 later changes, and EOSE from one relay never proves that nothing newer exists.
-`profile` and `follow` therefore edit only a revision that:
+`profile`, `follow` and `relays` therefore edit only a revision that:
 
 - is the newest valid account-signed revision any relay returned, including
   relays that timed out, saturated or closed after streaming it;
@@ -47,6 +48,14 @@ order and the tags, and never creates a profile from nothing. `follow`
 appends one `p` tag after every existing tag and keeps the content. A first
 contact list needs `--new-list` and a complete empty answer from every
 configured relay, with no local record of an earlier list.
+
+`relays` publishes the relay list ([NIP-65](https://github.com/nostr-protocol/nips/blob/master/65.md))
+so that other clients find the account's notes and send it replies. It takes
+no input: the list is the relays these commands post to and read. A first
+list needs the same complete empty answers. The account has no list of
+message relays (kind 10050) on purpose: nobody signs in to it, so a private
+message would go unread. Its profile names `lava89@lkjsxc.com`, which
+lkjsxc.com answers for; the app's own site has no `nostr.json` to serve.
 
 ## Serializing and sending
 
@@ -95,8 +104,8 @@ too; such a value needs a reviewed change to this rule.
 
 ## Signer and size
 
-The signer has one entry point per operation: `profile`, `follow`, `notice`
-and the release `announcement`. Each builds its own event from a verified
+The signer has one entry point per operation: `profile`, `follow`, `relays`,
+`notice` and the release `announcement`. Each builds its own event from a verified
 account-signed base and the checked operator input, with a timestamp after
 the base and within ten minutes of now. No caller can choose kinds, tags or
 content. A kind-1 note is signed only from its approval: `notice` reads the

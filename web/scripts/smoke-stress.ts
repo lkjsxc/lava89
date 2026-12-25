@@ -4,6 +4,8 @@
 // the actions and close buttons stay on screen), no view or page scrolls sideways, and text cut with an ellipsis
 // keeps its whole self in a tooltip.
 import type { Page } from 'playwright-core';
+import { byHandle } from '../src/engine/mock/people.ts';
+import { privateScene } from './shots-dm-fixture.ts';
 
 type Check = (name: string, ok: boolean, detail?: unknown) => void;
 type Open = (
@@ -201,5 +203,37 @@ export async function stressChecks(open: Open, check: Check, shot?: Shot): Promi
     await look('tabsearch');
     await page.keyboard.press('Escape');
     await page.context().close();
+    // Muted people in Settings, a relay's operator, and a group's names over its messages.
+    const more = await open(
+      {
+        mock: { live: false, stress: true },
+        'layout:main': tile('a', ['home', 'settings', 'relay']),
+        'view:main1:relay': { relay: 'wss://relay.example.jp/' },
+      },
+      { width, height },
+    );
+    const lookAt = async (scene: string, wait: string): Promise<void> => {
+      const target = more.locator(wait).first();
+      await target.waitFor();
+      await target.scrollIntoViewIfNeeded();
+      await more.waitForTimeout(300);
+      const bad = await more.evaluate(overflows);
+      check(`long text keeps ${scene} whole at ${width}`, bad.length === 0, bad);
+      await shot?.(more, `${scene}-${width}`);
+    };
+    await more.locator('.tab[data-view="settings"]').click();
+    await lookAt('mutes', '.view[data-kind="settings"]:visible .mrow .name');
+    await more.locator('.tab[data-view="relay"]').click();
+    await lookAt('relay', '.view[data-kind="relay"]:visible .relayhead .pmeta .name');
+    // The scene is made here, not in the page's stress world: its first person gets the long name for it.
+    const first = byHandle('aoi').author as { name: string };
+    const short = first.name;
+    first.name = `Aoi_${'walks_and_takes_photographs_'.repeat(4)}`;
+    await privateScene(more, 'list', 'en');
+    first.name = short;
+    await more.keyboard.press('Alt+Shift+M');
+    await more.locator('.view[data-kind="messages"]:visible .list .chan').nth(1).click();
+    await lookAt('message', '.view[data-kind="message"]:visible .dm-head .name');
+    await more.context().close();
   }
 }

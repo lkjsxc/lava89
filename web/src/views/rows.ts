@@ -190,7 +190,7 @@ export function renderProfile(row: ProfileRow, env: ViewEnv): HTMLElement {
           'div',
           { class: a.verified ? 'nip ok' : 'nip', title: a.nip05 },
           a.verified ? icon('check') : null,
-          a.nip05,
+          h('span', null, a.nip05),
         )
       : null,
     a.npub

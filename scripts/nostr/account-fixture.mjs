@@ -64,7 +64,7 @@ export class Network {
     this.sent.push({ url, id: event.id });
     if (relay.mode === 'down') return { relay: url, status: 'connection-error' };
     if (!relay.accept) return { relay: url, status: 'refused' };
-    if (event.kind === 0 || event.kind === 3) {
+    if ([0, 3, 10002].includes(event.kind)) {
       const current = relay.events.find(stored => stored.kind === event.kind && stored.pubkey === event.pubkey);
       if (current && current.id !== event.id && !newer(event, current)) return { relay: url, status: 'refused' };
       relay.events = relay.events.filter(stored => stored.kind !== event.kind || stored.pubkey !== event.pubkey);

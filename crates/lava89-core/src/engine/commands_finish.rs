@@ -206,7 +206,7 @@ impl Engine {
             self.network.profiles_changed = true;
             return;
         }
-        if event.kind == 10030 {
+        if matches!(event.kind, 10030 | 30023) {
             self.outgoing.push(Output::PublishSigned {
                 req: req.clone(),
                 id: event.id.clone(),

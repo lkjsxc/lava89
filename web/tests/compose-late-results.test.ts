@@ -4,13 +4,19 @@ import * as L from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ActResult, ActWatch } from '../src/engine/client.ts';
 import { createDeliveryWatches } from '../src/engine/client-delivery.ts';
-import type { Action, FromEngine } from '../src/engine/protocol.ts';
-import { loadViewState } from '../src/shared/view-state.ts';
+import type { Action, FromEngine, NoteRow } from '../src/engine/protocol.ts';
+import { loadViewState, saveViewState } from '../src/shared/view-state.ts';
 import { mountArticles } from '../src/views/articles.ts';
 import { mountCompose } from '../src/views/compose.ts';
-import { listDrafts } from '../src/views/write-store.ts';
+import {
+  contentOf,
+  listDrafts,
+  newDraft,
+  putDraft,
+  recordSending,
+} from '../src/views/write-store.ts';
 import { createOpener } from '../src/wm/open-tab.ts';
-import { setup } from './wishes-support.ts';
+import { person, setup } from './wishes-support.ts';
 
 afterEach(() => {
   localStorage.clear();
@@ -89,5 +95,46 @@ it('an article accepted after Back is recorded as published and keeps its first 
   press('.wback'); // the second editor saves its older copy as it closes
   expect(listDrafts()[0]?.published).toBeDefined();
   expect(x.el.querySelector('.wdraft')).toBeNull();
+  off();
+});
+
+it('an article whose page closed before an answer is recorded once a relay serves it', () => {
+  const x = setup();
+  const id = 'e'.repeat(64);
+  const sent = newDraft(person.pubkey, { title: 'Words', body: 'Words' });
+  const record = { as: person.pubkey, publishedAt: 5000, published: contentOf(sent) };
+  putDraft(sent);
+  recordSending(sent.id, { id, ...record });
+  const off = mountArticles('write')(x.el, x.env);
+  const look = x.requests.find((r) => r.query.show === 'articles');
+  const row = (relayed?: true) =>
+    [{ kind: 'note', key: id, id, article: { relayed } }] as unknown as NoteRow[];
+  look?.handlers.rows(row(), true, true); // the copy on this device proves nothing
+  expect(listDrafts()[0]?.published).toBeUndefined();
+  look?.handlers.rows(row(true), true, true);
+  expect(listDrafts()[0]).toMatchObject({ publishedAt: 5000, published: record.published });
+  expect(listDrafts()[0]?.sending).toBeUndefined();
+  expect(look?.closed).toBe(true);
+  off();
+});
+
+it('a second Publish of an article that may be out keeps its first date', () => {
+  const x = setup();
+  const sent = newDraft(person.pubkey, { title: 'Words', body: 'Words' });
+  const sending = { id: 'e'.repeat(64), as: person.pubkey, publishedAt: 5000, published: 'old' };
+  putDraft({ ...sent, sending });
+  saveViewState(x.env.instance, { place: 'write', draft: sent.id });
+  const off = mountArticles('write')(x.el, x.env);
+  (x.el.querySelector('.wbar-row > .btn') as HTMLButtonElement).click();
+  expect(x.act).toHaveBeenCalledWith(
+    expect.objectContaining({
+      what: expect.objectContaining({
+        draft: expect.objectContaining({
+          longForm: expect.objectContaining({ publishedAt: 5000 }),
+        }),
+      }),
+    }),
+    expect.anything(),
+  );
   off();
 });

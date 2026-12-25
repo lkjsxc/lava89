@@ -10,6 +10,8 @@ export type ZapDraft = {
     invoices: readonly ZapInvoice[];
     index: number;
     comment?: string;
+    /** Renewed away, newest first: one may still settle late. */
+    replaced?: readonly ZapInvoice[];
   };
 };
 export type ZapTabState = {
@@ -53,18 +55,13 @@ export function retainedInvoice(draft: ZapDraft, target: ZapTarget, account: str
   const payment = draft.manual;
   if (payment?.account !== account || !account || !Array.isArray(payment.invoices)) return;
   const invoice = payment.invoices[payment.index];
-  if (
-    !invoice ||
-    !(invoice.expiresAt > Date.now()) ||
-    !payment.invoices.every(
-      (row) =>
-        row?.state === 'unpaid' &&
-        row.target &&
-        zapTargetKey(row.target) === zapTargetKey(target) &&
-        typeof row.invoice === 'string' &&
-        row.invoice.length > 0,
-    )
-  )
-    return;
-  return payment;
+  const usable = (row: ZapInvoice | undefined): boolean =>
+    row?.state === 'unpaid' &&
+    !!row.target &&
+    zapTargetKey(row.target) === zapTargetKey(target) &&
+    typeof row.invoice === 'string' &&
+    row.invoice.length > 0;
+  if (!invoice || !(invoice.expiresAt > Date.now()) || !payment.invoices.every(usable)) return;
+  const replaced = Array.isArray(payment.replaced) ? payment.replaced.filter(usable) : [];
+  return { ...payment, replaced };
 }
