@@ -8,9 +8,9 @@ time on this shared Linux host, not a throughput promise for another device.
 Visible top Home, Global and Notifications reuse native rows when selection, query and captured dependencies agree. A separate bounded
 128-revision journal records at most 64 event/author keys per kind-0/1 insert; per-view proofs hold at most 2048 keys, no payloads.
 Other mutations, deletions, preview changes, missing history, private lists and time pivots force projection. History and wire settlement still run.
+A plain feed's selection walks 61 rows past its window, enough for prefetch. Filtered, notification and profile windows read every match.
 
 ## Home Worker catch-up (2026-11-27)
-
 A signed-in loopback Home restored 2,000 of 5,001 durable events with zero signature checks. Exact relay copies also bypassed verification.
 Three alternating Chromium pairs on the `9fe85aa4` Worker reduced median catch-up for 384 arrivals from 750 to 564 ms. Lowercase hex formatting
 in compact event projection fell from 153 to 20 ms of sampled Worker time after writing two ASCII digits per input byte. The same 384 new signatures

@@ -2,22 +2,28 @@ use super::{Selection, projection};
 use crate::engine::{View, global, network, protocol::Source, rich, settings};
 use crate::store::{Event, Store};
 
+/// The row a window is placed by: the loaded tail it follows the head through, or its anchor.
+pub(in crate::engine) fn sought(v: &View) -> Option<&str> {
+    v.head_through.as_deref().or(v.anchor.as_deref())
+}
+
+/// `seat` is where the sought row is. `total` is read only when it is not among the rows.
 pub(in crate::engine) fn plan(
     store: &Store,
     v: &View,
+    seat: Option<usize>,
     total: usize,
-    position: impl Fn(&str) -> Option<usize>,
     unavailable: impl Fn(usize) -> bool,
 ) -> (usize, usize) {
-    if let Some(tail) = &v.head_through {
-        let through = position(tail).map_or(0, |at| at + 1);
+    if v.head_through.is_some() {
+        let through = seat.map_or(0, |at| at + 1);
         return (0, through.max(v.after + 1).min(super::HEAD_ROWS));
     }
     let at = v
         .anchor
         .as_ref()
         .and_then(|id| {
-            position(id).or_else(|| {
+            seat.or_else(|| {
                 crate::engine::even_history::holds_anchor(store, v, id).then_some(total)
             })
         })
@@ -50,17 +56,14 @@ pub(in crate::engine) fn selection(
     if let Some(pivot) = &v.time_window {
         return crate::engine::time_window::select(store, v, pivot.at, events, private);
     }
-    let (start, quota) = plan(
-        store,
-        v,
-        events.len(),
-        |id| {
-            events
-                .iter()
-                .position(|e| rich::anchored(store, e, id, &v.query))
-        },
-        |i| projection::unavailable(store, &v.query, &events[i], private),
-    );
+    let seat = sought(v).and_then(|id| {
+        events
+            .iter()
+            .position(|e| rich::anchored(store, e, id, &v.query))
+    });
+    let (start, quota) = plan(store, v, seat, events.len(), |i| {
+        projection::unavailable(store, &v.query, &events[i], private)
+    });
     let held = if enabled && v.query.account.is_none() && v.query.source == Source::Global {
         global::classify_window(
             &events[start..],
@@ -107,14 +110,15 @@ pub(in crate::engine) fn reason(
     reason.map(global::Held::Hidden)
 }
 
+/// Takes one event past the filled quota at most.
 pub(in crate::engine) fn classify<T>(
-    events: &[T],
+    events: impl IntoIterator<Item = T>,
     quota: usize,
-    mut reason: impl FnMut(&T) -> Option<global::Held>,
+    mut reason: impl FnMut(T) -> Option<global::Held>,
 ) -> Vec<Option<global::Held>> {
     let mut visible = 0;
     events
-        .iter()
+        .into_iter()
         .scan((), |_, event| {
             if visible >= quota {
                 return None;

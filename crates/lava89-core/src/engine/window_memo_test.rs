@@ -10,6 +10,8 @@ use std::cell::Cell;
 
 thread_local! {
     pub(super) static REFERENCE: Cell<bool> = const {Cell::new(false)};
+    /// Stored events a compact selection has looked at.
+    pub(super) static WALKED: Cell<usize> = const {Cell::new(0)};
 }
 fn id(n: u64) -> String {
     format!("{n:064x}")
@@ -35,9 +37,11 @@ fn event(n: u64, author: u64, kind: u64, tags: Vec<Vec<String>>) -> NostrEvent {
 fn same(a: &Window, b: &Window) {
     assert_eq!(a.events, b.events);
     assert_eq!(a.held, b.held);
+    // Compact selection stops counting where prefetch stops looking.
+    let total = |w: &Window| w.total.min(w.end + candidates::LOOKAHEAD);
     assert_eq!(
-        (a.total, a.end, a.quota, a.anchor_at, a.fresh),
-        (b.total, b.end, b.quota, b.anchor_at, b.fresh)
+        (total(a), a.end, a.quota, a.anchor_at, a.fresh),
+        (total(b), b.end, b.quota, b.anchor_at, b.fresh)
     );
 }
 fn check(e: &Engine, sub: &str) {
@@ -225,3 +229,5 @@ fn core_and_wire_frames_match_after_every_change() {
 
 #[path = "window_proof_test.rs"]
 mod scoped;
+#[path = "window_candidates_test.rs"]
+mod walk;
