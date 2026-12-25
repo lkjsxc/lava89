@@ -6,10 +6,15 @@ export function createNoteOutbox(transport: Transport) {
   type Watch = (status: NoteOutboxStatus | undefined) => void;
   // At most one watch per retained account and draft. Different signers
   // can supply the same draft key. Neither a row nor a receipt crosses it.
-  const watches = new Map<
-    string,
-    { account: string; key: string; update: Watch; shown?: (id: string) => void }
-  >();
+  type Listener = {
+    account: string;
+    key: string;
+    update: Watch;
+    shown?: (id: string) => void;
+    /** The reader discarded this post. A Worker being replaced can lose the message, so it is repeated. */
+    discarded?: boolean;
+  };
+  const watches = new Map<string, Listener>();
   const identity = (account: string, key: string) => `${account}:${key}`;
   const drawn = (rows: readonly Row[]): void => {
     for (const row of rows)
@@ -53,7 +58,7 @@ export function createNoteOutbox(transport: Transport) {
   return {
     watch(account: string, key: string, update: Watch, shown?: (id: string) => void): () => void {
       const token = identity(account, key);
-      const listener = { account, key, update, shown };
+      const listener: Listener = { account, key, update, shown };
       watches.set(token, listener);
       timer ??= setInterval(poll, 1_000);
       poll();
@@ -82,15 +87,21 @@ export function createNoteOutbox(transport: Transport) {
       for (const [token, watch] of watches) {
         if (watch.account !== msg.account || !keys.has(watch.key)) continue;
         const state = entries.get(token);
+        if (watch.discarded && state?.phase === 'retrying')
+          transport.post({ t: 'note.discard', account: watch.account, key: watch.key });
         if (state?.committed !== false) watch.update(state);
       }
       return true;
     },
     retry(account: string, key: string): void {
+      const watch = watches.get(identity(account, key));
+      if (watch) watch.discarded = false;
       transport.post({ t: 'note.wake', account, key });
       poll();
     },
     discard(account: string, key: string): void {
+      const watch = watches.get(identity(account, key));
+      if (watch) watch.discarded = true;
       transport.post({ t: 'note.discard', account, key });
       poll();
     },
