@@ -335,6 +335,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   face-sized canvas without pixel readback or storage; a known uniform still keeps the letter with no original request.
   A picture this session has drawn never falls back to the letter: mounted faces keep it through scrolling,
   redraws and tab switches, and the next rows are asked for ahead of the scroll. [Avatars](avatars.md).
+- A long name never widens what holds it: it is cut with an ellipsis (whole in its tooltip) while buttons, times and
+  payment addresses beside it stay. Only a profile's own header wraps: the name folds behind Show more, and the NIP-05
+  address takes up to three lines, because its domain is at the end.
 - A note that names its client says so by its time: "via {name}" in `--faint`, 12px, on the same line, the first
   thing in the header to give way and not drawn under 340px of tile ([interface-client.md](interface-client.md)).
   The name is relay text, drawn as text and bounded. With a handler address it is a button: a press asks once and

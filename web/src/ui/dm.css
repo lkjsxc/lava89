@@ -3,12 +3,15 @@
 .dm-faces.group { width: calc(var(--avatar, 36px) * 5 / 3); }
 .dm-faces.group > :nth-child(2) { margin-left: calc(var(--avatar, 36px) / -3); }
 .dm-faces.group .av { box-shadow: 0 0 0 2px var(--bg); }
-.dm-count { margin-left: 6px; font-size: 12.5px; font-weight: 400; }
+.dm-count { margin-left: 6px; font-size: 12.5px; font-weight: 400; white-space: nowrap; }
 .dm-setup { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .dm-rule { border-top: 1px solid var(--line); }
 .dm-head { align-items: flex-start; }
 .dm-head-faces { display: flex; flex-wrap: wrap; flex: 0 1 auto; gap: 4px; max-width: 34%; }
 .dm-head .pname { padding-top: 4px; }
+@container (max-width: 520px) { .dm-head-faces { max-width: calc(var(--avatar, 36px) * 2 + 4px); } }
+/* Each name keeps to its line with the comma after it. */
+.dm-head .name { max-width: calc(100% - 1em); vertical-align: bottom; }
 .dm-head > .icon { margin-left: auto; flex: none; }
 .dm-picker { padding: 10px; width: min(360px, calc(100vw - 40px)); }
 .dm-picker > .muted { margin-bottom: 8px; }

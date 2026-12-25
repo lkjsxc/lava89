@@ -41,6 +41,11 @@ const NAMES: Record<string, Partial<Author>> = {
     nip05:
       'sakura.no.wagashi.to.kisetsu.no.hanashi@a-very-long-subdomain.of-an-example-domain.example.jp',
   },
+  // The relay's operator, and the person muted in Settings.
+  hiroshi: { name: `Hiroshi_${'runs_a_relay_and_says_so_'.repeat(4)}` },
+  marco: {
+    name: 'Marco（写真と散歩と朝の光と川沿いの道とフィルムとデジタルのどちらも大好きな人です）',
+  },
   komorebi: { nip05: 'komorebi.reads.and.sometimes.writes.on.a.very.quiet.timeline@example.jp' },
   'komorebi-dev': {
     name: '木漏れ日（開発）検証用のアカウントにとても長い名前を付けてしまったのでどこまで表示されるか試しています',

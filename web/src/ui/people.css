@@ -17,13 +17,17 @@
 @media (pointer: coarse) { .pname-more { padding: 10px 12px 10px 0; } }
 .pname .badge { margin-left: 6px; vertical-align: 3px; }
 /* A profile says its address whole, broken where it must be. */
-.profile > .nip { display: flex; overflow: visible; white-space: normal; }
+.profile > .nip { display: flex; align-items: flex-start; white-space: normal; }
+.profile > .nip .i { flex: none; margin-top: 0.3em; }
+/* Whole up to three lines: the domain at its end is what a reader checks. */
+.profile > .nip > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
 .npub { display: block; max-width: 100%; padding: 0; overflow: hidden; color: var(--muted); font: 12px / 1.6 ui-monospace, "SF Mono", "Cascadia Mono", "Noto Sans Mono", monospace; text-align: left; text-decoration: underline; text-decoration-color: var(--sep); text-overflow: ellipsis; text-underline-offset: 3px; white-space: nowrap; }
 .npub:hover { color: var(--fg); text-decoration-color: currentColor; }
 .about { margin: 8px 0 6px; white-space: pre-wrap; }
 .about:empty, .pmeta:empty { display: none; }
 .pmeta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12.5px; }
-.pmeta span { display: inline-flex; align-items: center; gap: 4px; }
+.pmeta span { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.pmeta span > .muted { flex: none; }
 .pmeta .i { width: 13px; height: 13px; }
 /* A Relay tab's head: the profile's measure and type, the relay's state as the dot before its name. */
 .relayhead { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: var(--text, 15px); line-height: 1.6; overflow-wrap: anywhere; }
