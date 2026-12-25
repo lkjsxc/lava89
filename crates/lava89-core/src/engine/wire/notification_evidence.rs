@@ -58,13 +58,10 @@ fn selected(q: &Query, engine: &Engine, unread: bool) -> Evidence {
     let Some(converted) = q.convert() else {
         return empty;
     };
-    let events = query::events(&engine.store, &converted);
+    let events = query::notified(&engine.store, &converted, 9735);
     let ids = events
         .iter()
         .filter(|event| {
-            if event.kind != 9735 {
-                return false;
-            }
             !unread
                 || engine
                     .notification_zaps

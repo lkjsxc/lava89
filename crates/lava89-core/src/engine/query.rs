@@ -33,6 +33,34 @@ pub(super) fn select(
 ) -> Vec<Event> {
     select_projected(store, q, private, collapse_acts, |event, _| event)
 }
+/// The notifications of one kind among `events`. The kind is matched in the index: the replies
+/// and mentions a reader collects are never decoded for it.
+pub(super) fn notified(store: &Store, q: &Query, kind: u64) -> Vec<Event> {
+    let mixed = matches!(q.source, Source::Home | Source::Global | Source::TheirHome)
+        && q.filters.notifications == Some(true)
+        && !followed_articles(q);
+    if signed_out(q) || !(mixed || q.source == Source::Notifications) {
+        return vec![];
+    }
+    let mut news = q.clone();
+    news.source = Source::Notifications;
+    news.filters.notifications = None;
+    let mut f = local_filter(store, &news);
+    f.kinds = Some(
+        f.kinds
+            .into_iter()
+            .flatten()
+            .filter(|k| *k == kind)
+            .collect(),
+    );
+    if f.kinds.as_ref().is_some_and(Vec::is_empty) {
+        return vec![];
+    }
+    let authors = super::rich::authors(store, &news);
+    let mut events = store.feed_since(&store_query(&f, store.len()), f.since);
+    events.retain(|e| accepts(store, &news, e, &f, &authors));
+    events
+}
 pub(super) fn events_with_placement(
     store: &Store,
     q: &Query,
