@@ -136,8 +136,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     const saved =
       !invoices.length && !settled ? retainedInvoice(draft, target, account) : undefined;
     if (saved) {
-      invoices = saved.invoices;
-      index = saved.index;
+      ({ invoices, index, replaced } = saved);
       comment = saved.comment ?? entry.comment();
       restored = true;
     }
@@ -221,7 +220,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     }
     entry.remember();
     restored = false;
-    replaced = previous ? [previous, ...replaced] : [];
+    replaced = previous ? [previous, ...replaced].slice(0, 32) : [];
     invoices = previous
       ? invoices.map((invoice, at) => (at === index ? result.zapIntent!.invoices[0]! : invoice))
       : result.zapIntent.invoices;
@@ -232,7 +231,7 @@ export function mountZapTab(el: HTMLElement, env: ViewEnv): () => void {
     const invoice = invoices[index];
     draft.manual =
       !settled && outcome === 'manual' && invoice && invoice.expiresAt > Date.now()
-        ? { account, invoices, index, comment }
+        ? { account, invoices, index, comment, replaced }
         : undefined;
     saveViewSlice(env.instance, 'zapDraft', draft);
   }
