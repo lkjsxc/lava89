@@ -258,11 +258,15 @@ export async function wishes({
       );
       await wishFaces({ page, real, events, width, fact });
       await front(page, 'account');
-      for (let i = 0; i < 2 && (await page.locator('.acct:not(.out)').count()); i++) {
-        await page.locator(`${view('account')} .arow.on .abtns [data-f="remove"]`).click();
+      const active = page.locator(`${view('account')} .arow.on`);
+      await active.waitFor();
+      for (let i = 0; i < 2 && (await active.count()); i++) {
+        const key = await active.getAttribute('data-account');
+        await active.locator('.abtns [data-f="remove"]').click();
         const localRemoval = page.locator(`${view('account')} .aask-local`);
         if (await localRemoval.count()) await confirmLocalRemoval(localRemoval);
-        await page.waitForTimeout(200);
+        // The engine answers in its own time: the next press waits until this account's row is gone.
+        await page.locator(`.arow[data-account="${key}"]`).waitFor({ state: 'detached' });
       }
       await page.locator('.acct.out').waitFor();
       await front(page, 'global');
