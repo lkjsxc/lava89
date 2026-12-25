@@ -13,6 +13,9 @@ export type Space = {
   readonly focus?: string;
   saveFocus?(id: string): void;
   save(layout: unknown, initial?: boolean): void;
+  /** Tab ids this workspace has in the device's other layouts (the other screen size, other accounts). What a tab
+   * holds is stored by its id, so a new tab must not take one of them. */
+  taken?(): readonly string[];
   /** Calls back when the saved layout changes from elsewhere (a reset, another tab). */
   watch(fn: (stored: unknown) => void): () => void;
 };
