@@ -2,7 +2,7 @@ import { sha256, unixNow } from '../nostr-enqueue.mjs';
 import { approvedNotice } from './approval.mjs';
 import { APP, RELAYS, validEvent } from './event.mjs';
 import { checkWireSize, readRelay, sendRelay } from './relay.mjs';
-import { followEdit, profileEdit } from './signer.mjs';
+import { followEdit, profileEdit, relaysEdit } from './signer.mjs';
 import { Lock, QUORUM, Refusal, json, known, newer } from './account-store.mjs';
 import { attempt, boundary, latest, observe, recover, summary } from './account-send.mjs';
 
@@ -24,7 +24,7 @@ function settledBase(db, kind, found, { relays, newList }) {
   }
   // A list this store ever sent or saw is its high-water revision, refused above.
   if (!found.event && newList && found.complete < relays.length) {
-    throw new Refusal('A new contact list needs a complete empty answer from every configured relay');
+    throw new Refusal('A new list needs a complete empty answer from every configured relay');
   }
   return found.event;
 }
@@ -133,11 +133,15 @@ export async function account(db, [action, ...args], signer, {
     return edit(ctx, 3, base => followEdit(base, pubkey, newList),
       (base, now) => signer.follow({ base, pubkey, newList, now }), newList);
   }
-  throw new Error('Use account show, account profile FIELD VALUE, account follow HEX [--new-list] ' +
+  // A first list is safe to make: `settledBase` then wants a complete empty answer from every relay.
+  if (action === 'relays' && args.length === 0) {
+    return edit(ctx, 10002, relaysEdit, (base, now) => signer.relays({ base, now }), true);
+  }
+  throw new Error('Use account show, account profile FIELD VALUE, account follow HEX [--new-list], account relays ' +
     'or account notice FILE REVIEW');
 }
 
 export async function show({ relays = RELAYS, read = readRelay } = {}) {
-  const [profile, follows] = await Promise.all([latest(0, { relays, read }), latest(3, { relays, read })]);
-  return { profile, follows };
+  const [profile, follows, relayList] = await Promise.all([0, 3, 10002].map(kind => latest(kind, { relays, read })));
+  return { profile, follows, relayList };
 }

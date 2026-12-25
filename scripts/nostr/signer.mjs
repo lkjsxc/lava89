@@ -6,7 +6,7 @@ import { schnorr } from '@noble/curves/secp256k1.js';
 import { bech32 } from '@scure/base';
 import { isHex, unixNow } from '../nostr-enqueue.mjs';
 import { approvedNotice, publicText, stagedAnnouncement } from './approval.mjs';
-import { APP, eventDigest, validEvent } from './event.mjs';
+import { APP, RELAYS, eventDigest, validEvent } from './event.mjs';
 import { checkWireSize } from './relay.mjs';
 
 export { hasKeyMaterial, noticeEdit, publicText } from './approval.mjs';
@@ -95,6 +95,15 @@ export function followEdit(base, pubkey, newList = false) {
   return { kind: 3, tags: [...tags, ['p', pubkey]], content: base?.content ?? '' };
 }
 
+// The next kind-10002 list (NIP-65): the relays this account posts to and reads, and nothing a caller names. Other
+// tags and the content stay. Null when the list already says so.
+export function relaysEdit(base) {
+  const tags = base?.tags ?? [];
+  const next = [...RELAYS.map(url => ['r', url]), ...tags.filter(tag => tag[0] !== 'r')];
+  if (base && JSON.stringify(tags) === JSON.stringify(next)) return null;
+  return { kind: 10002, tags: next, content: base?.content ?? '' };
+}
+
 const TIMESTAMP_SKEW = 600;
 
 function verifiedBase(base, kind, author) {
@@ -158,6 +167,12 @@ export function constrainedSigner(loadKey, { author = APP, wallClock = unixNow }
       checkTime(now, base, wallClock);
       return sign(template, now);
     },
+    relays({ base, now }) {
+      verifiedBase(base, 10002, author);
+      const template = change(relaysEdit(base));
+      checkTime(now, base, wallClock);
+      return sign(template, now);
+    },
     // The signer reads the notice and its review itself; a caller cannot hand it bytes or a digest.
     notice({ file, review, now }) {
       const template = approvedNotice(file, review);
@@ -171,5 +186,5 @@ const app = constrainedSigner(keyForApp);
 
 export const signAnnouncement = app.announcement;
 
-// Called only by an explicit `account` command for an owner-approved profile field, follow or reviewed notice.
-export const accountSigner = { profile: app.profile, follow: app.follow, notice: app.notice };
+// Called only by an explicit `account` command for an owner-approved profile field, follow, relay list or reviewed notice.
+export const accountSigner = { profile: app.profile, follow: app.follow, relays: app.relays, notice: app.notice };
