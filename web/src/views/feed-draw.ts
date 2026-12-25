@@ -26,6 +26,7 @@ import { renderRelayHead } from './relay-head.ts';
 import { rowTime } from './row-time.ts';
 import { renderNotification, renderPerson, renderProfile } from './rows.ts';
 import type { ThreadPart } from './thread-plan.ts';
+import { fitXCards } from './x-card.ts';
 import { renderZapFlow } from './zap-flow-row.ts';
 
 /** A row of a list, a part of a thread that is not a note (thread-parts.ts), a moment tab's line or the line of
@@ -229,6 +230,7 @@ export function createRowList(
         }
       beforeFit?.();
       folds.fit(unfitted);
+      fitXCards(unfitted);
       capture();
     },
     node: (key) => nodes.get(key)?.el,

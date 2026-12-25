@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { type ImageRelease, loadImage } from '../src/shared/media-source.ts';
+import { DEFAULT_SETTINGS } from '../src/shared/settings.ts';
 import { retireImage } from '../src/views/image-retirement.ts';
 import { disposeLinkCards, linkCards } from '../src/views/link-cards.ts';
 import { mediaGrid } from '../src/views/note-media.ts';
@@ -131,15 +132,18 @@ it('preserves a live queued-note peer when its shared primary retires', async ()
 function card(url: string) {
   const root = document.createElement('div');
   root.append(
-    ...linkCards([
-      {
-        kind: 'page',
-        source: 'https://site.test/page',
-        url: 'https://site.test/page',
-        title: 'Preview',
-        imageUrl: url,
-      },
-    ]),
+    ...linkCards(
+      [
+        {
+          kind: 'page',
+          source: 'https://site.test/page',
+          url: 'https://site.test/page',
+          title: 'Preview',
+          imageUrl: url,
+        },
+      ],
+      DEFAULT_SETTINGS,
+    ),
   );
   document.body.append(root);
   const img = root.querySelector('img')!;

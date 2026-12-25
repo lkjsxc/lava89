@@ -1,6 +1,7 @@
 import type { LinkPreview } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { loadImage } from '../shared/media-source.ts';
+import type { Settings } from '../shared/settings.ts';
 import { retireImage } from './image-retirement.ts';
 import { postCard } from './post-card.ts';
 
@@ -16,8 +17,10 @@ export const disposeLinkCards = (root: HTMLElement): void => {
 /** A typed external post draws as a post (post-card.ts). Loading reserves space; failed or untitled answers leave only the link in the text. */
 export function linkCards(
   cards: readonly LinkPreview[] | undefined,
+  settings: Pick<Settings, 'linkPreviews' | 'xPosts'>,
   part: 'links' | 'posts' | 'all' = 'all',
 ): HTMLElement[] {
+  if (!settings.linkPreviews) return [];
   const seen = new Set<string>(); // bound: at most two engine-projected cards
   return (cards ?? [])
     .filter((card) => {
@@ -41,7 +44,7 @@ export function linkCards(
       if (!['http:', 'https:'].includes(url.protocol)) return [];
       if (card.post) {
         const releases: (() => void)[] = [];
-        const post = postCard(card.post, card.source, (fn) => releases.push(fn));
+        const post = postCard(card.post, card.source, (fn) => releases.push(fn), settings.xPosts);
         owners.set(post, () => {
           for (const release of releases) release();
         });

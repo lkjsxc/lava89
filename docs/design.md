@@ -423,14 +423,18 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   One accessible link opens a browser tab with noopener; no players or frames.
   A link to a post on X (x.com or twitter.com) whose preview carries `post` draws as a post card instead: author (face, name,
   handle), the full text with its links, up to four pictures in one 16:9 frame (one picture keeps its own shape, 3:4 to 2.4:1)
-  with a play mark on a video poster, one nested quote, the time and a source mark. The card grows with its content, is not
+  with a play mark on a video poster, one nested quote, the time and a source mark (none on an X post, owner Post 392976: the whole card is its link). The card grows with its content, is not
   cut by Show more, and its source link stretches over it, so a tap, a click or Enter opens the original; author, text and quote
   links open their own addresses. Loading is a grey skeleton; partial is text only,
   with a quiet row that says a picture or video is on X when the text names one (X's `pic.twitter.com` address is never read out, a `t.co` one is a link); unavailable and restricted are one sentence
-  and the source mark. The card is provider-shaped (X, Bluesky, Mastodon, YouTube, niconico, Vimeo). Cards load no script or frame
-  without the reader's press. The one case is that quiet row's "Load the post from X": the press loads X's official frame (sandboxed, no
-  script in our page) in place of the card's words, at the height it reports; the source mark stays. Nothing is asked of X before the
-  press, the press is not remembered (leaving the tab brings the words back), and after 12s without a post the words return and say so.
+  and the source mark. The card is provider-shaped (X, Bluesky, Mastodon, YouTube, niconico, Vimeo). Pictures
+  and link cards load by themselves; sound, a video's playback and content marked sensitive wait for a press.
+  An X post whose picture X keeps to itself loads X's official frame by itself (owner Post 392969, 2026-12-25; sandboxed, `credentialless`
+  where the browser knows it, no script in our page) from one and a half screens away, and gives it up four screens away or with its tab.
+  The words stay in the post's expected room until X has drawn it; then the frame stands alone, without our border and source mark (owner
+  Post 392976). On screen the room never changes: a taller post fades out with Show more until it is pressed or passed. X learns the
+  reader's address, so Settings, "Load posts from X" turns it off and a button on each card loads it. A post X does not show keeps its
+  words, says so and offers the button; after 12s without any answer other cards ask nothing for five minutes or until the network returns.
   A YouTube video link (`watch?v=`, `youtu.be/`, `shorts/`, `live/`, `embed/`, `m.`/`music.` hosts, `t=`/`start=`) draws a
   video card from YouTube's oEmbed (owner Post 346460): the poster first in 16:9 (a Short keeps a tall 320px frame) with
   a play mark, the title in 600, the channel quiet beside the source mark; it opens the canonical page, start time kept.

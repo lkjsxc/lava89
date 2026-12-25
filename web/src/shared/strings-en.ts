@@ -809,6 +809,9 @@ export const en = {
   'set.linkPreviews': 'Notes: Link previews',
   'set.linkPreviews.d':
     "Show a card with the title and picture of a linked page. To fetch it, the link's address is sent to lava89's preview service.",
+  'set.xPosts': 'Notes: Load posts from X',
+  'set.xPosts.d':
+    'Shows the pictures and videos of a linked X post without a press. X then knows that your browser loaded the post. When off, each post has a button that loads it.',
   'docs.previewPrivacy':
     'When link previews are on, the addresses of linked pages are sent to lava89’s preview service to retrieve their titles and pictures.',
   'set.showSensitive': 'Reading: Open notes with content warnings',
