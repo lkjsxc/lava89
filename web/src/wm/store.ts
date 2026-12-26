@@ -1,7 +1,7 @@
 // Everything the WM keeps in storage (`layout:*`: the layouts, and each family's workspace), mirrored in memory.
 // A controller therefore starts on its saved layout at once, and switching workspaces never draws a default first.
 
-import { parseLayout } from 'lava89-tiles';
+import { parseLayout, views } from 'lava89-tiles';
 import { localPresentation, sharedLayout } from 'lava89-tiles/presentation';
 import { LAYOUT_PREFIX, layoutKey } from '../shared/layout-store.ts';
 import { kv } from '../shared/storage.ts';
@@ -215,6 +215,15 @@ export function createWmStore(scope?: LayoutScope): WmStore {
             : undefined,
         saveFocus: (id) => kv.set(`wm:focus:${keys.physical(key)}`, id),
         save: (layout, initial) => save(key, layout, initial),
+        taken: () =>
+          [...kv.keys(LAYOUT_PREFIX), ...kv.keys('wm:cache:')].flatMap((other) => {
+            if (other === keys.physical(key) || other === cache(key)) return [];
+            const name = other
+              .replace(/^wm:cache:[^:]*:/, '')
+              .replace(/^layout:(phone|wide):/, LAYOUT_PREFIX);
+            const layout = name === key && parseLayout(kv.get(other));
+            return layout ? views(layout) : [];
+          }),
         watch(fn) {
           watchers.set(key, fn);
           return () => void (watchers.get(key) === fn && watchers.delete(key));

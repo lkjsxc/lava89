@@ -131,6 +131,7 @@ export function createWmController(
     },
     openFrom,
     close,
+    at.taken,
   );
   const post = createComposeNavigation(host, {
     root: () => root,

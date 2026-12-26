@@ -137,9 +137,9 @@ const scope = layoutScope();
 const store = createWmStore(scope);
 let ctl: Wm | undefined;
 let shown = 0; // the workspace `ctl` shows
-let picked: number | undefined; // this browser tab's workspace, once it chose one
 let family = ''; // the layout family `ctl` shows: the reader's own, or the visitor's while signed out
-const active = (): number => picked ?? parseActive(store.get(spacesKey(FAMILY)));
+// This browser tab's own workspace; what is stored is only where it starts.
+let picked = parseActive(store.get(spacesKey(FAMILY)));
 // This workspace goes back with Undo. Every layout: each workspace of both families first sends the tabs its default
 // lacks to its own closed tabs, with what they held (this one through its controller); then the layouts are forgotten,
 // but for any workspace whose closed tabs the device had no room to keep.
@@ -162,7 +162,7 @@ installEmojiPeek(host.layer, {
   open: (kind, state) => ctl?.open(kind, state),
 });
 function update(): void {
-  const n = active();
+  const n = picked;
   const f = familyOf(Boolean(engine.me()));
   if (ctl && (shown !== n || family !== f)) ctl.dispose(), (ctl = undefined);
   if (!ctl)
@@ -178,7 +178,7 @@ function update(): void {
   bar.show(n);
 }
 const pick = (n: number): void => {
-  if (n === active()) return;
+  if (n === picked) return;
   picked = n;
   store.save(spacesKey(FAMILY), { active: n });
   update();

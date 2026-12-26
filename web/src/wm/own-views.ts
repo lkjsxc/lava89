@@ -74,6 +74,7 @@ export function createOwnViews(
   onTitle: (tab: string, title: string) => void,
   open: (from: string) => ViewEnv['open'],
   close: (tab: string) => void,
+  taken: () => readonly string[] = () => [],
 ): OwnViews {
   const mounts = new Map<string, Mounted>(); // bound: one per open tab
   const titles = new Map<string, string>(); // bound: one per open tab
@@ -239,7 +240,7 @@ export function createOwnViews(
     title: titleOf,
     menu: (tab) => shareMenu(env, viewOf(tab), instance(tab), mounts.get(tab)?.menu?.() ?? []),
     fresh(kind, used, state) {
-      const tab = freshTab(kind, used);
+      const tab = freshTab(kind, new Set([...used, ...taken()]));
       revive(tab, state);
       return tab;
     },

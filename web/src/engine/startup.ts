@@ -109,6 +109,8 @@ export async function createTransport(url: string): Promise<Transport> {
     listen(fn) {
       heard = fn;
       transport.listen((msg) => {
+        // The next Worker is told the list saved on this device now: another tab may have changed it.
+        if (msg.t === 'reconnect') transport.post(bootstrap(account));
         if (msg.t === 'result') {
           const save = saves.get(msg.req);
           saves.delete(msg.req);
