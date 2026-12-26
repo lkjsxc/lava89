@@ -1,5 +1,5 @@
-//! Chronological windows only. Borrow direct notes until their slot is needed.
-//! Wrappers still use the ordinary predicates and retain the exact collapsed event.
+//! Walk chronological indexes only as far as selection and prefetch need.
+//! Profile posts, notifications and wrappers use the full decoded predicates.
 use super::{
     PrivateLists, Selection, View, Window,
     proof::{Proof, Scope},
@@ -47,7 +47,7 @@ impl Candidate<'_> {
     }
 }
 
-fn eligible(v: &View, enabled: bool) -> bool {
+fn compact_feed(v: &View, enabled: bool) -> bool {
     let q = &v.query;
     let f = &q.filters;
     matches!(q.source, Source::Home | Source::TheirHome | Source::Global)
@@ -74,14 +74,20 @@ pub(super) fn select(
     enabled: bool,
     private: &PrivateLists,
 ) -> Option<Rc<Window>> {
-    if !eligible(v, enabled) {
+    // These sources also follow index order, but replies, notification types
+    // and their targets depend on decoded fields. Group anchors need rich::anchored.
+    let decoded = (v.query.source == Source::Notifications || query::profile_posts(&v.query))
+        && !query::signed_out(&v.query)
+        && v.time_window.is_none()
+        && windows::selection::sought(v).is_none_or(lava89_protocol::is_event_id);
+    if !decoded && !compact_feed(v, enabled) {
         return None;
     }
     let q = even_history::bounded_query(&v.query, v.history_horizon);
     let f = query::local_filter(store, &q);
     let authors = rich::authors(store, &q);
     if f.ids.is_some()
-        || !f.tags.is_empty()
+        || (!decoded && !f.tags.is_empty())
         || f.search.is_some()
         || f.kinds.as_ref().is_some_and(Vec::is_empty)
         || f.authors
@@ -96,7 +102,12 @@ pub(super) fn select(
         store,
         v,
         private,
-        scope: Scope::new(&f, v.anchor.as_deref()),
+        decoded,
+        scope: if decoded {
+            None
+        } else {
+            Scope::new(&f, v.anchor.as_deref())
+        },
         // Both indexes descend by (created_at, binary ID), identical to sorting
         // fixed-width lowercase hex. Keep the first *shown* ID in that order.
         source: store.feed_candidates_since(&coarse, f.since),
@@ -108,7 +119,6 @@ pub(super) fn select(
         rows: Vec::new(),
     };
     let seat = windows::selection::sought(v).and_then(|key| feed.position(key));
-    // A sought row that was not found has walked the whole feed, so the count is complete.
     let (start, quota) =
         windows::selection::plan(store, v, seat, feed.rows.len(), |i| feed.unavailable(i));
     let mut above = (0..start).filter(|&i| !feed.unavailable(i));
@@ -124,8 +134,7 @@ pub(super) fn select(
         (1 + above.count(), own)
     });
     let mut selected = Vec::new();
-    let mut next = start..;
-    let rows = std::iter::from_fn(|| next.next().and_then(|i| feed.row(i).cloned()));
+    let rows = (start..).map_while(|i| feed.row(i).cloned());
     let held = windows::selection::classify(rows, quota, |candidate| {
         let event = candidate.decode();
         let held = windows::reason(store, v, &event, private);
@@ -151,8 +160,7 @@ pub(super) fn select(
     ))
 }
 
-/// The view's rows, newest first, walked no further than they are asked for: a window near
-/// the head costs what it shows and not what is stored.
+/// Temporary rows and seen IDs are bounded by the store.
 struct Feed<'a, I> {
     store: &'a Store,
     v: &'a View,
@@ -160,6 +168,7 @@ struct Feed<'a, I> {
     q: &'a Query,
     f: &'a NostrFilter,
     authors: &'a Option<Vec<String>>,
+    decoded: bool,
     source: I,
     order: OnceCell<Order<'a>>,
     /// Covers every wrapper walked. One not walked only places a row past the lookahead.
@@ -181,7 +190,6 @@ impl<'a, I: Iterator<Item = &'a CompactEvent>> Feed<'a, I> {
         self.rows.get(i)
     }
 
-    /// Where `key` is, walking on until it turns up.
     fn position(&mut self, key: &str) -> Option<usize> {
         let id = decode_id(key)?;
         let mut i = 0;
@@ -207,10 +215,8 @@ impl<'a, I: Iterator<Item = &'a CompactEvent>> Feed<'a, I> {
 
     fn admit(&mut self, raw: &'a CompactEvent) -> Option<Candidate<'a>> {
         let (store, v, private) = (self.store, self.v, self.private);
-        if matches!(raw.kind, 1 | 30023) {
-            // The coarse filter already proved date, kind and exact full local
-            // author. An explicit rich author restriction also applies to Home.
-            // Both direct time and every placing repost satisfy bounded since.
+        if !self.decoded && matches!(raw.kind, 1 | 30023) {
+            // The index proved date, kind and local author. Home can also restrict authors.
             return (policy(raw.kind).openable
                 && self
                     .authors
@@ -220,8 +226,7 @@ impl<'a, I: Iterator<Item = &'a CompactEvent>> Feed<'a, I> {
             .then_some(Candidate::Direct(raw));
         }
         let e = raw.materialize();
-        // Watch even rejected, deduplicated and off-window wrappers.
-        // A missing target can arrive outside the source author set.
+        // Watch even rejected wrappers. Their targets can arrive outside the feed.
         if e.kind != 6 {
             self.scope = None;
         } else if let Some(id) = crate::engine::acts::target(&e) {

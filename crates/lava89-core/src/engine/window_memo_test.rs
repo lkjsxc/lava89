@@ -146,6 +146,7 @@ fn trace(legacy: bool) -> Vec<Vec<u8>> {
         ("peer", "home", 3),
         ("global", "global", 1),
         ("profile", "profile", 1),
+        ("notices", "notifications", 1),
         ("their", "their-home", 3),
         ("visitor", "global", 0),
     ] {
@@ -171,8 +172,9 @@ fn trace(legacy: bool) -> Vec<Vec<u8>> {
         event(4, 1, 3, vec![tag("p", 2)]),
         event(11, 2, 1, vec![]),
         event(12, 1, 1, vec![tag("q", 20)]),
-        event(13, 4, 1, vec![tag("e", 11)]),
+        event(13, 4, 1, vec![tag("e", 11), tag("p", 1)]),
         event(14, 1, 6, vec![tag("e", 20)]),
+        event(19, 3, 7, vec![tag("e", 12), tag("p", 1)]),
         event(20, 4, 1, vec![]),
         event(21, 4, 0, vec![]),
         event(22, 1, 10000, vec![tag("p", 2)]),
@@ -227,6 +229,8 @@ fn core_and_wire_frames_match_after_every_change() {
     }
 }
 
+#[path = "window_decoded_test.rs"]
+mod decoded;
 #[path = "window_proof_test.rs"]
 mod scoped;
 #[path = "window_candidates_test.rs"]
