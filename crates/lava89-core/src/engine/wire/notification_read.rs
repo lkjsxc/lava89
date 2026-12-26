@@ -95,13 +95,21 @@ pub(super) fn after_mark(
     account: &str,
     event: &lava89_protocol::NostrEvent,
 ) -> bool {
-    let at = event.created_at.saturating_mul(1000);
+    after_mark_at(
+        engine,
+        account,
+        event.created_at.saturating_mul(1000),
+        &event.id,
+    )
+}
+
+pub(super) fn after_mark_at(engine: &Engine, account: &str, at: u64, id: &str) -> bool {
     let seen = engine.seen.get(account).copied().unwrap_or(0);
     at >= seen
         && engine
             .notification_ties
             .get(account)
-            .map_or(at > seen, |ids| !ids.contains(&event.id))
+            .map_or(at > seen, |ids| !ids.contains(id))
 }
 
 /// The clock bounds a new mark: an event dated ahead of it is remembered by ID, as are

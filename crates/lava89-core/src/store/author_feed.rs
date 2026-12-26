@@ -1,5 +1,5 @@
 //! Merge author indexes without walking unrelated events in the global timeline.
-use super::{OrderedEvent, Query, Store, compact::CompactEvent, decode_id};
+use super::{Lease, OrderedEvent, Query, Store, compact::CompactEvent, decode_id};
 use std::collections::{BinaryHeap, HashSet, btree_set};
 use std::iter::Rev;
 struct Merged<'a> {
@@ -23,6 +23,15 @@ impl Store {
         query: &'a Query,
         since: Option<u64>,
     ) -> impl Iterator<Item = &'a CompactEvent> + 'a {
+        self.feed_leases_since(query, since).map(AsRef::as_ref)
+    }
+
+    /// Keep selected compact payloads alive for the duration of a projection.
+    pub(crate) fn feed_leases_since<'a>(
+        &'a self,
+        query: &'a Query,
+        since: Option<u64>,
+    ) -> impl Iterator<Item = &'a Lease> + 'a {
         let source: Box<dyn Iterator<Item = &OrderedEvent>> = match &query.mention {
             Some(pubkey) => match decode_id(pubkey).and_then(|key| self.by_tag_p.get(&key)) {
                 Some(set) => Box::new(set.iter().rev()),
@@ -41,7 +50,7 @@ impl Store {
         });
         let excluded = query.exclude_author.as_deref().and_then(decode_id);
         source
-            .map(|key| &*key.0)
+            .map(|key| &key.0)
             .take_while(move |event| since.is_none_or(|since| event.order.0 >= since))
             .filter(|event| query.until.is_none_or(|until| event.order.0 <= until))
             .filter(|event| query.kinds.is_empty() || query.kinds.contains(&event.kind))
