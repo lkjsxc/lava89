@@ -146,6 +146,7 @@ pub(super) fn load(host: &Rc<RefCell<Host>>) {
         h.engine.follow_care_accounts(&loaded.accounts, false);
         h.accounts = loaded.accounts;
         h.engine.cached_history_complete = complete;
+        h.accounts.bound_seen(now());
         for state in h.accounts.notification_zaps.values_mut() {
             state.normalize();
         }

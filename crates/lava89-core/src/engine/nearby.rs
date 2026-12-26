@@ -4,7 +4,7 @@ use super::{
     protocol::{Query, Source},
 };
 use lava89_protocol::NostrFilter;
-const PREFETCH_BUFFER_ROWS: usize = 60;
+pub(super) const PREFETCH_BUFFER_ROWS: usize = 60;
 impl Engine {
     pub(super) fn nearby_wants(&mut self) -> Vec<(String, NostrFilter, Query)> {
         let depth = self.network.prefetch_depth();

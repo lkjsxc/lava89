@@ -101,6 +101,13 @@ impl Accounts {
         }
         Ok(())
     }
+    /// A read mark saved ahead of the clock would hide everything that arrives before its date.
+    /// Read events dated at the old mark stay read by their remembered IDs.
+    pub fn bound_seen(&mut self, now: u64) {
+        for at in self.seen.values_mut() {
+            *at = (*at).min(now);
+        }
+    }
     pub fn require_signer(&self, pubkey: &str) -> Result<(), &'static str> {
         let account = self
             .entries

@@ -124,7 +124,6 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
     let Some(converted) = q.convert() else {
         return vec![];
     };
-    let seen = e.seen.get(account).copied().unwrap_or(0);
     let aliases = super::notification_read::aliases(e, account);
     let mut groups: Vec<Group> = vec![];
     let mut keys: HashMap<String, usize> = HashMap::new();
@@ -172,11 +171,7 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
             event.id.clone()
         };
         let at = event.created_at.saturating_mul(1000);
-        let unread = at > seen
-            || (at == seen
-                && e.notification_ties
-                    .get(account)
-                    .is_some_and(|ids| !ids.contains(&event.id)));
+        let unread = super::notification_read::after_mark(e, account, &event);
         let unread = super::notification_read::unread(e, account, &event, &aliases, unread);
         let member = retain_members.then(|| Member {
             event: event.clone(),

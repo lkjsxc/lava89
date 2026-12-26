@@ -59,6 +59,7 @@ pub(super) struct Window {
     pub events: Vec<Event>,
     pub held: Vec<Option<Held>>,
     /// How many rows the view's query matches in the store, and where the window ends in them.
+    /// A feed window counts no further than prefetch looks: LOOKAHEAD rows past the end.
     pub total: usize,
     pub end: usize,
     pub quota: usize,

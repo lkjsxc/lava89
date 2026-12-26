@@ -18,15 +18,6 @@ pub(super) fn time(row: &Value, placed: &Placed) -> Option<u64> {
         .or_else(|| row["at"].as_u64())
 }
 
-/// Profile posts name the repost that selected each row.
-pub(super) fn reposted(rows: &[Value], placed: &mut Placed) {
-    for row in rows {
-        if let (Some(id), Some(at)) = (row["id"].as_str(), row["repostedBy"]["at"].as_u64()) {
-            placed.insert(id.to_owned(), at);
-        }
-    }
-}
-
 /// Retain the same ordinary members and merged placement, but discard the
 /// notification-only note candidates before projecting their bodies.
 pub(super) fn ordinary_ids(q: &crate::engine::protocol::Query, e: &Engine) -> HashSet<String> {

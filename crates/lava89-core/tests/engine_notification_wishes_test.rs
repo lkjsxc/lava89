@@ -137,6 +137,7 @@ fn notification_requests_preserve_kinds_but_untrusted_zaps_do_not_supply_unread(
         Some(vec![1, 42, 6, 16, 7, 9735])
     );
     assert_eq!(lava89_core::engine::wire::unread_count(&e, &me), 4);
+    e.tick(10_000);
     let (at, ties) = lava89_core::engine::wire::notification_watermark(&e, &me);
     assert_eq!(at, 5000);
     assert_eq!(ties.len(), 1);

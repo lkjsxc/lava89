@@ -50,6 +50,9 @@ impl Session {
         let store = &e.store;
         let weights = LazyCell::new(|| Weights::new(store, &e.private_lists, q.account.as_deref()));
         let converted = q.convert();
+        if converted.as_ref().is_some_and(query::profile_posts) {
+            return self.profile_post_rows(sub, e, q, horizon, windowed);
+        }
         let target = converted
             .as_ref()
             .and_then(|q| q.target.as_deref())
@@ -127,13 +130,6 @@ impl Session {
                     .is_some_and(crate::engine::acts::activity) =>
             {
                 super::acts::profile(self, sub, q, e)
-            }
-            "profile" if converted.as_ref().is_some_and(query::profile_posts) => {
-                let rows = converted
-                    .as_ref()
-                    .map_or_else(Vec::new, |q| super::profile_posts::rows(self, sub, e, q));
-                sources_place::reposted(&rows, &mut placed);
-                rows
             }
             "zaps" => super::zap_flow::rows(e, q),
             "calendar" => super::calendar_events::rows(e, q),
