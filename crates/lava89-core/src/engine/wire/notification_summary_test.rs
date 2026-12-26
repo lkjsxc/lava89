@@ -245,3 +245,6 @@ fn compact_mentions_match_decoded_cards_with_ties_bounds_and_mutes() {
     assert_eq!(muted[0].key, fast[0].key);
     assert_eq!(unread(&q, &e), 0);
 }
+
+#[path = "notification_mutes_test.rs"]
+mod mutes;

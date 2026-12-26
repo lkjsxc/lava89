@@ -19,7 +19,9 @@ pub(super) fn project(engine: &Engine, id: &str) -> Option<Output> {
                 ..Default::default()
             };
             lava89_protocol::matches_filter(&event, &query::filter(&engine.store, &q))
-                && super::notification_subject::subject(engine, &q, &event, account).is_some()
+                && super::notification_subject::Reader::new(engine, account)
+                    .subject(&event)
+                    .is_some()
         })
         .collect();
     let note = matches!(event.kind, 1 | 42);
