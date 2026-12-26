@@ -1262,6 +1262,8 @@ export type Uploaded = {
   readonly w?: number;
   readonly h?: number;
   readonly sha256?: string;
+  /** The hash of the file as sent, when the server converted it: NIP-96 deletes by this one. */
+  readonly ox?: string;
   readonly alt?: string;
 };
 

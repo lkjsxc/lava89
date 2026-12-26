@@ -100,3 +100,12 @@ fn responses_accept_both_protocols_but_reject_mismatched_or_unsafe_metadata() {
         assert!(upload::uploaded(body, "image/png", &hash, false).is_none());
     }
 }
+#[test]
+fn blossom_unknown_type_keeps_the_type_the_file_was_sent_with() {
+    let hash = upload::hash(b"fixture");
+    let body = json!({"url":format!("https://cdn.test/{hash}"),"sha256":hash,"size":7,
+        "type":"application/octet-stream","uploaded":1});
+    let result = upload::uploaded(&body.to_string(), "image/avif", &hash, true).unwrap();
+    assert_eq!(result["type"], "image");
+    assert_eq!(result["mime"], "image/avif");
+}

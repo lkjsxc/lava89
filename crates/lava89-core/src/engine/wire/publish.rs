@@ -76,9 +76,8 @@ pub(in crate::engine) fn publish(
                 if let Some(alt) = m.alt {
                     tag.push(format!("alt {alt}"));
                 }
-                if let Some(hash) = m.sha256 {
-                    tag.push(format!("x {hash}"));
-                }
+                tag.extend(m.sha256.map(|hash| format!("x {hash}")));
+                tag.extend(m.ox.map(|hash| format!("ox {hash}")));
                 tags.push(tag);
             }
             if let Some(reference) = draft.quote.as_deref().and_then(profile_quotes::explicit) {

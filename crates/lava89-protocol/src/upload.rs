@@ -48,7 +48,12 @@ pub fn uploaded(body: &str, mime: &str, hash: &str, blossom: bool) -> Option<Val
         (
             value["url"].as_str()?.to_owned(),
             hash.to_owned(),
-            value["type"].as_str().unwrap_or(mime).to_owned(),
+            // BUD-02: a server that does not know the type answers application/octet-stream.
+            value["type"]
+                .as_str()
+                .filter(|kind| *kind != "application/octet-stream")
+                .unwrap_or(mime)
+                .to_owned(),
         )
     } else {
         if value["status"] != "success" {
@@ -86,5 +91,10 @@ pub fn uploaded(body: &str, mime: &str, hash: &str, blossom: bool) -> Option<Val
     } else {
         return None;
     };
-    Some(json!({"url":url,"type":kind,"mime":mime,"sha256":sha}))
+    let mut out = json!({"url":url,"type":kind,"mime":mime,"sha256":sha});
+    if sha != hash {
+        // NIP-96 names a converted file by the hash it was sent with, also to delete it.
+        out["ox"] = json!(hash);
+    }
+    Some(out)
 }
