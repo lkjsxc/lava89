@@ -30,8 +30,9 @@ only when the reader activates its link.
 
 Cache misses use the ordinary scheduler with configured readers and verified
 author outboxes. The current and historical lava89 addresses can also use Ditto unless it is
-configured with reads disabled. Lookups coalesce by coordinate, with at most
-eight addresses and eight waiting requests each. They end on completion,
+configured with reads disabled. Requests coalesce by address. Up to eight addresses
+share 64 waiting requests. Each address has one reserved slot. The other 56 go
+to requests as they arrive. Lookups end on completion,
 after six seconds, or when the final requesting client detaches. At most
 128 unresolved addresses are cached for 30 seconds. Positive answers use
 the verified event store and reflect newer retained revisions.

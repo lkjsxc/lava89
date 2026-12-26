@@ -3,6 +3,18 @@ mod output;
 
 use super::protocol::Input;
 use std::collections::{BTreeMap, BTreeSet};
+
+// Each of client info and emoji history used to allow eight reads of eight
+// requests. Keep that worst-case fanout separately for each service.
+const MAX_SHARED_READ_WAITERS: usize = 64;
+
+/// Reserve the first waiter even for reads that have yet to start. Only
+/// additional waiters compete for the remaining slots, released on close or reply.
+pub(super) fn can_join_read(read_limit: usize, counts: impl Iterator<Item = usize>) -> bool {
+    let extra = counts.map(|n| n.saturating_sub(1)).sum::<usize>();
+    extra < MAX_SHARED_READ_WAITERS.saturating_sub(read_limit)
+}
+
 #[derive(Default)]
 struct Client {
     subs: BTreeSet<String>,

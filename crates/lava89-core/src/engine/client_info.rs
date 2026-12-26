@@ -1,6 +1,7 @@
 //! Press-only handler reads share one finite relay lookup per coordinate.
 use super::{
     Engine,
+    clients::can_join_read,
     protocol::{Query, Source},
 };
 use crate::store::Store;
@@ -10,7 +11,6 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 
 const MAX_LOOKUPS: usize = 8;
-const MAX_WAITERS_PER_LOOKUP: usize = 8;
 const MAX_NEGATIVE: usize = 128;
 const DEADLINE_MS: u64 = 6000;
 const NEGATIVE_MS: u64 = 30_000;
@@ -36,11 +36,11 @@ struct Pending {
 
 #[derive(Default)]
 pub(super) struct Lookups {
-    // MAX_LOOKUPS coordinates, MAX_WAITERS_PER_LOOKUP clients per coordinate.
+    // MAX_LOOKUPS coordinates share one bounded waiter budget.
     pending: BTreeMap<String, Pending>,
     // MAX_NEGATIVE short-lived misses. Verified positive and malformed events live in Store.
     misses: BTreeMap<String, u64>,
-    // At most MAX_LOOKUPS * MAX_WAITERS_PER_LOOKUP completions per pump.
+    // One completion per waiter, drained each Worker pump.
     answers: Vec<Answer>,
 }
 
@@ -63,8 +63,10 @@ impl Engine {
             return answer(None);
         };
         let key = address.to_string();
-        if let Some(pending) = self.client_info.pending.get_mut(&key) {
-            if pending.waiters.len() >= MAX_WAITERS_PER_LOOKUP {
+        let reads = &mut self.client_info.pending;
+        let room = can_join_read(MAX_LOOKUPS, reads.values().map(|p| p.waiters.len()));
+        if let Some(pending) = reads.get_mut(&key) {
+            if !room {
                 return answer(None);
             }
             pending.waiters.push((client, req));
@@ -73,7 +75,7 @@ impl Engine {
         if let Some(handler) = retained(&self.store, &address) {
             return answer(handler);
         }
-        if self.client_info.pending.len() >= MAX_LOOKUPS
+        if reads.len() >= MAX_LOOKUPS
             || self
                 .client_info
                 .misses
@@ -82,7 +84,7 @@ impl Engine {
         {
             return answer(None);
         }
-        self.client_info.pending.insert(
+        reads.insert(
             key,
             Pending {
                 address,

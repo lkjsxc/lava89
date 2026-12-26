@@ -7,6 +7,7 @@ mod picks;
 mod unicode;
 use super::{
     Engine,
+    clients::can_join_read,
     protocol::{Query, Source},
 };
 use lava89_protocol::NostrFilter;
@@ -15,7 +16,6 @@ use std::collections::BTreeMap;
 
 const MAX_ACCOUNTS: usize = 32;
 const MAX_PENDING: usize = 8;
-const MAX_WAITERS: usize = 8;
 const FRESH_MS: u64 = 600_000;
 const DEADLINE_MS: u64 = 8_000;
 
@@ -48,7 +48,7 @@ struct Pending {
 pub(super) struct State {
     // Public selections: at most 32 accounts, 48 picks each; oldest refresh is evicted.
     cached: BTreeMap<String, Cached>,
-    // At most 8 finite reads with 8 page waiters each. Closing the last waiter drops its wants.
+    // MAX_PENDING reads share a waiter budget. Closing the last waiter drops its wants.
     pending: BTreeMap<String, Pending>,
     // One completion per pending waiter, drained each Worker pump.
     answers: Vec<Answer>,
@@ -86,16 +86,18 @@ impl Engine {
         let fresh = refreshed_at.is_some_and(|when| now.saturating_sub(when) < FRESH_MS);
         let mut pending = false;
         if valid && !fresh {
-            if let Some(entry) = self.emoji_history.pending.get_mut(account) {
+            let reads = &mut self.emoji_history.pending;
+            let room = can_join_read(MAX_PENDING, reads.values().map(|p| p.waiters.len()));
+            if let Some(entry) = reads.get_mut(account) {
                 let waiter = (client, req.clone());
                 if entry.waiters.contains(&waiter) {
                     pending = true;
-                } else if entry.waiters.len() < MAX_WAITERS {
+                } else if room {
                     entry.waiters.push(waiter);
                     pending = true;
                 }
-            } else if self.emoji_history.pending.len() < MAX_PENDING {
-                self.emoji_history.pending.insert(
+            } else if reads.len() < MAX_PENDING {
+                reads.insert(
                     account.into(),
                     Pending {
                         top: now / 1000,
