@@ -38,6 +38,7 @@ pub fn notification_read_mark(engine: &Engine, account: &str) -> NotificationMar
             snapshot.invalid.insert(id.into());
         }
     }
+    let reader = super::notification_subject::Reader::new(engine, account);
     for event in events.iter().filter(|event| event.kind == 9735) {
         let evidence = engine.zaps.receipts.evidence(
             &engine.store,
@@ -48,7 +49,7 @@ pub fn notification_read_mark(engine: &Engine, account: &str) -> NotificationMar
         if evidence.unverified > 0 {
             snapshot.pending.insert(event.id.clone());
         }
-        if super::notification_subject::subject(engine, &query, event, account).is_some()
+        if reader.subject(event).is_some()
             && let Some(payment) = snapshot.payments.get(&event.id)
         {
             snapshot.acknowledged.insert(payment.clone());
@@ -123,11 +124,10 @@ pub fn notification_watermark(
         account: Some(account.into()),
         ..Default::default()
     };
+    let reader = super::notification_subject::Reader::new(engine, account);
     let events = crate::engine::query::events(&engine.store, &query)
         .into_iter()
-        .filter(|event| {
-            super::notification_subject::subject(engine, &query, event, account).is_some()
-        })
+        .filter(|event| reader.subject(event).is_some())
         .collect::<Vec<_>>();
     let now = engine.network.now;
     let at = events

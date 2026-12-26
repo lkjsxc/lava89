@@ -31,6 +31,29 @@ pub fn hidden_with_lists(
     })
 }
 
+/// One reader's projected public and private list, including pending edits.
+/// Keep this snapshot local to an immutable read of the store and private lists.
+pub(super) struct ReaderMutes(Vec<Vec<String>>);
+
+impl ReaderMutes {
+    pub(super) fn new(store: &Store, account: &str, private: &PrivateLists) -> Self {
+        let (mut tags, hidden) = store.reader_mute_tags(account, private);
+        tags.extend(hidden);
+        Self(tags)
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub(super) fn reason(&self, event: &NostrEvent) -> Option<Reason> {
+        if self.is_empty() {
+            return None;
+        }
+        tag_reason(event, |key| values(&self.0, key))
+    }
+}
+
 pub(super) fn reason(
     store: &Store,
     query: &Query,
@@ -41,11 +64,7 @@ pub(super) fn reason(
     query
         .account
         .as_deref()
-        .and_then(|account| {
-            let (mut tags, hidden) = store.reader_mute_tags(account, private);
-            tags.extend(hidden);
-            tag_reason(event, |key| values(&tags, key))
-        })
+        .and_then(|account| ReaderMutes::new(store, account, private).reason(event))
         .or_else(|| their_reason(store, query, event))
 }
 

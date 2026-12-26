@@ -63,18 +63,19 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
     let bounded = crate::engine::even_history::bounded_query(&converted, horizon);
     let f = query::local_filter(&e.store, &bounded);
     let coarse = query::store_query(&f, e.store.len());
-    let reader = super::notification_subject::plain_reader(e, &bounded, account);
+    let reader = super::notification_subject::Reader::new(e, account);
+    let plain = reader.plain_id(&bounded);
     // The p-tag index is unique and newest first, including ID ties. Notifications
     // never collapse reposts, so a second sort and shown-ID set are redundant.
     for raw in e.store.feed_leases_since(&coarse, f.since) {
-        if let Some(reader) = &reader
+        if let Some(recipient) = &plain
             && raw.kind == 1
             && !raw
                 .tags
                 .iter()
                 .any(|tag| tag.first().is_some_and(|key| key.matches("e")))
         {
-            if raw.pubkey() != reader {
+            if raw.pubkey() != recipient {
                 let key = raw.id_hex();
                 let at = raw.order.0.saturating_mul(1000);
                 groups.push(Group {
@@ -92,8 +93,7 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
         if !query::accepts(&e.store, &bounded, &event, &f, &f.authors) {
             continue;
         }
-        let Some(subject) = super::notification_subject::subject(e, &converted, &event, account)
-        else {
+        let Some(subject) = reader.subject(&event) else {
             continue;
         };
         let kind = match event.kind {
