@@ -72,6 +72,8 @@ kind 27235 NIP-98 auth for the exact API URL and method. The browser supplies th
 multipart boundary. The known NIP-96 default goes directly through discovery;
 unknown servers fall back only when Blossom is absent or its preflight fails.
 Refusals, payment requirements and invalid metadata are visible failures.
+A Blossom answer of `application/octet-stream` means an unknown type (BUD-02);
+the file keeps the type it was sent with.
 
 There are four concurrent Worker uploads, each at most 20 MiB. An implicit
 server-list lookup waits at most 15 seconds. Signers wait at most 60 seconds;
@@ -170,3 +172,6 @@ Scoped media deletion is an additive data operation. Canonical Blossom paths
 and known/configured NIP-96 origins use one bounded, verified signing and
 HTTP request lane; no redirect, mirror fallback or note deletion is performed.
 The own-post confirmation surface is separate.
+A NIP-96 server that converts a file still names it by the hash it was sent
+with (`ox`). Posts keep that hash beside `x` in imeta, and deletion uses it
+unless the file's address contains `x`. Posts made before 2026-12-27 lack it.

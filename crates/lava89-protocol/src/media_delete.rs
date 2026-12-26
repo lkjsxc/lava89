@@ -33,15 +33,22 @@ pub fn canonical_hash(url: &Url) -> Option<&str> {
 }
 
 /// Multiple matching imeta hashes must agree, including with the canonical path.
+/// A converted file goes by `ox`, the hash NIP-96 deletes by, unless its path names `x`.
 pub fn row_hash(tags: &[NostrTag], url: &str) -> Option<String> {
     let parsed = media_url(url)?;
-    let mut hash = canonical_hash(&parsed).map(str::to_owned);
+    let path = canonical_hash(&parsed);
+    let mut hash = path.map(str::to_owned);
     let field = format!("url {url}");
     for tag in tags
         .iter()
         .filter(|t| t.first().is_some_and(|s| s == "imeta") && t.contains(&field))
     {
-        for x in tag.iter().filter_map(|s| s.strip_prefix("x ")) {
+        let original = tag
+            .iter()
+            .filter_map(|s| s.strip_prefix("ox "))
+            .any(|ox| path.is_none_or(|p| p == ox));
+        let field = if original { "ox " } else { "x " };
+        for x in tag.iter().filter_map(|s| s.strip_prefix(field)) {
             if !valid_hash(x) || hash.as_deref().is_some_and(|h| h != x) {
                 return None;
             }

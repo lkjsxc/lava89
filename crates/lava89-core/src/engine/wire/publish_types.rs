@@ -87,6 +87,7 @@ pub struct Uploaded {
     pub w: Option<u32>,
     pub h: Option<u32>,
     pub sha256: Option<String>,
+    pub ox: Option<String>,
     pub alt: Option<String>,
 }
 #[derive(Clone, Debug, Deserialize)]
