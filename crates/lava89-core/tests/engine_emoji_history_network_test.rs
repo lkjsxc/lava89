@@ -97,10 +97,10 @@ fn finite_read_is_shared_verified_cancelled_and_cached_per_account() {
 fn pending_lookup_and_waiter_bounds_and_timeout_release() {
     let mut engine = Engine::new();
     let first = format!("{:064x}", 1);
-    for n in 0..8 {
+    for n in 0..57 {
         assert!(
             engine
-                .ask_emoji_history(n, format!("r{n}"), &first, 100_000)
+                .ask_emoji_history(n % 32, format!("r{n}"), &first, 100_000)
                 .pending
         );
     }
@@ -123,7 +123,7 @@ fn pending_lookup_and_waiter_bounds_and_timeout_release() {
     );
     engine.tick(108_001);
     let answers = engine.drain_emoji_history();
-    assert_eq!(answers.len(), 15);
+    assert_eq!(answers.len(), 64);
     assert!(answers.iter().all(|answer| !answer.pending));
     assert!(
         engine

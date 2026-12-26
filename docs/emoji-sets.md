@@ -84,8 +84,9 @@ Custom choices keep their exact URL and valid set address; source is that addres
 or the account's `10030` coordinate. The newest choice leads, then a count with a
 14-day half-life. The UI merges source/code/URL identities and keeps 16 visible.
 An older history count keeps its age when merged with a recent device choice.
-Core keeps 48 picks for at most 32 accounts; at most eight reads have eight waiters
-each. Relays send at most 200 events a REQ, so the read pages back from the oldest held
+Core keeps 48 picks for at most 32 accounts. Up to eight reads share 64 waiting requests.
+Each read has one reserved slot. The other 56 go to requests as they arrive.
+Relays send at most 200 events a REQ, so the read pages back from the oldest held
 second until 500 are held, a page adds none or eight seconds pass (Post 346760).
 Opening refreshes relay history older than ten minutes. A newly signed local
 reaction refreshes the projection on the next request. Last-waiter close releases
