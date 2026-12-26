@@ -1,8 +1,8 @@
 //! Group metadata and eligibility are shared by badges, window placement and card projection.
-use super::{Query, note};
+use super::{Query, notification_read};
 use crate::{
-    engine::{Engine, query, rows},
-    store::Event,
+    engine::{Engine, query},
+    store::{Event, compact::Lease},
 };
 use lava89_protocol as p;
 use serde_json::{Value, json};
@@ -18,6 +18,8 @@ pub(super) struct Group {
     kind: &'static str,
     at: u64,
     unread: bool,
+    // A plain mention has a single actor and no group siblings. Decode it only for a card.
+    mention: Option<Lease>,
     members: Vec<Member>,
 }
 
@@ -27,89 +29,17 @@ impl Group {
     }
 
     pub(super) fn note_id(&self) -> Option<&str> {
+        if self.mention.is_some() {
+            return Some(&self.key);
+        }
         self.members
             .first()
             .filter(|m| matches!(m.event.kind, 1 | 42))
             .map(|m| m.event.id.as_str())
     }
-
-    pub(super) fn card(&self, e: &Engine, account: &str) -> Value {
-        #[cfg(test)]
-        e.notification_cards.set(e.notification_cards.get() + 1);
-        let mut row = json!({"kind":"notification","key":self.key,"type":self.kind,"actors":[],"others":0,"at":self.at,"unread":self.unread});
-        let mut actors = Vec::new();
-        let mut acts = Vec::new();
-        let mut others = 0;
-        for member in &self.members {
-            if actors
-                .iter()
-                .any(|actor: &Value| actor["pubkey"] == member.actor)
-            {
-                continue;
-            }
-            if actors.len() == 8 {
-                others += 1;
-                continue;
-            }
-            actors.push(note::author(&rows::author_for(
-                &e.store,
-                &member.actor,
-                Some(account),
-            )));
-            if let Some(act) = super::acts::act_ref(&e.store, &member.event, Some(account)) {
-                acts.push(act);
-            }
-        }
-        row["actors"] = json!(actors);
-        row["others"] = json!(others);
-        if !acts.is_empty() {
-            row["acts"] = json!(acts);
-        }
-        let event = &self.members[0].event;
-        if matches!(event.kind, 1 | 42) {
-            row["note"] = note::note(
-                &rows::row_with_lists(&e.store, event, Some(account), 0, &e.private_lists),
-                &e.store,
-                Some(account),
-            );
-        }
-        if event.kind == 7 {
-            row["emoji"] = super::emoji::reaction(&e.store, event);
-        }
-        if event.kind == 9735
-            && let Some(zap) = e.zaps.receipts.get(&e.store, &event.id)
-        {
-            row["sats"] = json!(zap.amount_msat / 1000);
-            row["zapReceipt"] = json!(crate::engine::zaps::ReceiptRow::from(zap));
-            row["actors"] = match &zap.payer {
-                crate::engine::zaps::Sender::Public { pubkey } => {
-                    json!([note::author(&rows::author_for(
-                        &e.store,
-                        pubkey,
-                        Some(account)
-                    ))])
-                }
-                _ => json!([]),
-            };
-            if let Some(comment) = zap.comment(&e.store) {
-                row["comment"] = json!(comment);
-            }
-        }
-        if crate::engine::acts::is_act(event.kind)
-            && let Some(id) = crate::engine::acts::target(event)
-        {
-            row["sourceId"] = json!(id);
-            super::acts::target(&mut row, e, &id, Some(account));
-        }
-        if matches!(event.kind, 1 | 42) {
-            row["source"] = row["note"].clone();
-            if let Some((id, kind)) = super::activity_rows::reference(event) {
-                row["reference"] = json!({"id":id,"kind":kind,"state":"loading"});
-            }
-        }
-        row
-    }
 }
+#[path = "notification_card.rs"]
+mod card;
 
 /// One transient index bounded by the resident store; no author or body projection here.
 /// The ordered vector preserves newest-first event order, including timestamp ties.
@@ -124,22 +54,54 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
     let Some(converted) = q.convert() else {
         return vec![];
     };
-    let aliases = super::notification_read::aliases(e, account);
+    if converted.source != crate::engine::protocol::Source::Notifications {
+        return vec![];
+    }
+    let aliases = notification_read::aliases(e, account);
     let mut groups: Vec<Group> = vec![];
     let mut keys: HashMap<String, usize> = HashMap::new();
     let bounded = crate::engine::even_history::bounded_query(&converted, horizon);
-    for event in query::events(&e.store, &bounded) {
+    let f = query::local_filter(&e.store, &bounded);
+    let coarse = query::store_query(&f, e.store.len());
+    let reader = super::notification_subject::plain_reader(e, &bounded, account);
+    // The p-tag index is unique and newest first, including ID ties. Notifications
+    // never collapse reposts, so a second sort and shown-ID set are redundant.
+    for raw in e.store.feed_leases_since(&coarse, f.since) {
+        if let Some(reader) = &reader
+            && raw.kind == 1
+            && !raw
+                .tags
+                .iter()
+                .any(|tag| tag.first().is_some_and(|key| key.matches("e")))
+        {
+            if raw.pubkey() != reader {
+                let key = raw.id_hex();
+                let at = raw.order.0.saturating_mul(1000);
+                groups.push(Group {
+                    unread: notification_read::after_mark_at(e, account, at, &key),
+                    key,
+                    kind: "mention",
+                    at,
+                    mention: retain_members.then(|| raw.clone()),
+                    members: vec![],
+                });
+            }
+            continue;
+        }
+        let event = raw.materialize();
+        if !query::accepts(&e.store, &bounded, &event, &f, &f.authors) {
+            continue;
+        }
         let Some(subject) = super::notification_subject::subject(e, &converted, &event, account)
         else {
             continue;
         };
-        let parent = p::reply_parent(&event);
         let kind = match event.kind {
             6 | 16 => "repost",
             7 => "reaction",
             9735 => "zap",
             _ => {
-                if parent
+                if p::reply_parent(&event)
                     .as_deref()
                     .and_then(|id| e.store.get(id))
                     .is_some_and(|v| v.pubkey == account)
@@ -156,8 +118,9 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
         {
             continue;
         }
-        let target = crate::engine::acts::target(&event);
-        let group = if matches!(kind, "reaction" | "repost") {
+        let grouped = matches!(kind, "reaction" | "repost");
+        let group = if grouped {
+            let target = crate::engine::acts::target(&event);
             format!(
                 "notification:{kind}:{}:{}",
                 target.as_deref().unwrap_or(""),
@@ -171,25 +134,26 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
             event.id.clone()
         };
         let at = event.created_at.saturating_mul(1000);
-        let unread = super::notification_read::after_mark(e, account, &event);
-        let unread = super::notification_read::unread(e, account, &event, &aliases, unread);
-        let member = retain_members.then(|| Member {
-            event: event.clone(),
-            actor: subject.pubkey.clone(),
-        });
-        if let Some(&i) = keys.get(&group) {
-            groups[i].unread |= unread;
-            groups[i].members.extend(member);
-        } else {
+        let unread = notification_read::after_mark_at(e, account, at, &event.id);
+        let unread = notification_read::unread(e, account, &event, &aliases, unread);
+        let actor = retain_members.then(|| subject.pubkey.clone());
+        let member = actor.map(|actor| Member { event, actor });
+        if grouped {
+            if let Some(&i) = keys.get(&group) {
+                groups[i].unread |= unread;
+                groups[i].members.extend(member);
+                continue;
+            }
             keys.insert(group.clone(), groups.len());
-            groups.push(Group {
-                key: group,
-                kind,
-                at,
-                unread,
-                members: member.into_iter().collect(),
-            });
         }
+        groups.push(Group {
+            key: group,
+            kind,
+            at,
+            unread,
+            mention: None,
+            members: member.into_iter().collect(),
+        });
     }
     groups
 }

@@ -110,7 +110,7 @@ The 800-row moving request remains distinct; Claude's design file was left uncha
 native-scrollbar cases keep sequential decisions. Separate 2000-note draws fell from 4002 layouts to four with identical DOM and row heights;
 [frontend-layout.md](frontend-layout.md) separates these finite workloads from the public scroll delays that motivated them.
 ## Reading and lists
-Verified events power Home, Global, replies and read-watermark ties. Notification badges share group indexing.
+Verified events power Home, Global, replies and read-watermark ties. Notification groups defer plain mention bodies until card projection.
 Mixed feeds order note and notification placements before projecting the visible cards.
 Channel messages remain separate from ordinary feeds. Search accepts all-word text, phrases, exclusions, media/link filters, author unions,
 language-array OR and inward-rounded dates. Date-only end boundaries follow local calendar days across daylight-saving time. Six retained

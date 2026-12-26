@@ -192,3 +192,56 @@ fn mixed_ordinal_keys_keep_note_placement_and_hydrate_only_the_requested_window(
         assert_eq!(row["at"], compact[50 + index]["at"]);
     }
 }
+
+#[test]
+fn compact_mentions_match_decoded_cards_with_ties_bounds_and_mutes() {
+    let mut e = Engine::new();
+    let account = format!("{:064x}", 1);
+    let mut q = query_for(&account);
+    for (id, actor, at) in [(1, 2, 1), (2, 2, 2), (3, 3, 2), (4, 1, 2), (5, 2, 3)] {
+        e.store.insert(
+            raw(id, actor, at, 1, "mention", vec![tag("p", &account); 2]),
+            None,
+        );
+    }
+    e.seen.insert(account.clone(), 2000);
+    e.notification_ties
+        .insert(account.clone(), [format!("{:064x}", 3)].into());
+    q.until = Some(2000);
+    let fast = index(&q, &e, Some(2));
+    assert_eq!(fast.len(), 2);
+    assert!(
+        fast.iter()
+            .all(|g| g.mention.is_some() && g.members.is_empty())
+    );
+    assert!(!fast[0].unread && fast[1].unread);
+    assert_eq!(fast[0].key, format!("{:064x}", 3));
+    assert_eq!(fast[1].key, format!("{:064x}", 2));
+    let summary = group_index(&q, &e, Some(2), false);
+    assert!(
+        summary
+            .iter()
+            .all(|g| g.mention.is_none() && g.members.is_empty())
+    );
+    q.types = Some(vec!["mention".into()]);
+    let slow = index(&q, &e, Some(2));
+    assert_eq!(slow.len(), fast.len());
+    for (a, b) in fast.iter().zip(&slow) {
+        assert!(b.mention.is_none());
+        assert_eq!(a.note_id(), b.note_id());
+        assert_eq!(a.placement(), b.placement());
+        assert_eq!(a.card(&e, &account), b.card(&e, &account));
+    }
+    q.types = None;
+    q.text = Some("absent".into());
+    assert!(index(&q, &e, None).is_empty());
+    q.text = None;
+    let mute = raw(6, 1, 4, 10000, "", vec![]);
+    e.private_lists
+        .insert(mute.id.clone(), vec![tag("p", &format!("{:064x}", 2))]);
+    e.store.insert(mute, None);
+    let muted = index(&q, &e, None);
+    assert_eq!(muted.len(), 1);
+    assert_eq!(muted[0].key, fast[0].key);
+    assert_eq!(unread(&q, &e), 0);
+}

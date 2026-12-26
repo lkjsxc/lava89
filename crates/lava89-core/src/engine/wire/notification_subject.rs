@@ -35,3 +35,28 @@ pub(super) fn subject<'a>(
     }
     Some(event)
 }
+
+/// The p-tag index proves recipient, kind and date. Plain notes without
+/// e tags cannot be replies. All other predicates and every public, private
+/// or pending mute require the ordinary decoded path.
+pub(super) fn plain_reader(
+    engine: &Engine,
+    q: &Query,
+    account: &str,
+) -> Option<crate::store::compact::Id> {
+    let dates = crate::engine::protocol::Filters {
+        since: q.filters.since,
+        until: q.filters.until,
+        ..Default::default()
+    };
+    if q.filters != dates || !crate::kinds::policy(1).openable {
+        return None;
+    }
+    let (public, private) = engine
+        .store
+        .reader_mute_tags(account, &engine.private_lists);
+    if !public.is_empty() || !private.is_empty() {
+        return None;
+    }
+    crate::store::compact::decode_id(account)
+}
