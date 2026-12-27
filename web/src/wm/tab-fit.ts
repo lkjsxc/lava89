@@ -38,7 +38,7 @@ function decide(bar: HTMLElement): void {
   let room = bar.clientWidth;
   room -= Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
   for (const el of bar.children)
-    if (el !== row && el instanceof HTMLElement)
+    if (el !== row && el instanceof HTMLElement && el.offsetWidth)
       room -= (el.classList.contains('tile-focus') ? FOCUS_MIN_PX : el.offsetWidth) + GAP_PX;
   const tile = pane.offsetWidth;
   pane.classList.toggle('marks', wantsMarks(tile, room, row.children.length, labelMin));

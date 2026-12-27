@@ -12,7 +12,7 @@ const TAP_PX = 24;
 /** × that closes on the n-th click; until then a ring fills around it (`--p` is the filled fraction). Only a press
  * that began on it counts: picking a tab can scroll the bar under the finger, and the click of that tap then lands on
  * the × of the tab just picked (Chrome at 390 px closed the tab it was asked to show). Keys (detail 0) still count. */
-export function closeButton(need: () => number, run: () => void): HTMLElement {
+export function closeButton(need: () => number, run: () => void, cls = 'x'): HTMLElement {
   let count = 0;
   let pressed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -25,7 +25,7 @@ export function closeButton(need: () => number, run: () => void): HTMLElement {
   const el: HTMLElement = h(
     'button',
     {
-      class: 'x',
+      class: cls,
       title: t('tab.close'),
       'aria-label': t('tab.close'),
       onpointerdown: (e) => {
@@ -163,13 +163,15 @@ function bindBlankStrip(bar: HTMLElement, open: () => void): void {
   });
 }
 
-/** A tile's bar: its buttons, which never scroll, then its tabs in a row of their own (`.tabrow`). */
+/** A tile's bar: its buttons, which never scroll, its tabs in a row of their own (`.tabrow`), and what stands at the
+ * far end. */
 export function strip(
   buttons: HTMLElement[],
   tabs: HTMLElement[],
   vertical: boolean,
   focus: () => void,
   open?: () => void,
+  end: HTMLElement[] = [],
 ): HTMLElement {
   const row = h(
     'div',
@@ -189,7 +191,7 @@ export function strip(
     class: 'tile-focus',
     'aria-label': t('pane.focus'),
   });
-  const bar = h('div', { class: 'strip' }, buttons, row, focusTile);
+  const bar = h('div', { class: 'strip' }, buttons, row, focusTile, end);
   if (open) bindBlankStrip(bar, open);
   focusTile.addEventListener('click', (e) => {
     if (!open || e.detail === 0 || !isBlankStripPress(e)) focus();

@@ -181,7 +181,7 @@ async function run(browser, engine, fixture, scenario) {
         await field.waitFor();
       }
       if (name === 'origin closed') {
-        await press(tab('global').locator('button.x'));
+        await tab('global').dispatchEvent('auxclick', { button: 1 }); // a phone's tab behind has no ×
         await tab('global').waitFor({ state: 'detached' });
       }
       if (returns) {

@@ -153,6 +153,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   hides more.
 - Tab bars are 1.2 times the interface scale by default. The active tab has
   an indigo underline; every tab shows its close button; middle click closes.
+  On a phone (480px) no tab has its own: one 48px close button at the bar's far end, reaching the screen's edge, closes
+  the tab in front (owner Post 418133). It never moves, and picking a tab cannot land on a ×. A folded tile and a lone
+  New tab show none. Reopen in "…" is the way back; another tab is brought forward first. A column keeps its own.
   The title and close button are separate controls. Enter or Space on a title
   selects the tab and gives its content the keyboard.
   Swipe a full bar to scroll its tabs, tap to select, or hold still for 400 ms to lift a tab and drag it. Mouse and pen drag on movement.

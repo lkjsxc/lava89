@@ -27,6 +27,20 @@
 .pane.marks .tab:not(.active) > .x:not(.arming) { display: none; }
 .pane.marks .tab.active { padding-inline-end: 2px; background: var(--wash); }
 .pane.marks .tab.active > .tab-pick { width: 26px; }
+/* A phone (480px, as the bar's own phone layout): the 22px × beside each title is too small for a thumb and moves with
+   the tabs, so one 48px button at the bar's far end closes the tab in front (render.ts, owner Post 418133). It reaches
+   the screen's edge. A column of tabs keeps its own; a folded tile has none until it is opened. */
+.edge-x { display: none; }
+@media (max-width: 480px) {
+  .pane:not(.vtabs) .tab > .x { display: none; }
+  .pane:not(.vtabs) .tab { padding-inline-end: 4px; }
+  .pane.marks .tab, .pane.marks .tab.active { padding-inline-end: 0; }
+  .pane.marks .tab.active > .tab-pick { width: 32px; }
+  .edge-x { position: relative; isolation: isolate; display: grid; place-items: center; flex: none; align-self: stretch; width: calc(48px / (var(--scale, 1) * var(--tab-scale, 1))); height: auto; margin-inline-end: -4px; border-radius: 0; font-size: 20px; }
+  .edge-x:active { background: var(--hover); color: var(--fg); }
+  .edge-x.arming { border-radius: 0; background: none; }
+  .edge-x.arming::before { content: ""; position: absolute; inset: 0; z-index: -1; width: 24px; height: 24px; margin: auto; border-radius: 50%; background: radial-gradient(var(--bg) 52%, transparent 54%), conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--line) 0); }
+}
 /* Tile tab bars at the bottom edge (host.ts `tabs-bottom`: with the bar, or by the reader's choice; owner Post
    258471). Only a row of tabs moves: a column stays at the tile's left, and an upright folded strip stays upright.
    The active edge and a mark's wash turn to face the content. Toasts rise clear of the bottom row's tabs. */
