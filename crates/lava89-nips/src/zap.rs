@@ -2,9 +2,9 @@
 use crate::{
     Error, Result,
     address::Coordinate,
-    bech32_checksum::ProtocolBech32,
-    event::{Event, unique},
+    event::{Event, unique, values},
     invoice::Invoice,
+    lnurl,
     metadata::decimal,
     relay::relay_url,
     unhex,
@@ -22,7 +22,7 @@ pub struct ZapRequest {
     pub address: Option<Coordinate>,
     /// Declared amount, if present, in millisatoshis.
     pub amount_msat: Option<u64>,
-    /// LNURL string, compared to externally fetched recipient metadata.
+    /// The `lnurl` tag as sent. Many clients put a Lightning address here, so it may not decode as an LNURL.
     pub lnurl: Option<String>,
     /// Receipt publication relays.
     pub relays: Vec<String>,
@@ -52,13 +52,10 @@ impl ZapRequest {
         if amount_msat == Some(0) {
             return Err(Error::Invalid);
         }
-        if let Some(k) = unique(tags, "k")? {
-            k.parse::<u16>().map_err(|_| Error::Invalid)?;
+        if values(tags, "k").any(|k| k.parse::<u16>().is_err()) {
+            return Err(Error::Invalid);
         }
         let lnurl = unique(tags, "lnurl")?.map(str::to_owned);
-        if let Some(value) = &lnurl {
-            validate_lnurl(value)?;
-        }
         unique(tags, "relays")?.ok_or(Error::Invalid)?;
         let relays = tags
             .iter()
@@ -66,8 +63,8 @@ impl ZapRequest {
             .ok_or(Error::Invalid)?
             .iter()
             .skip(1)
-            .map(|r| relay_url(r))
-            .collect::<Result<Vec<_>>>()?;
+            .filter_map(|r| relay_url(r).ok())
+            .collect::<Vec<_>>();
         if relays.is_empty() {
             return Err(Error::Invalid);
         }
@@ -93,34 +90,6 @@ impl ZapRequest {
     }
 }
 
-fn validate_lnurl(encoded: &str) -> Result<()> {
-    use bech32::primitives::decode::CheckedHrpstring;
-    if encoded.len() > 5000 {
-        return Err(Error::Size);
-    }
-    let checked =
-        CheckedHrpstring::new::<ProtocolBech32<5000>>(encoded).map_err(|_| Error::Invalid)?;
-    if !checked.hrp().as_str().eq_ignore_ascii_case("lnurl") {
-        return Err(Error::Invalid);
-    }
-    let bytes: Vec<_> = checked.byte_iter().collect();
-    let canonical = bech32::encode::<ProtocolBech32<5000>>(checked.hrp(), &bytes)
-        .map_err(|_| Error::Invalid)?;
-    if canonical != encoded.to_ascii_lowercase() {
-        return Err(Error::Invalid);
-    }
-    let value = std::str::from_utf8(&bytes).map_err(|_| Error::Invalid)?;
-    let url = url::Url::parse(value).map_err(|_| Error::Invalid)?;
-    if !matches!(url.scheme(), "https" | "http")
-        || url.host_str().is_none()
-        || !url.username().is_empty()
-        || url.password().is_some()
-        || url.fragment().is_some()
-    {
-        return Err(Error::Invalid);
-    }
-    Ok(())
-}
 /// Receipt whose provider identity, request, invoice and targets were checked.
 #[derive(Clone, Debug)]
 pub struct ZapReceipt {
@@ -130,9 +99,13 @@ pub struct ZapReceipt {
     pub details: ZapRequest,
     /// Cryptographically checked invoice.
     pub invoice: Invoice,
+    /// Whether the invoice commits to this request. NIP-57 only recommends it and many providers do not, so without
+    /// it the provider's signature alone ties the two together.
+    pub committed: bool,
 }
 /// Verify a receipt against `nostrPubkey` and LNURL from the recipient's trusted
-/// LNURL-pay discovery. Exact description bytes are hashed, never reserialized.
+/// LNURL-pay discovery. NIP-57 requires that signer and the requested amount; a request must also be signed and name
+/// the receipt's targets. Exact description bytes are hashed, never reserialized.
 pub fn validate_receipt(
     receipt: &Event,
     provider_pubkey: &str,
@@ -148,9 +121,7 @@ pub fn validate_receipt(
     let details = ZapRequest::parse(&request)?;
     let invoice = Invoice::parse(unique(tags, "bolt11")?.ok_or(Error::Invalid)?)?;
     let description_hash: [u8; 32] = Sha256::digest(description.as_bytes()).into();
-    if invoice.description_hash() != Some(&description_hash) {
-        return Err(Error::Authentication);
-    }
+    let committed = invoice.description_hash() == Some(&description_hash);
     let amount = invoice.amount_msat().ok_or(Error::Invalid)?;
     details.validate_callback(amount, provider_pubkey)?;
     if unique(tags, "p")? != Some(details.recipient.as_str())
@@ -159,7 +130,7 @@ pub fn validate_receipt(
         || unique(tags, "P")?.is_some_and(|p| p != request.data.pubkey)
         || recipient_lnurl
             .zip(details.lnurl.as_deref())
-            .is_some_and(|(a, b)| a != b)
+            .is_some_and(|(a, b)| a != b && lnurl::decode(b).is_ok())
     {
         return Err(Error::Identity);
     }
@@ -173,5 +144,6 @@ pub fn validate_receipt(
         request,
         details,
         invoice,
+        committed,
     })
 }

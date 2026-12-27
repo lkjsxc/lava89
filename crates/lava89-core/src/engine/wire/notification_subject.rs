@@ -39,10 +39,10 @@ impl<'a> Reader<'a> {
             return None;
         }
         let event = if raw.kind == 9735 {
-            let trusted = engine.zaps.receipts.get(&engine.store, &raw.id)?;
+            let shown = engine.zaps.receipts.shown(&engine.store, &raw.id)?;
             let description = lava89_nips::event::unique(&raw.tags, "description").ok()??;
             let request = lava89_protocol::parse_nostr_event_json(description, None).ok()?;
-            if !matches!(trusted.payer, Sender::Public { .. }) && request.pubkey == account {
+            if !matches!(shown.receipt.payer, Sender::Public { .. }) && request.pubkey == account {
                 return None;
             }
             Cow::Owned(request)

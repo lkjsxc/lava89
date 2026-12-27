@@ -92,11 +92,14 @@ describe('Zaps tab', () => {
     head.dispose();
   });
 
-  it('draws amount, sender, recipient, comment and the zapped note', () => {
+  it('draws amount, sender, recipient, comment and what was zapped', () => {
     setLang('en');
     const { env, open } = setup();
     const el = renderZapFlow(
-      zap({ comment: 'great post', noteId: 'd'.repeat(64), snippet: 'hello' }),
+      zap({
+        comment: 'great post',
+        eventContext: [{ id: 'd'.repeat(64), relation: 'zap', state: 'missing' }],
+      }),
       env,
     );
     expect(el.querySelector('.zflow-amount b')?.textContent).toBe('21');
@@ -106,8 +109,22 @@ describe('Zaps tab', () => {
       'Bob',
     ]);
     expect(el.querySelector('.zflow-comment')?.textContent).toBe('great post');
-    el.querySelector<HTMLButtonElement>('.zflow-target')?.click();
+    // The one line every view uses for a post that is not here, with its way to open it.
+    expect(el.querySelector('.cline.c-missing')?.textContent).toContain('Not found.');
+    el.querySelector<HTMLButtonElement>('.cline .lnk')?.click();
     expect(open).toHaveBeenCalledWith('thread', { id: 'd'.repeat(64) }, expect.anything());
+  });
+
+  it('marks a zap nobody vouches for and keeps it out of the total and the ranking', () => {
+    setLang('en');
+    const { env } = setup();
+    const doubtful = zap({ key: 'z2', amountMsat: '50000000', unverified: true });
+    const el = renderZapFlow(doubtful, env);
+    expect(el.querySelector('.zflow-amount')?.textContent).toBe('50,000satsUnverified');
+    expect(el.querySelector('.zflow-amount.large')).toBeNull();
+    expect(el.querySelector('.actx')).toBeNull();
+    expect(zapTotal([zap(), doubtful])).toEqual({ count: 1, sats: '21' });
+    expect(zapBoard([doubtful])).toEqual([]);
   });
 
   it('names nobody for an anonymous zap and marks large ones', () => {
@@ -120,7 +137,7 @@ describe('Zaps tab', () => {
     expect(el.querySelector('.zflow-anon')?.textContent).toBe('Anonymous');
     expect(el.querySelectorAll('.zflow-person .name')).toHaveLength(1);
     expect(el.querySelector('.zflow-amount.large')).not.toBeNull();
-    expect(el.querySelector('.zflow-target')).toBeNull();
+    expect(el.querySelector('.cline')?.textContent).toBe('For the profile');
   });
 
   it('offers only Everyone to a visitor and shows the listed total', () => {

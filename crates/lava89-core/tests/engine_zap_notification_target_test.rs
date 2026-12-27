@@ -62,8 +62,13 @@ fn rows(targets: &[Target], store: lava89_core::store::Store, providers: Provide
             id
         })
         .collect();
+    listed(&ids, store, providers)
+}
+
+/// The zap rows Notifications draws for these receipts.
+fn listed(ids: &[String], store: lava89_core::store::Store, providers: Providers) -> Vec<Value> {
     let mut receipts = Receipts::default();
-    receipts.sync(&store, &providers, &ids, 120).unwrap();
+    receipts.sync(&store, &providers, ids, 120).unwrap();
     while receipts.pending() > 0 {
         receipts.advance(&store, &providers, 120, 4);
     }
@@ -144,4 +149,52 @@ fn an_article_zap_shows_the_article_and_a_profile_zap_names_no_event() {
     assert!(on_profile.get("sourceId").is_none());
     assert!(on_profile.get("eventContext").is_none());
     assert!(on_profile.get("source").is_none());
+}
+
+/// Owner Post 422653: a zap whose post is not here, or that names it by address alone, was not listed at all.
+#[test]
+fn a_zap_is_listed_with_its_link_whatever_it_names_and_wherever_that_is() {
+    let (mut store, providers, note) = setup();
+    let article = event(
+        2,
+        30023,
+        vec![tag(&["d", "post"]), tag(&["title", "Fast timelines"])],
+        "body",
+        5,
+    );
+    store.insert(article.clone(), None);
+    let author = key(2).public_key();
+    let gone = "11".repeat(32);
+    let stream = format!("30311:{author}:live");
+    let cases = [
+        ("e", gone.clone(), gone, "loading"),
+        ("a", stream.clone(), stream, "loading"),
+        ("a", format!("30023:{author}:post"), article.id, "ok"),
+    ];
+    let ids: Vec<_> = cases
+        .iter()
+        .enumerate()
+        .map(|(i, (name, value, ..))| {
+            let mut request = prepared(&store, &providers, &note, 100);
+            let tags = &mut request.event.tags;
+            tags.retain(|t| !matches!(t[0].as_str(), "e" | "a" | "k"));
+            tags.push(tag(&[name, value]));
+            let raw = paid(&request, i as u8 + 40, 110 + i as u64);
+            let id = raw.id.clone();
+            store.insert(raw, None);
+            id
+        })
+        .collect();
+    let rows = listed(&ids, store, providers);
+    assert_eq!(rows.len(), cases.len(), "{rows:#?}");
+    for (id, (_, _, shown, state)) in ids.iter().zip(&cases) {
+        let row = rows.iter().find(|row| row["key"] == json!(id)).unwrap();
+        assert_eq!(row["sourceId"], json!(shown));
+        let link = &row["eventContext"][0];
+        assert_eq!(link["relation"], "zap", "{row:#}");
+        assert_eq!(
+            (&link["id"], &link["state"]),
+            (&json!(shown), &json!(state))
+        );
+    }
 }

@@ -86,3 +86,14 @@ it('uses authoritative missing/late parent state rather than stale legacy fields
   const row: NoteRow = { ...end, replyTo: legacy, eventContext: [ok(parent, 'reply')] };
   expect(directParent(row)?.note?.selfAct?.id).toBe(parent.id);
 });
+
+it('names an event without text by its title, never by an empty card', () => {
+  const { env } = setup();
+  const card = (alt?: string) => {
+    const face = { type: 'generic', form: 'empty', tags: [], moreTags: 0, ...(alt ? { alt } : {}) };
+    const row = { ...terminal(), eventKind: 30311, segments: [], face } as NoteRow;
+    return contextCard(ok(row, 'zap'), env).querySelector('.minitext')?.textContent;
+  };
+  expect(card('Glass Radio')).toBe('Glass Radio');
+  expect(card()).not.toBe('');
+});

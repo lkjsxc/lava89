@@ -1,9 +1,10 @@
 // The `zaps` source in the mock world: explicitly mock view models, never injected into the real engine.
-// Like the engine, it lists confirmed zaps only and reports the others as a count (zapEvidence.unverified).
+// Like the engine, it lists confirmed zaps and reports the others as a count (zapEvidence.unverified); the reader's own
+// flow lists them marked, as when their wallet server cannot be asked.
 import type { Query, ZapEvidence, ZapFlowRow } from '../protocol.ts';
 import { byHandle, FOLLOWING } from './people.ts';
 import type { World } from './world.ts';
-import { mockZap } from './zap-acts.ts';
+import { mockZap, zapLink } from './zap-acts.ts';
 
 type Spec = readonly [
   from: string | 'anonymous' | 'private',
@@ -11,29 +12,29 @@ type Spec = readonly [
   sats: number,
   minutes: number,
   comment?: string,
-  snippet?: string,
+  ofNote?: boolean,
   confirmed?: boolean,
 ];
 const SPECS: readonly Spec[] = [
-  ['taro', 'aoi', 2100, 1, 'いい写真！', '朝の光がきれいだった。', true],
-  ['sam', 'komorebi', 500, 4, 'thanks for the relay tips', 'Relay list cleanup, part two.', true],
+  ['taro', 'aoi', 2100, 1, 'いい写真！', true, true],
+  ['sam', 'komorebi', 500, 4, 'thanks for the relay tips', true, true],
   ['anonymous', 'mio', 10000, 7, undefined, undefined, false],
-  ['komorebi', 'sakura', 210, 12, 'おつかれさま', '今日もおつかれさま。', true],
-  ['lena', 'priya', 21, 18, undefined, 'Reading NIP-57 again before bed.', false],
+  ['komorebi', 'sakura', 210, 12, 'おつかれさま', true, true],
+  ['lena', 'priya', 21, 18, undefined, true, false],
   ['marco', 'hiroshi', 100000, 26, 'Uptime hero', undefined, true],
-  ['private', 'kenji', 1000, 33, undefined, 'Weekend build log.', false],
-  ['akane', 'yuki', 69, 41, 'ねむいの、わかる', '日記。ねむい。', true],
+  ['private', 'kenji', 1000, 33, undefined, true, false],
+  ['akane', 'yuki', 69, 41, 'ねむいの、わかる', true, true],
   [
     'ichiro',
     'ada',
     5000,
     55,
     'A long comment to see how the row wraps when someone writes more than a line about why they zapped.',
-    'Ported the parser to a smaller allocator.',
+    true,
     true,
   ],
   ['priya', 'lena', 1, 70, undefined, undefined, false],
-  ['kenji', 'taro', 4200, 95, '🍵', 'A quiet morning on the timeline.', true],
+  ['kenji', 'taro', 4200, 95, '🍵', true, true],
   ['yuki', 'komorebi', 300, 130, 'ありがとう', undefined, false],
 ];
 
@@ -44,10 +45,13 @@ type Mock = ZapFlowRow & { readonly confirmed: boolean };
 
 function scoped(w: World | undefined, q: Query, me: string): Mock[] {
   const base = w?.base ?? 0;
-  const rows = SPECS.map(([from, to, sats, minutes, comment, snippet, confirmed], i): Mock => {
+  const rows = SPECS.map(([from, to, sats, minutes, comment, ofNote, confirmed], i): Mock => {
     const named = from !== 'anonymous' && from !== 'private';
     const at = base - minutes * 60000;
-    const target = snippet ? hex(i + 1) : person(to).pubkey;
+    // A post of theirs when the world has one; the others show a zapped post that is not here.
+    const theirs = w?.notes.find((n) => n.by.author.pubkey === person(to).pubkey);
+    const target = ofNote ? (theirs?.id ?? hex(i + 1)) : person(to).pubkey;
+    const link = w && zapLink(w, target, me);
     const zap = { target, msat: String(sats * 1000), at, comment };
     return {
       kind: 'zap',
@@ -58,7 +62,7 @@ function scoped(w: World | undefined, q: Query, me: string): Mock[] {
       ...(named ? { sender: person(from) } : { anonymous: from }),
       recipient: person(to),
       ...(comment ? { comment } : {}),
-      ...(snippet ? { noteId: hex(i + 1), snippet } : {}),
+      ...(link ? { eventContext: [link] } : {}),
       confirmed: confirmed ?? false,
     };
   });
@@ -71,11 +75,14 @@ function scoped(w: World | undefined, q: Query, me: string): Mock[] {
 
 export function zapFlow(w: World, q: Query, me: string): ZapFlowRow[] {
   return scoped(w, q, me)
-    .filter((r) => r.confirmed)
-    .map(({ confirmed: _, ...row }) => row);
+    .filter((r) => r.confirmed || q.show === 'me')
+    .map(({ confirmed, act, ...row }) =>
+      confirmed ? { ...row, ...(act ? { act } : {}) } : { ...row, unverified: true as const },
+    );
 }
 
 export const zapFlowEvidence = (q: Query): ZapEvidence => ({
   phase: 'ready',
-  unverified: scoped(undefined, q, q.account ?? '').filter((r) => !r.confirmed).length,
+  unverified:
+    q.show === 'me' ? 0 : scoped(undefined, q, q.account ?? '').filter((r) => !r.confirmed).length,
 });

@@ -5,11 +5,16 @@ import { hostOf } from '../shared/address.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import { how } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { renderZapFlow } from './zap-flow-row.ts';
 
-export function renderProfileDetail(row: ProfileDetailRow, env: ViewEnv): HTMLElement {
+export function renderProfileDetail(
+  row: ProfileDetailRow,
+  env: ViewEnv,
+  queueImage?: NoteImageQueue,
+): HTMLElement {
   if (row.type === 'relay') {
     const host = hostOf(row.url);
     const open = (event: MouseEvent) =>
@@ -71,7 +76,7 @@ export function renderProfileDetail(row: ProfileDetailRow, env: ViewEnv): HTMLEl
   }
   // The Zaps tab's row. A zap this person sent names both, since the row's person is who received it while its controls
   // answer who sent it.
-  const { act, actor, anonymous, amountMsat, at, noteId, snippet } = row;
+  const { act, actor, anonymous, amountMsat, at, eventContext, unverified } = row;
   const sent = act !== undefined && actor !== undefined && act.actor.pubkey !== actor.pubkey;
   return renderZapFlow(
     {
@@ -81,9 +86,10 @@ export function renderProfileDetail(row: ProfileDetailRow, env: ViewEnv): HTMLEl
       ...(anonymous ? { anonymous } : {}),
       ...(act ? { act } : {}),
       ...(act?.comment ? { comment: act.comment } : {}),
-      ...(noteId ? { noteId } : {}),
-      ...(snippet ? { snippet } : {}),
+      ...(eventContext ? { eventContext } : {}),
+      ...(unverified ? { unverified } : {}),
     },
     env,
+    queueImage,
   );
 }

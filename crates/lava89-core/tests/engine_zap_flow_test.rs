@@ -6,7 +6,7 @@ mod common;
 mod engine_review_support;
 #[path = "engine_zap_flow_support/mod.rs"]
 mod support;
-use common::{event, invoices, key, tag};
+use common::{event, key, tag};
 use lava89_nips::event::UnsignedEvent;
 use support::{PROVIDER, Zap, engine, flow, receipt, receipt_with, request};
 
@@ -39,8 +39,12 @@ fn global_flow_shows_authorized_receipts_newest_first() {
     assert_eq!(first["recipient"]["pubkey"], key(2).public_key());
     assert_eq!(first["amountMsat"], "21000");
     assert_eq!(first["comment"], "great");
-    assert_eq!(first["noteId"], note.id);
-    assert_eq!(first["snippet"], "hello zaps");
+    let link = &first["eventContext"][0];
+    assert_eq!(link["relation"], "zap");
+    assert_eq!(
+        (&link["id"], &link["state"]),
+        (&serde_json::json!(note.id), &serde_json::json!("ok"))
+    );
     assert_eq!(first["at"], 100_000);
     assert!(first.get("checked").is_none() && first.get("address").is_none());
 }
@@ -51,13 +55,10 @@ fn malformed_receipts_are_dropped() {
     let mut e = engine(&[2]);
     let z = Zap::default();
     let good = request(&z);
-    // Invoice committed to a different description.
+    // Request changed after it was signed.
     let mut swapped = receipt_with(&z, &good, "lnbc210000p", PROVIDER);
-    let other = request(&Zap {
-        comment: "other",
-        ..Zap::default()
-    });
-    let swapped_invoice = invoices::invoice(&other, "lnbc210000p", false);
+    let changed = good.replace(&key(2).public_key(), &key(3).public_key());
+    assert_ne!(changed, good);
     swapped = event(
         PROVIDER,
         9735,
@@ -65,8 +66,8 @@ fn malformed_receipts_are_dropped() {
             .tags
             .iter()
             .map(|t| {
-                if t[0] == "bolt11" {
-                    tag(&["bolt11", &swapped_invoice])
+                if t[0] == "description" {
+                    tag(&["description", &changed])
                 } else {
                     t.clone()
                 }

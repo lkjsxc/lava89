@@ -13,6 +13,8 @@ pub struct ReceiptCursor {
 #[serde(rename_all = "kebab-case")]
 pub enum Verification {
     ProviderAuthorized,
+    /// The recipient's wallet server could not be asked, so nobody vouches for it.
+    Unverified,
     Ecash,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

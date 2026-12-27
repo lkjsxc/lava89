@@ -1665,14 +1665,21 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
     'a toggle narrows notifications to its kind',
     (await zapRows.count()) > 0 && (await rows.count()) === (await zapRows.count()),
   );
-  // Owner Post 352180: a profile zap is its sentence alone, an article zap shows the article, an absent target the
-  // shared context line; none says a note is not loaded.
+  // Every zap says what it was for (owner Post 422653): the post or article, the shared line for an absent target, or
+  // "For the profile". None says a note is not loaded (owner Post 352180).
   const zapCards = await zapRows.evaluateAll((els) =>
-    els.map((e) => (e.querySelector('.nsrc, .nsrc-line') ? 'card' : 'none')),
+    els.map((e) =>
+      e.querySelector('.nsrc-line .c-profile')
+        ? 'profile'
+        : e.querySelector('.nsrc, .nsrc-line')
+          ? 'card'
+          : 'none',
+    ),
   );
   fact(
-    'zaps say what they are on, and a profile zap has no card',
-    zapCards.includes('none') &&
+    'every zap says what it was for, a profile zap in one line',
+    zapCards.includes('profile') &&
+      !zapCards.includes('none') &&
       (await count(page, `${notes} .notif[data-type="zap"] .minimissing`)) === 0 &&
       (await count(page, `${notes} .notif[data-type="zap"] .nsrc .acard`)) === 1 &&
       (await count(page, `${notes} .notif[data-type="zap"] .cline.c-missing .lnk`)) === 1,

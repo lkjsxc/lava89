@@ -82,6 +82,18 @@ impl Engine {
                 ));
             }
         }
+        for address in self.zaps.missing_addresses(&self.store) {
+            let Some(address) = super::thread::address(&address) else {
+                continue;
+            };
+            for relay in &reads {
+                wants.push((
+                    "@zaps:targets".into(),
+                    super::thread::address_filter(address.clone()),
+                    route(relay),
+                ));
+            }
+        }
         let mut policies: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for author in self.zaps.receipts.nutzaps.authors() {
             for relay in

@@ -66,10 +66,14 @@ pub(super) fn following(
                 let crate::engine::zaps::Sender::Public { pubkey } = &zap.payer else {
                     continue;
                 };
-                let crate::engine::zaps::Target::Event { id } = &zap.target else {
+                let Some(id) = zap
+                    .target
+                    .reference(&engine.store)
+                    .filter(|id| lava89_protocol::is_event_id(id))
+                else {
                     continue;
                 };
-                (pubkey.clone(), id.clone(), "zap")
+                (pubkey.clone(), id, "zap")
             }
             1 => {
                 let Some((id, kind)) = reference(&event) else {

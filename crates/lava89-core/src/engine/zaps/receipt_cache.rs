@@ -5,6 +5,9 @@ use super::{
 use crate::store::Store;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Weak};
+#[path = "receipt_claims.rs"]
+mod claims;
+pub use claims::Shown;
 #[path = "receipt_checkpoint.rs"]
 mod checkpoint;
 #[path = "receipt_evidence.rs"]
@@ -36,12 +39,18 @@ struct Checked {
     attempt: Weak<Provider>,
     result: Result<TrustedReceipt>,
     retry_capacity: bool,
+    /// Accepted before what it zapped was here: its split is checked when that arrives, and no total counts it.
+    provisional: bool,
+    /// The revision of a zapped address it was held against; another one is another answer.
+    revision: Option<String>,
     at: u64,
 }
 struct Entry {
     recipient: Option<String>,
     target: Option<Target>,
     checked: Option<Checked>,
+    /// What it says while nobody can be asked; any verdict replaces it.
+    claim: Option<Checked>,
     queued: Option<u64>,
 }
 impl Entry {
@@ -53,14 +62,11 @@ impl Entry {
                 .filter(|s| lava89_nips::unhex::<32>(s).is_ok())
                 .map(str::to_owned)
         };
-        let recipient = unique("p");
-        let target = unique("e")
-            .map(|id| Target::Event { id })
-            .or_else(|| recipient.clone().map(|pubkey| Target::Profile { pubkey }));
         Self {
-            recipient,
-            target,
+            recipient: unique("p"),
+            target: Target::claimed(raw),
             checked: None,
+            claim: None,
             queued: None,
         }
     }

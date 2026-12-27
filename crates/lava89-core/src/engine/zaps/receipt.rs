@@ -1,7 +1,11 @@
 //! A receipt's sender and value are exposed only after provider authorization.
-use super::{Failure, Provider, Result, Target, binding, target};
+use super::{Binding, Failure, Provider, Result, Target, binding, receipt_fit::fits};
 use crate::store::Store;
-use lava89_nips::{event::unique, lnurl, zap::validate_receipt};
+use lava89_nips::{
+    event::{Event, unique},
+    lnurl,
+    zap::validate_receipt,
+};
 use lava89_protocol::NostrEvent;
 use std::sync::Arc;
 
@@ -75,6 +79,25 @@ pub fn receipt(
     if raw.data.pubkey != provider.nostr_pubkey {
         return Err(Failure::Untrusted);
     }
+    read(store, &raw, &provider.binding, provider.observed_at, now)
+}
+/// What a receipt says while its recipient's wallet server cannot be asked: every check but the signer's. Anyone can
+/// sign one, so it is shown as unverified and never counted (`Receipts::shown`).
+pub(super) fn claim(
+    store: &Store,
+    raw: &NostrEvent,
+    binding: &Binding,
+    now: u64,
+) -> Result<TrustedReceipt> {
+    read(store, &super::event(raw)?, binding, 0, now)
+}
+fn read(
+    store: &Store,
+    raw: &Event,
+    binding: &Binding,
+    observed_at: u64,
+    now: u64,
+) -> Result<TrustedReceipt> {
     if raw.data.created_at > now.saturating_add(60) {
         return Err(Failure::Stale);
     }
@@ -89,45 +112,28 @@ pub fn receipt(
     {
         return Err(Failure::Unsupported);
     }
-    let validated =
-        validate_receipt(&raw, &provider.nostr_pubkey, None).map_err(|_| Failure::Rejected)?;
+    let validated = validate_receipt(raw, &raw.data.pubkey, None).map_err(|_| Failure::Rejected)?;
     let details = &validated.details;
-    if details.recipient != provider.binding.recipient {
+    if details.recipient != binding.recipient {
         return Err(Failure::Rejected);
     }
-    if let Some(encoded) = &details.lnurl {
-        let endpoint = super::url::https(&lnurl::decode(encoded).map_err(|_| Failure::Rejected)?)?;
-        if endpoint.as_str() != provider.binding.endpoint {
-            return Err(Failure::Untrusted);
-        }
+    let claimed = details.lnurl.as_deref().and_then(claimed_endpoint);
+    if claimed.is_some_and(|endpoint| endpoint != binding.endpoint) {
+        return Err(Failure::Untrusted);
     }
-    // Address-only requests cannot establish which signed revision authorized a
-    // split; event zaps require the event id as specified by NIP-57.
-    if details.event.is_none() && details.address.is_some() {
-        return Err(Failure::Unsupported);
-    }
-    let target_value = if let Some(id) = &details.event {
-        Target::Event { id: id.clone() }
-    } else {
-        Target::Profile {
+    let target_value = match (&details.event, &details.address) {
+        (Some(id), _) => Target::Event { id: id.clone() },
+        // Live streams and many article apps name only the address. The split read is the revision held here.
+        (None, Some(address)) => Target::Address {
+            address: address.to_string(),
+        },
+        (None, None) => Target::Profile {
             pubkey: details.recipient.clone(),
-        }
+        },
     };
-    let plan = target(store, &target_value)?;
-    if !plan
-        .recipients
-        .iter()
-        .any(|r| r.pubkey == details.recipient && r.weight > 0)
-        || details
-            .address
-            .as_ref()
-            .is_some_and(|a| Some(a.to_string()) != plan.address)
-        || unique(&validated.request.data.tags, "k")
-            .map_err(|_| Failure::Rejected)?
-            .is_some_and(|kind| plan.kind.map(|k| k.to_string()).as_deref() != Some(kind))
-    {
-        return Err(Failure::Rejected);
-    }
+    // The payment stands without the event it names: the row says the event is not here, and the receipt is held
+    // against it when it arrives (Checked::provisional).
+    fits(store, &target_value, &validated.request, details)?;
     let amount_msat = validated.invoice.amount_msat().ok_or(Failure::Rejected)?;
     if amount_msat == 0 {
         return Err(Failure::Rejected);
@@ -141,20 +147,30 @@ pub fn receipt(
         payer: super::sender::payer(&validated.request)?,
         sender: validated.request.data.pubkey,
         recipient: details.recipient.clone(),
-        provider: provider.nostr_pubkey.clone(),
+        provider: raw.data.pubkey.clone(),
         payment_hash: lava89_nips::hex(validated.invoice.payment_hash()),
         target: target_value,
         amount_msat,
         created_at: raw.data.created_at,
         proof: Arc::new(IdentityProof {
-            recipient: provider.binding.recipient.clone(),
-            provider: provider.nostr_pubkey.clone(),
-            profile: provider.binding.profile.clone(),
-            endpoint: provider.binding.endpoint.clone(),
+            recipient: binding.recipient.clone(),
+            provider: raw.data.pubkey.clone(),
+            profile: binding.profile.clone(),
+            endpoint: binding.endpoint.clone(),
         }),
-        provider_observed_at: provider.observed_at,
+        provider_observed_at: observed_at,
         verified_at: now,
     })
+}
+
+/// The pay endpoint a request's `lnurl` tag names: an LNURL, or the Lightning address or URL many clients send there.
+/// A tag that names none says nothing about the recipient; NIP-57 only recommends comparing it.
+fn claimed_endpoint(value: &str) -> Option<String> {
+    let url = lnurl::decode(value)
+        .ok()
+        .or_else(|| Some(super::endpoint::address_endpoint(value).ok()?.0.to_string()))
+        .unwrap_or_else(|| value.to_owned());
+    Some(super::url::https(&url).ok()?.to_string())
 }
 
 mod proof_serde {

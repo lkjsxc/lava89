@@ -130,7 +130,7 @@ fn received_and_sent_use_trusted_receipt_not_p_tag() {
     assert_eq!(received.len(), 1, "{received:?}");
     assert_eq!(received[0]["actor"]["pubkey"], key(1).public_key());
     assert_eq!(received[0]["amountMsat"], "21000");
-    assert_eq!(received[0]["snippet"], "note");
+    assert_eq!(received[0]["eventContext"][0]["state"], "ok");
     let sent = details(&mut e, &key(1).public_key(), "zaps-sent");
     assert_eq!(sent.len(), 1, "{sent:?}");
     assert_eq!(sent[0]["actor"]["pubkey"], key(2).public_key());

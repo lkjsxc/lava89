@@ -1,5 +1,5 @@
-use super::super::{Failure, Providers, Result, Target};
-use super::{Entry, MAX_RECEIPTS, Receipts};
+use super::super::{Failure, Phase, Providers, Result};
+use super::{Checked, Entry, MAX_RECEIPTS, Receipts};
 use crate::store::Store;
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -43,8 +43,18 @@ impl Receipts {
             let Some(entry) = self.entries.get(&id) else {
                 continue;
             };
-            if entry.checked.as_ref().is_some_and(|c| c.result.is_ok()) {
+            if let Some(Checked {
+                result: Ok(_),
+                provisional,
+                ..
+            }) = &entry.checked
+            {
+                // Its event is here now: held against it, whoever its provider is today.
+                let unsettled = *provisional && entry.held(store);
                 self.attach(&id);
+                if unsettled {
+                    self.queue(&id)?;
+                }
                 continue;
             }
             let proof = entry
@@ -52,7 +62,19 @@ impl Receipts {
                 .as_deref()
                 .and_then(|r| providers.get(store, r, now));
             let Some(proof) = proof else {
-                self.unqueue(&id);
+                // The server has answered since that it takes no zaps, or the recipient dropped the address.
+                let refused = entry.claim.is_some()
+                    && entry
+                        .recipient
+                        .as_deref()
+                        .is_some_and(|r| providers.status(store, r, now).0 == Phase::Unsupported);
+                if refused {
+                    self.unclaim(&id);
+                } else if entry.claimable(store, providers) {
+                    self.queue(&id)?;
+                } else {
+                    self.unqueue(&id);
+                }
                 continue;
             };
             let checked = entry.checked.as_ref();
@@ -60,10 +82,7 @@ impl Receipts {
                 .and_then(|c| c.attempt.upgrade())
                 .is_some_and(|previous| Arc::ptr_eq(&proof, &previous));
             let retry = checked.is_some_and(|c| match c.result {
-                Err(Failure::NotFound) => entry
-                    .target
-                    .as_ref()
-                    .is_some_and(|t| matches!(t, Target::Event { id } if store.get(id).is_some())),
+                Err(Failure::NotFound) => entry.held(store),
                 Err(Failure::Stale) => c.at < now && raw.created_at <= now.saturating_add(60),
                 Err(Failure::TooLarge) => {
                     c.retry_capacity && self.identities.len() < super::MAX_HISTORICAL_IDENTITIES
@@ -72,7 +91,13 @@ impl Receipts {
             });
             let immutable_rejection = checked
                 .is_some_and(|c| matches!(c.result, Err(Failure::Rejected | Failure::Unsupported)));
-            if !immutable_rejection && (!same || retry) {
+            // A refusal by one revision of an address says nothing of the next one.
+            let revised = immutable_rejection
+                && entry.target.as_ref().is_some_and(|t| {
+                    let now = t.revision(store);
+                    now.is_some() && checked.is_some_and(|c| c.revision != now)
+                });
+            if revised || (!immutable_rejection && (!same || retry)) {
                 self.queue(&id)?;
             }
         }

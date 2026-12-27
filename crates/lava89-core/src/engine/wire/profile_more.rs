@@ -1,10 +1,7 @@
 //! Project public profile details into finished, typed rows.
 use super::{Query, note};
 use crate::{
-    engine::{
-        Engine, profile_more, rows,
-        zaps::{Sender, Target},
-    },
+    engine::{Engine, profile_more, rows, zaps::Sender},
     napplet::Manifest,
 };
 use serde_json::{Value, json};
@@ -27,7 +24,8 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
             let sent = converted.filters.show.as_deref() == Some("zaps-sent");
             profile_more::events(&e.store, &converted).unwrap_or_default().into_iter()
                 .filter_map(|raw| {
-                    let receipt = e.zaps.receipts.get(&e.store, &raw.id)?;
+                    let shown = e.zaps.receipts.shown(&e.store, &raw.id)?;
+                    let receipt = shown.receipt;
                     let sender = match &receipt.payer {
                         Sender::Public { pubkey } => Some(pubkey.as_str()),
                         _ => None,
@@ -35,22 +33,15 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
                     if (sent && sender != Some(owner)) || (!sent && receipt.recipient != owner) { return None; }
                     let actor = if sent { Some(receipt.recipient.as_str()) } else { sender };
                     let mut row = json!({"kind":"profile-detail","key":receipt.id,"type":"zap","amountMsat":receipt.amount_msat.to_string(),"at":receipt.created_at.saturating_mul(1000)});
-                    if let Some(act) = super::acts::zap_ref(&e.store, receipt, q.account.as_deref()) {
+                    if !shown.verified {
+                        row["unverified"] = json!(true);
+                    } else if let Some(act) = super::acts::zap_ref(&e.store, receipt, q.account.as_deref()) {
                         row["act"] = act;
                     }
                     if let Some(actor) = actor {
                         row["actor"] = note::author(&rows::author_for(&e.store, actor, q.account.as_deref()));
                     } else {
                         row["anonymous"] = json!(if matches!(receipt.payer, Sender::Private) { "private" } else { "anonymous" });
-                    }
-                    if let Target::Event { id } = &receipt.target
-                        && let Some(event) = e.store.get(id)
-                        && matches!(event.kind, 1 | 42 | 1111 | 30023)
-                        && !lava89_protocol::has_content_warning(&event)
-                        && crate::engine::visibility::reason(&e.store, &converted, &event, &e.private_lists).is_none()
-                    {
-                        row["snippet"] = json!(event.content.lines().next().unwrap_or_default().chars().take(180).collect::<String>());
-                        row["noteId"] = json!(id);
                     }
                     Some(row)
                 }).collect()

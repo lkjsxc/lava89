@@ -15,6 +15,7 @@ fn id(target: &Target) -> &str {
     match target {
         Target::Event { id } => id,
         Target::Profile { pubkey } => pubkey,
+        Target::Address { address } => address,
     }
 }
 fn restore(context: Context) -> Engine {

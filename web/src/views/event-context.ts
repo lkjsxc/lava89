@@ -109,6 +109,9 @@ export function contextCard(
     } else if (note.article) {
       const text = body.querySelector('.minitext');
       text?.replaceChildren(note.article.title);
+    } else if (note.face?.form === 'empty') {
+      const text = body.querySelector('.minitext');
+      text?.replaceChildren(note.face.alt ?? t('generic.empty'));
     }
     for (const next of note.eventContext ?? [])
       body.append(contextCard(next, env, queueImage, true));

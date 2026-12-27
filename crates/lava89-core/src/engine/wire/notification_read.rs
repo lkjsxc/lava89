@@ -81,10 +81,11 @@ pub(super) fn unread(
     if event.kind != 9735 {
         return ordinary;
     }
-    let Some(state) = engine.notification_zaps.get(account) else {
-        return ordinary;
-    };
+    // A receipt nobody vouches for is shown, but never raises a mark.
     let Some(payment) = engine.zaps.receipts.logical_id(&engine.store, &event.id) else {
+        return false;
+    };
+    let Some(state) = engine.notification_zaps.get(account) else {
         return ordinary;
     };
     state.is_unread(&event.id, &payment, aliases, ordinary)

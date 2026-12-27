@@ -6,7 +6,7 @@
 //! `ledger`, which reads the canonical authorized receipt ledger alone.
 use super::{
     protocol::{Query, Source},
-    zaps::{Receipts, Sender, TrustedReceipt},
+    zaps::{Receipts, Sender, Shown, TrustedReceipt},
 };
 use crate::store::{Event, Store};
 use lava89_protocol::NostrFilter;
@@ -154,15 +154,17 @@ pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
 /// counts once, as the original), in scope, not muted and at or before `until`,
 /// newest first, then at most LIMIT. It reads the ledger, not the raw candidate
 /// window, so an authorized payment stays listed however many newer unchecked
-/// receipts arrive. Receipts without a verdict, with a failed or mismatched
-/// provider check, or malformed, are not in the ledger.
+/// receipts arrive. Receipts without a verdict, with a mismatched provider
+/// check, or malformed, are not in the ledger. The reader's own flow also has the
+/// ones whose wallet server could not be asked, marked: in the other scopes
+/// anyone could fill the list with amounts nobody vouches for.
 pub(super) fn ledger<'a>(
     store: &'a Store,
     q: &Query,
     private: &super::settings::PrivateLists,
     receipts: &'a Receipts,
-) -> Option<Vec<&'a TrustedReceipt>> {
-    scope(q)?;
+) -> Option<Vec<Shown<'a>>> {
+    let own = scope(q)? == Scope::Me;
     let keys = keys(store, q);
     let set: Option<HashSet<&str>> = keys
         .as_ref()
@@ -172,12 +174,19 @@ pub(super) fn ledger<'a>(
     }
     let hidden = muted_people(store, q, private);
     let until = q.filters.until.unwrap_or(u64::MAX);
-    let mut kept: Vec<&TrustedReceipt> = receipts
+    let row = |verified| move |receipt| Shown { receipt, verified };
+    let claims = own.then(|| receipts.claims(store)).into_iter().flatten();
+    let mut kept: Vec<Shown> = receipts
         .canonical_all(store)
-        .filter(|r| r.created_at <= until)
-        .filter(|r| set.as_ref().is_none_or(|s| involves(r, s)) && !muted(r, &hidden))
+        .map(row(true))
+        .chain(claims.map(row(false)))
+        .filter(|s| s.receipt.created_at <= until)
+        .filter(|s| {
+            set.as_ref().is_none_or(|set| involves(s.receipt, set)) && !muted(s.receipt, &hidden)
+        })
         .collect();
-    kept.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
+    let order = |s: &Shown<'a>| (s.receipt.created_at, &s.receipt.id);
+    kept.sort_by(|a, b| order(b).cmp(&order(a)));
     kept.truncate(LIMIT);
     Some(kept)
 }
@@ -192,12 +201,14 @@ pub(super) fn unconfirmed(
     private: &super::settings::PrivateLists,
     receipts: &Receipts,
 ) -> usize {
+    let own = scope(q) == Some(Scope::Me);
     let hidden = muted_people(store, q, private);
     let hidden: HashSet<&str> = hidden.iter().map(String::as_str).collect();
     candidates(store, q).map_or(0, |all| {
         all.iter()
             .filter(|e| !tagged(e, "p", &hidden) && !tagged(e, "P", &hidden))
             .filter(|e| receipts.canonical(store, &e.id).is_none())
+            .filter(|e| !own || receipts.shown(store, &e.id).is_none())
             .count()
     })
 }

@@ -15,6 +15,8 @@ pub struct TargetPlan {
     pub target: Target,
     pub kind: Option<u16>,
     pub address: Option<String>,
+    /// The event this plan was read from.
+    pub revision: Option<String>,
     pub recipients: Vec<Recipient>,
 }
 pub fn target(store: &Store, value: &Target) -> Result<TargetPlan> {
@@ -25,6 +27,7 @@ pub fn target(store: &Store, value: &Target) -> Result<TargetPlan> {
                 target: value.clone(),
                 kind: None,
                 address: None,
+                revision: None,
                 recipients: vec![Recipient {
                     pubkey: pubkey.clone(),
                     metadata_relays: vec![],
@@ -32,9 +35,19 @@ pub fn target(store: &Store, value: &Target) -> Result<TargetPlan> {
                 }],
             })
         }
-        Target::Event { id } => {
-            lava89_nips::unhex::<32>(id).map_err(|_| Failure::Rejected)?;
-            let event = store.get(id).ok_or(Failure::NotFound)?;
+        Target::Event { .. } | Target::Address { .. } => {
+            let event = match value {
+                Target::Address { address } => {
+                    let address = Coordinate::parse(address).map_err(|_| Failure::Rejected)?;
+                    store.addressed(&address)
+                }
+                Target::Event { id } => {
+                    lava89_nips::unhex::<32>(id).map_err(|_| Failure::Rejected)?;
+                    store.get(id)
+                }
+                Target::Profile { .. } => None,
+            }
+            .ok_or(Failure::NotFound)?;
             let parsed = super::event(&event)?;
             parsed.verify().map_err(|_| Failure::Rejected)?;
             if matches!(event.kind, 4 | 13 | 14 | 1059) {
@@ -53,6 +66,7 @@ pub fn target(store: &Store, value: &Target) -> Result<TargetPlan> {
                 target: value.clone(),
                 kind: Some(parsed.data.kind),
                 address,
+                revision: Some(event.id.clone()),
                 recipients: recipients(&event)?,
             })
         }

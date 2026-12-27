@@ -86,13 +86,15 @@ fn reference(name: &str, value: &str) -> Option<Value> {
     }
 }
 pub(super) fn face(event: &NostrEvent, store: &Store) -> Value {
-    let alt = event
-        .tags
-        .iter()
-        .find(|tag| tag.first().is_some_and(|s| s == "alt"))
-        .and_then(|tag| tag.get(1))
-        .filter(|text| !text.is_empty());
+    let first = |name: &str| {
+        let mut tags = event.tags.iter();
+        tags.find(|tag| tag.first().is_some_and(|s| s == name))
+            .and_then(|tag| tag.get(1))
+            .filter(|text| !text.trim().is_empty())
+    };
     let content = event.content.trim();
+    // An event without text (a live stream) is known by its title; its tags stay one press away.
+    let alt = first("alt").or_else(|| first("title").filter(|_| content.is_empty()));
     let data = !content.is_empty()
         && (serde_json::from_str::<Value>(content).is_ok()
             || (content.len() > 120 && !content.contains(char::is_whitespace)));

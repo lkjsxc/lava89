@@ -1,13 +1,11 @@
 //! Project the zap flow into finished rows; the interface never parses receipts.
 use super::{Query, note};
-use crate::engine::{
-    Engine, rows,
-    zaps::{Sender, Target},
-};
+use crate::engine::{Engine, rows, zaps::Sender};
 use serde_json::{Value, json};
 
-/// Every row is a canonical provider-authorized receipt (zap_flow::ledger): its
-/// signer is the LNURL nostrPubkey of the recipient's verified Lightning address.
+/// A row is a canonical provider-authorized receipt (zap_flow::ledger): its signer is
+/// the LNURL nostrPubkey of the recipient's verified Lightning address. One marked
+/// `unverified` is only what the receipt says.
 pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
     let Some(converted) = q.convert() else {
         return vec![];
@@ -17,7 +15,8 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
     crate::engine::zap_flow::ledger(&e.store, &converted, &e.private_lists, &e.zaps.receipts)
         .unwrap_or_default()
         .into_iter()
-        .map(|receipt| {
+        .map(|shown| {
+            let receipt = shown.receipt;
             let mut row = json!({
                 "kind": "zap",
                 "key": receipt.id,
@@ -30,32 +29,13 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
                 Sender::Private => row["anonymous"] = json!("private"),
                 Sender::Anonymous => row["anonymous"] = json!("anonymous"),
             }
-            if let Some(act) = super::acts::zap_ref(&e.store, receipt, account) {
+            if !shown.verified {
+                row["unverified"] = json!(true);
+            } else if let Some(act) = super::acts::zap_ref(&e.store, receipt, account) {
                 row["act"] = act;
             }
             if let Some(text) = super::acts::comment(&e.store, receipt) {
                 row["comment"] = json!(text);
-            }
-            if let Target::Event { id } = &receipt.target {
-                row["noteId"] = json!(id);
-                if let Some(event) = e.store.get(id)
-                    && matches!(event.kind, 1 | 42 | 1111 | 30023)
-                    && !lava89_protocol::has_content_warning(&event)
-                    && crate::engine::visibility::reason(
-                        &e.store,
-                        &converted,
-                        &event,
-                        &e.private_lists,
-                    )
-                    .is_none()
-                {
-                    let line = event
-                        .content
-                        .lines()
-                        .find(|l| !l.trim().is_empty())
-                        .unwrap_or_default();
-                    row["snippet"] = json!(line.chars().take(180).collect::<String>());
-                }
             }
             row
         })

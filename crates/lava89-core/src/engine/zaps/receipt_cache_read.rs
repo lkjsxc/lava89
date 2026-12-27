@@ -56,6 +56,29 @@ impl Receipts {
             )
         })
     }
+    fn provisional(&self, id: &str) -> bool {
+        let checked = self.entries.get(id).and_then(|e| e.checked.as_ref());
+        checked.is_some_and(|c| c.provisional)
+    }
+    /// Whom a target's receipts name as paid. Until the target is here, their providers are the ones to ask.
+    pub(in crate::engine::zaps) fn recipients(
+        &self,
+        target: &Target,
+    ) -> Vec<super::super::Recipient> {
+        let ids = self.index.get(target).into_iter().flat_map(|i| &i.ids);
+        let named: std::collections::BTreeSet<_> = ids
+            .filter_map(|id| self.entries.get(id)?.recipient.clone())
+            .collect();
+        named
+            .into_iter()
+            .take(super::super::MAX_RECIPIENTS)
+            .map(|pubkey| super::super::Recipient {
+                pubkey,
+                metadata_relays: vec![],
+                weight: 1,
+            })
+            .collect()
+    }
     pub fn rejected(&self, id: &str) -> bool {
         self.entries
             .get(id)
@@ -79,6 +102,11 @@ impl Receipts {
         let mut unverified = 0;
         let mut phase = Phase::Ready;
         for id in self.index.get(target).into_iter().flat_map(|i| &i.ids) {
+            if self.provisional(id) {
+                unverified += 1;
+                phase = combine(phase, Phase::Loading);
+                continue;
+            }
             if let Some(value) = self.get(store, id) {
                 amount += u128::from(value.amount_msat);
                 receipts += 1;

@@ -71,6 +71,7 @@ impl Providers {
                     work.cancel.push(token);
                 }
                 entry.phase = Phase::Failed;
+                entry.unreachable = true;
                 entry.error = Some(Failure::Network);
                 entry.retry_at = now.saturating_add(super::super::FAILURE_TTL);
                 self.revision = self.revision.saturating_add(1);

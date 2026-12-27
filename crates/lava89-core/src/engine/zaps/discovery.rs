@@ -26,6 +26,8 @@ struct Entry {
     provider: Option<Arc<Provider>>,
     phase: Phase,
     error: Option<Failure>,
+    /// The last answer from this profile's server was none, or not one that can be read.
+    unreachable: bool,
     inflight: Option<(u64, u64)>,
     retry_at: u64,
     last_used: u64,
@@ -36,7 +38,9 @@ impl Entry {
     fn refresh(&mut self, store: &Store, recipient: &str, now: u64) {
         let last_attempt = self.last_attempt;
         let last_manual_retry = self.last_manual_retry;
+        let (unreachable, profile) = (self.unreachable, self.profile.take());
         *self = Self::new(store, recipient, now);
+        self.unreachable = unreachable && self.profile == profile;
         self.last_attempt = last_attempt;
         self.last_manual_retry = last_manual_retry;
     }
@@ -54,6 +58,7 @@ impl Entry {
             provider: None,
             phase,
             error,
+            unreachable: false,
             inflight: None,
             retry_at: now.saturating_add(if phase == Phase::Loading {
                 20
@@ -80,6 +85,11 @@ impl Providers {
             .replaceable(recipient, 0)
             .is_some_and(|p| p.id == value.profile)
             .then_some(value)
+    }
+    /// The address of a recipient whose wallet server cannot be asked, kept while it is asked again.
+    pub(super) fn unasked(&self, store: &Store, recipient: &str) -> Option<&Binding> {
+        self.entries.get(recipient).filter(|e| e.unreachable)?;
+        self.binding_for(store, recipient)
     }
     pub(super) fn retry(&mut self, store: &Store, recipient: &str, now: u64) {
         if let Some(entry) = self.entries.get_mut(recipient)
@@ -187,10 +197,13 @@ impl Providers {
                 entry.provider = Some(Arc::new(value));
                 entry.phase = Phase::Ready;
                 entry.error = None;
+                entry.unreachable = false;
             }
             Err(error) => {
                 entry.provider = None;
                 entry.phase = error.phase();
+                // A server that says it has no zaps has answered; a browser that is offline has not asked.
+                entry.unreachable = entry.phase == Phase::Failed && error != Failure::Offline;
                 entry.error = Some(error);
                 entry.retry_at = now.saturating_add(super::FAILURE_TTL);
             }

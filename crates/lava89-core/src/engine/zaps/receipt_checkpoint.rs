@@ -27,7 +27,9 @@ impl Receipts {
     pub fn cached(&self, store: &Store, id: &str) -> Option<ReceiptRecord> {
         let entry = self.entries.get(id)?;
         let row = Record::verified(store.get(id)?.as_ref()).ok()?;
-        ReceiptRecord::new(&row, entry.checked.as_ref().map(|value| &value.result))
+        // A provisional verdict is not kept: the next session checks the receipt again.
+        let settled = entry.checked.as_ref().filter(|value| !value.provisional);
+        ReceiptRecord::new(&row, settled.map(|value| &value.result))
     }
     pub fn checkpoint(&self, store: &Store, context: &mut Context) -> Result<()> {
         self.checkpoint_bounded(store, context, crate::cache::context::Limits::default())
@@ -111,6 +113,8 @@ impl Receipts {
                     at: result.as_ref().map_or(0, |value| value.verified_at),
                     result,
                     retry_capacity: false,
+                    provisional: false,
+                    revision: None,
                 });
             }
             self.attach(&record.id);

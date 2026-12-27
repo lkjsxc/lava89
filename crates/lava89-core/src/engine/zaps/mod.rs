@@ -9,6 +9,7 @@ mod quote;
 mod read_state;
 mod receipt;
 mod receipt_cache;
+mod receipt_fit;
 mod receipt_list;
 mod request;
 mod sender;
@@ -22,12 +23,13 @@ pub use jobs::{
     Coverage, InvoiceBatch, InvoiceWork, Jobs, Owner, QueryReply, QuoteInput, ReceiptInput,
     ReceiptView,
 };
+use lava89_nips::address::Coordinate;
 pub(crate) use provider::pay_document;
 pub use provider::{Provider, provider};
 pub use quote::{InvoiceInput, Quote, QuoteRecipient, invoice_plan, quote};
 pub use read_state::{ReadSnapshot, ReadState};
 pub use receipt::{IdentityProof, TrustedReceipt, receipt};
-pub use receipt_cache::{Evidence, MAX_HISTORICAL_IDENTITIES, Receipts, Total};
+pub use receipt_cache::{Evidence, MAX_HISTORICAL_IDENTITIES, Receipts, Shown, Total};
 pub use receipt_list::{ReceiptCursor, ReceiptPage, ReceiptRow, Verification};
 pub use request::{IntentState, InvoiceIntent, PreparedRequest, SuccessAction, invoice, prepare};
 pub use sender::Sender;
@@ -46,8 +48,57 @@ pub const MAX_RESPONSE_BYTES: usize = 64 * 1024;
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "k", rename_all = "lowercase")]
 pub enum Target {
-    Event { id: String },
-    Profile { pubkey: String },
+    Event {
+        id: String,
+    },
+    Profile {
+        pubkey: String,
+    },
+    /// An addressable event named by its address alone (a live stream, an article).
+    Address {
+        address: String,
+    },
+}
+impl Target {
+    /// What a receipt's own tags claim: the event, else the address, else the person.
+    pub fn claimed(raw: &lava89_protocol::NostrEvent) -> Option<Self> {
+        let unique = |name| lava89_nips::event::unique(&raw.tags, name).ok().flatten();
+        let id = |name| unique(name).filter(|id| lava89_protocol::is_event_id(id));
+        id("e")
+            .map(|id| Self::Event { id: id.into() })
+            .or_else(|| {
+                let address = Coordinate::parse(unique("a")?).ok()?.to_string();
+                Some(Self::Address { address })
+            })
+            .or_else(|| id("p").map(|key| Self::Profile { pubkey: key.into() }))
+    }
+    /// The zapped event's id, or its address while no revision is here. None for a person.
+    pub fn reference(&self, store: &crate::store::Store) -> Option<String> {
+        match self {
+            Self::Event { id } => Some(id.clone()),
+            Self::Address { address } => Some(addressed(store, address).unwrap_or(address.clone())),
+            Self::Profile { .. } => None,
+        }
+    }
+    /// Whether what the zap was for can be read here, so its split can be checked.
+    pub fn held(&self, store: &crate::store::Store) -> bool {
+        match self {
+            Self::Event { id } => store.lease(id).is_some(),
+            Self::Address { address } => addressed(store, address).is_some(),
+            Self::Profile { .. } => true,
+        }
+    }
+    /// The revision an address stands for here; an event or a person has none.
+    fn revision(&self, store: &crate::store::Store) -> Option<String> {
+        match self {
+            Self::Address { address } => addressed(store, address),
+            _ => None,
+        }
+    }
+}
+fn addressed(store: &crate::store::Store, address: &str) -> Option<String> {
+    let event = store.addressed_lease(&Coordinate::parse(address).ok()?)?;
+    Some(event.id_hex())
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

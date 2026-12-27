@@ -20,12 +20,12 @@ const LABEL: Record<Scope, Key> = {
 
 const sats = (msat: bigint): string => new Intl.NumberFormat(getLang()).format(msat / 1000n);
 
-/** Exact: millisatoshis are summed as integers, sats rounded down once at the end. */
+/** Verified zaps only. Exact: millisatoshis are summed as integers, sats rounded down once at the end. */
 export function zapTotal(rows: readonly Row[]): { count: number; sats: string } {
   let msat = 0n;
   let count = 0;
   for (const row of rows)
-    if (row.kind === 'zap') {
+    if (row.kind === 'zap' && !row.unverified) {
       msat += BigInt(row.amountMsat);
       count++;
     }
@@ -39,7 +39,7 @@ export type ZapLeader = { readonly author: Author; readonly msat: bigint; readon
 export function zapBoard(rows: readonly Row[], limit = 5): ZapLeader[] {
   const by = new Map<string, { author: Author; msat: bigint; count: number; at: number }>();
   for (const row of rows) {
-    if (row.kind !== 'zap') continue;
+    if (row.kind !== 'zap' || row.unverified) continue;
     const seen = by.get(row.recipient.pubkey);
     const msat = BigInt(row.amountMsat);
     if (!seen) by.set(row.recipient.pubkey, { author: row.recipient, msat, count: 1, at: row.at });

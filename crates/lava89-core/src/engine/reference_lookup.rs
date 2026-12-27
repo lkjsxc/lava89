@@ -32,6 +32,9 @@ impl Network {
         if self.verifying {
             return State::Loading;
         }
+        if let Some(address) = super::thread::address(id) {
+            return self.address_lookup(super::thread::address_filter(address));
+        }
         let mut result = None;
         for r in self.requests.values().filter(|r| {
             r.filter
@@ -56,6 +59,23 @@ impl Network {
                     .map(|(_, state)| *state)
             })
             .unwrap_or(State::Loading)
+    }
+
+    /// An address is looked for only while a row showing it is near, so its own requests are the evidence.
+    fn address_lookup(&self, filter: lava89_protocol::NostrFilter) -> State {
+        let asked: Vec<_> = self
+            .requests
+            .values()
+            .filter(|r| r.filter == filter)
+            .collect();
+        if asked.is_empty() || asked.iter().any(|r| !(r.complete || r.eose)) {
+            return State::Loading;
+        }
+        if asked.iter().all(|r| r.asked && r.eose) {
+            State::Missing
+        } else {
+            State::Error
+        }
     }
 
     pub(super) fn remember_reference_results(&mut self, store: &crate::store::Store, now: u64) {
