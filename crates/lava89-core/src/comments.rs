@@ -63,6 +63,12 @@ pub(crate) fn root(store: &Store, event: &NostrEvent) -> Option<String> {
         .flatten()
 }
 
+/// The address a comment names as its root. The comments under it name the same one.
+pub(crate) fn root_address(event: &NostrEvent) -> Option<String> {
+    let address = value(event, "A").filter(|_| event.kind == 1111)?;
+    Some(Coordinate::parse(address).ok()?.to_string())
+}
+
 /// Canonical address used only to find comments whose parent uses an `a` tag.
 pub(crate) fn address(event: &NostrEvent) -> Option<String> {
     if !matches!(event.kind, 0 | 3 | 10000..=19999 | 30000..=39999) {

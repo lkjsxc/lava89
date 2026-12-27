@@ -58,27 +58,44 @@ pub(super) fn comment_filters(store: &Store, query: &super::Query) -> Vec<NostrF
         return Vec::new();
     };
     let id = focus(store, target);
-    let root = id
+    // An answer to a zap has the scope of what was zapped, or of the receipt itself (comment_publish.rs).
+    let receipt = id
         .as_deref()
         .and_then(|id| store.get(id))
-        .and_then(|event| crate::comments::root(store, &event))
-        .or_else(|| id.clone());
+        .filter(|event| event.kind == 9735);
+    let Some(scope) = receipt
+        .as_deref()
+        .and_then(super::zaps::Target::claimed)
+        .and_then(|zapped| zapped.reference(store))
+        .or(id)
+        .or_else(|| address(target).map(|coordinate| coordinate.to_string()))
+    else {
+        return Vec::new();
+    };
+    let scoped = store.get(&scope);
+    let mut roots: Vec<_> = scoped
+        .as_ref()
+        .and_then(|event| crate::comments::root(store, event))
+        .or_else(|| is_event_id(&scope).then(|| scope.clone()))
+        .into_iter()
+        .chain(receipt.map(|event| event.id.clone()))
+        .collect();
+    roots.dedup();
     let mut filters = Vec::new();
-    if let Some(root) = root {
+    if !roots.is_empty() {
         let mut filter = NostrFilter {
             kinds: Some(vec![1111]),
             limit: Some(200),
             ..Default::default()
         };
-        filter.tags.insert("E".into(), vec![root]);
+        filter.tags.insert("E".into(), roots);
         filters.push(filter);
     }
-    let address = address(target)
+    let address = address(&scope)
         .map(|coordinate| coordinate.to_string())
         .or_else(|| {
-            id.as_deref()
-                .and_then(|id| store.get(id))
-                .and_then(|event| crate::comments::address(&event))
+            let event = scoped.as_ref()?;
+            crate::comments::address(event).or_else(|| crate::comments::root_address(event))
         });
     if let Some(address) = address {
         let mut filter = NostrFilter {
