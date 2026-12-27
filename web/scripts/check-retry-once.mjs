@@ -195,7 +195,12 @@ async function run(browser, mode, { width, theme, lang }) {
       await show('compose');
       assert.equal(await field.inputValue(), 'The draft currently being typed');
     }
-    await page.locator('.tab[data-view="compose"] button.x').click();
+    await page // a phone closes the tab in front at the bar's end
+      .locator(
+        '.tab[data-view="compose"] button.x, .pane:has(.tab.active[data-view="compose"]) > .strip > .edge-x',
+      )
+      .filter({ visible: true })
+      .click();
     await post.waitFor({ state: 'hidden' });
     await show('home');
     const after = await counts(page, title);

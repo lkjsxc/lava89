@@ -319,7 +319,11 @@ async function checkMoment(page, event, lang, anchor, newer, older) {
   }
 }
 async function closeMoment(page) {
-  await page.locator('.tab.active[data-view^="their-home"] > .x').click();
+  const front = '.tab.active[data-view^="their-home"]';
+  await page // a phone closes the tab in front at the bar's end
+    .locator(`${front} > .x, .pane:has(${front}) > .strip > .edge-x`)
+    .filter({ visible: true })
+    .click();
   await page.locator('.tab[data-view^="their-home"]').waitFor({ state: 'detached' });
 }
 let app;

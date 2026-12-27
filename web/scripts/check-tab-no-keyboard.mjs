@@ -11,6 +11,9 @@ const filter = (page) => page.locator(filterSelector);
 const plus = (page) => page.locator('.bar').getByRole('button', { name: 'New tab' });
 const tileMenu = (page) => page.getByTitle('Tile menu', { exact: true });
 const newTabItem = (page) => page.getByRole('menuitem', { name: /^New tab/ });
+// A phone closes the tab in front at the bar's end; wider, each tab has its own.
+const frontClose = (page) =>
+  page.locator('.tab.active > .x, .strip > .edge-x').filter({ visible: true });
 const press = (locator, touch) => (touch ? locator.tap() : locator.click());
 const tapFilter = (page, touch) => press(filter(page), touch);
 
@@ -95,12 +98,12 @@ const entries = [
   },
   {
     name: 'close the last tab',
-    open: (page, touch) => press(page.locator('.tab .x'), touch),
+    open: (page, touch) => press(frontClose(page), touch),
   },
   {
     name: 'close a tab in front of a launcher',
     tabs: ['docs', 'new'],
-    open: (page, touch) => press(page.locator('.tab[data-view="docs"] .x'), touch),
+    open: (page, touch) => press(frontClose(page), touch),
   },
   {
     name: 'close the last tile',

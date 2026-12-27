@@ -123,6 +123,40 @@ async function run(browser, base, [width, height]) {
     await controls(page, size);
     await shot('default-bottom');
 
+    // A tab has no × of its own here: one button at the screen's edge closes the tab in front (owner Post 418133).
+    const reading = '.pane:not(.min)';
+    const names = () =>
+      page.locator(`${reading} .tab`).evaluateAll((all) => all.map((tab) => tab.dataset.view));
+    assert.equal(await page.locator('.tab > .x:visible').count(), 0, `${size}: no × on a tab`);
+    assert.equal(await page.locator('.edge-x:visible').count(), 1, `${size}: one close button`);
+    const edge = await rect(page, `${reading} > .strip > .edge-x`);
+    assert.ok(
+      edge.w >= 47.5 && edge.h >= 36 && Math.abs(edge.r - width) <= 0.5,
+      `${size}: the close button is 48px at the screen's edge (${JSON.stringify(edge)})`,
+    );
+    const all = await names();
+    const first = await page.locator(`${reading} .tab.active`).getAttribute('data-view');
+    await tap(`${reading} .tab:not(.active) .tab-pick`);
+    const front = await page.locator(`${reading} .tab.active`).getAttribute('data-view');
+    assert.notEqual(front, first, `${size}: a tap picks a tab`);
+    await tap(`${reading} > .strip > .edge-x`);
+    assert.deepEqual(
+      await names(),
+      all.filter((view) => view !== front),
+      `${size}: it closes the tab in front alone`,
+    );
+    assert.deepEqual(
+      await rect(page, `${reading} > .strip > .edge-x`),
+      edge,
+      `${size}: and stays where it was`,
+    );
+    await tap(`${reading} > .strip > .icon`);
+    await page.locator('.menu button', { hasText: 'Reopen' }).tap();
+    const kinds = (list) => list.map((view) => view.split('~')[0]); // a reopened tab has an id of its own
+    assert.deepEqual(kinds(await names()), kinds(all), `${size}: Reopen puts it back in its place`);
+    await tap(`${reading} .tab[data-view="${first}"] .tab-pick`);
+    await page.locator('.view[data-kind="home"] .note').first().waitFor();
+
     // 2. Every bar control works, and menus rise from the bar.
     await tap('.brand');
     const menu = await rect(page, '.menu');
