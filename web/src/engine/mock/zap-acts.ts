@@ -41,24 +41,30 @@ export function zapActs(
   me: string,
 ): ActRef[] | undefined {
   const actor = row.actors[0];
-  if (row.type !== 'zap' || !actor) return;
+  if (row.type !== 'zap' || !actor || row.zapReceipt?.verification === 'unverified') return;
   const target = row.sourceId ?? row.target?.id ?? me;
   const msat = String((row.sats ?? 0) * 1000);
   return [mockZap(w, { target, actor, msat, at: row.at, comment: row.comment }, me)];
 }
 
-export function zapThread(w: World, id: string | undefined, me: string): Entry[] {
-  const zap = zaps.get(w)?.get(id ?? '');
-  if (!zap || !id) return [];
-  const target = w.byId.get(zap.target);
-  const link: EventContextLink = target
+/** The one link a listed zap carries to what it was for; none for a zap of a person. */
+export function zapLink(w: World, id: string, me: string): EventContextLink | undefined {
+  if (byPubkey(id)) return;
+  const target = w.byId.get(id);
+  return target
     ? {
-        id: target.id,
+        id,
         relation: 'zap',
         state: 'ok',
         note: entry(w, target, { me, embedded: true }).row() as NoteRow,
       }
-    : { id: zap.target, relation: 'zap', state: 'missing' };
+    : { id, relation: 'zap', state: 'missing' };
+}
+
+export function zapThread(w: World, id: string | undefined, me: string): Entry[] {
+  const zap = zaps.get(w)?.get(id ?? '');
+  if (!zap || !id) return [];
+  const link = zapLink(w, zap.target, me);
   const row = (): NoteRow => ({
     kind: 'note',
     key: id,
@@ -74,7 +80,7 @@ export function zapThread(w: World, id: string | undefined, me: string): Entry[]
     reactions: [],
     mine: { reposted: false, bookmarked: false, own: false },
     selfAct: actOf(w, zap, me),
-    ...(byPubkey(zap.target) ? {} : { eventContext: [link] }),
+    ...(link ? { eventContext: [link] } : {}),
     thread: { role: 'focus', depth: 0 },
   });
   const replies = w

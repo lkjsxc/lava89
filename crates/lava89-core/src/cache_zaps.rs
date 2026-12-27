@@ -18,6 +18,14 @@ pub struct ReceiptRecord {
     raw: String,
     pub decision: Decision,
     pub digest: String,
+    /// The rules a refusal was made by; none before 0.4.269, when most real receipts were refused.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    rules: u32,
+}
+/// Raise when a receipt refused before can be accepted, so saved refusals are checked again and replaced.
+const RULES: u32 = 1;
+fn is_zero(value: &u32) -> bool {
+    *value == 0
 }
 impl ReceiptRecord {
     pub(crate) fn new(row: &Record, decision: Option<&ZapResult<TrustedReceipt>>) -> Option<Self> {
@@ -34,6 +42,11 @@ impl ReceiptRecord {
         Some(Self {
             id: row.id.clone(),
             raw,
+            rules: if matches!(decision, Decision::Rejected | Decision::Unsupported) {
+                RULES
+            } else {
+                0
+            },
             decision,
             digest,
         })
@@ -53,13 +66,7 @@ impl ReceiptRecord {
         }
         if let Decision::Accepted { value } = &self.decision {
             let unique = |name| lava89_nips::event::unique(&event.tags, name).ok().flatten();
-            let target = unique("e")
-                .map(|id| Target::Event { id: id.into() })
-                .or_else(|| {
-                    unique("p").map(|pubkey| Target::Profile {
-                        pubkey: pubkey.into(),
-                    })
-                });
+            let target = Target::claimed(&event);
             if value.id != event.id
                 || value.provider != event.pubkey
                 || unique("p") != Some(value.recipient.as_str())
@@ -80,9 +87,17 @@ impl ReceiptRecord {
         Ok(())
     }
     pub fn pending(&self) -> bool {
-        matches!(self.decision, Decision::Pending)
+        match self.decision {
+            Decision::Pending => true,
+            Decision::Rejected | Decision::Unsupported => self.rules < RULES,
+            Decision::Accepted { .. } => false,
+        }
     }
+    /// None while it must be checked again: undecided, or refused by older rules.
     pub(crate) fn verdict(&self) -> Option<ZapResult<TrustedReceipt>> {
+        if self.pending() {
+            return None;
+        }
         match &self.decision {
             Decision::Accepted { value } => Some(Ok(*value.clone())),
             Decision::Rejected => Some(Err(Failure::Rejected)),

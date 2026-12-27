@@ -1,5 +1,5 @@
-use super::super::{Coverage, Failure, Target, target};
-use super::{MAX_TARGETS, State};
+use super::super::{Coverage, Failure, Target, TargetPlan, target};
+use super::{ADDRESS_TURN, ADDRESSES, MAX_CLAIMED, MAX_TARGETS, State};
 use crate::store::{Query, Store};
 use std::collections::{BTreeMap, BTreeSet};
 impl State {
@@ -27,18 +27,16 @@ impl State {
         let demand_changed = self.demand != demand || jobs_changed;
         self.demand = demand;
         self.plans.retain(|t, plan| {
+            let revised = |plan: &TargetPlan| {
+                let now = t.revision(store);
+                now.is_some() && plan.revision != now
+            };
             seen.contains(t)
-                && match t {
-                    Target::Event { id } => {
-                        store.get(id).is_some() || matches!(plan, Err(Failure::NotFound))
-                    }
-                    _ => true,
-                }
+                && (t.held(store) || matches!(plan, Err(Failure::NotFound)))
+                && !plan.as_ref().is_ok_and(revised)
         });
         for t in &self.demand {
-            if self.plans.get(t) == Some(&Err(Failure::NotFound))
-                && matches!(t, Target::Event{id} if store.get(id).is_some())
-            {
+            if self.plans.get(t) == Some(&Err(Failure::NotFound)) && t.held(store) {
                 self.plans.remove(t);
             }
         }
@@ -64,28 +62,41 @@ impl State {
         if demand_changed || plans_changed || self.last_sync != Some(stamp) {
             self.routes.clear();
             self.scope_errors.clear();
-            for t in &self.demand {
+            // Events that are here say whom to ask. Receipts of a missing one only claim it, so they come after and
+            // take a bounded share: junk receipts cannot keep a real provider from being asked.
+            let missing = |t: &Target| self.plans.get(t) == Some(&Err(Failure::NotFound));
+            let (absent, here): (Vec<_>, Vec<_>) = self.demand.iter().partition(|t| missing(t));
+            let known = here.len();
+            let mut claimed = 0;
+            for (i, t) in here.into_iter().chain(absent).enumerate() {
                 let Some(plan) = self.plans.get(t) else {
                     continue;
                 };
-                let plan = match plan {
-                    Ok(plan) => plan,
-                    Err(Failure::NotFound) => continue,
+                let named;
+                let recipients = match plan {
+                    Ok(plan) => &plan.recipients,
+                    Err(Failure::NotFound) => {
+                        named = self.receipts.recipients(t);
+                        &named
+                    }
                     Err(error) => {
                         self.scope_errors.insert(t.clone(), *error);
                         continue;
                     }
                 };
-                let extra = plan
-                    .recipients
+                let extra = recipients
                     .iter()
                     .filter(|r| !self.routes.contains_key(&r.pubkey))
                     .count();
-                if self.routes.len() + extra > super::super::discovery::MAX_PROVIDERS {
+                let more = if i < known { 0 } else { extra };
+                if self.routes.len() + extra > super::super::discovery::MAX_PROVIDERS
+                    || claimed + more > MAX_CLAIMED
+                {
                     self.scope_errors.insert(t.clone(), Failure::TooLarge);
                     continue;
                 }
-                for r in &plan.recipients {
+                claimed += more;
+                for r in recipients {
                     let routes = self.routes.entry(r.pubkey.clone()).or_default();
                     for relay in &r.metadata_relays {
                         if !routes.contains(relay) {
@@ -159,6 +170,9 @@ impl State {
         {
             self.pending_invoices.insert(work.token, work);
         }
-        nutzap_changed || old != (self.demand.clone(), self.routes.clone())
+        let turn = now / ADDRESS_TURN;
+        let turned = self.address_turn != turn && self.absent_addresses(store).count() > ADDRESSES;
+        self.address_turn = turn;
+        turned || nutzap_changed || old != (self.demand.clone(), self.routes.clone())
     }
 }

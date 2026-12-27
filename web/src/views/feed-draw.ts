@@ -83,8 +83,8 @@ export function createRowList(
     if (row.kind === 'note')
       return renderNote(row, env, dated, { previous, lazyFace, queueImage, lazyReferences });
     if (row.kind === 'profile') return renderProfile(row, env);
-    if (row.kind === 'profile-detail') return renderProfileDetail(row, env);
-    if (row.kind === 'zap') return renderZapFlow(row, env);
+    if (row.kind === 'profile-detail') return renderProfileDetail(row, env, queueImage);
+    if (row.kind === 'zap') return renderZapFlow(row, env, queueImage);
     if (row.kind === 'live-chat') return renderLiveChat(row, env);
     if (row.kind === 'relay') return renderRelayHead(row, env);
     if (row.kind === 'person') return renderPerson(row, env);

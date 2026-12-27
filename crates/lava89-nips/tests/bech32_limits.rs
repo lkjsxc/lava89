@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used)]
 mod common;
 use common::{bech32, event, key, tag};
-use lava89_nips::{Error, entity::Entity, invoice::Invoice, zap::ZapRequest};
+use lava89_nips::{Error, entity::Entity, invoice::Invoice, lnurl, zap::ZapRequest};
 
 fn tlv(out: &mut Vec<u8>, kind: u8, bytes: &[u8]) {
     out.extend([kind, bytes.len() as u8]);
@@ -131,32 +131,38 @@ fn long_route_hinted_invoices_keep_signature_checksum_and_size_checks() {
 
 #[test]
 fn long_lnurls_preserve_explicit_limit_and_checksum_checks() {
-    for bytes_len in [1000, 3117, 3118] {
+    // At most 3000 bytes of URL (3001) and 5000 characters encoded (3118).
+    for bytes_len in [1000, 3000, 3001, 3118] {
         let url = format!("https://pay.example/{}", "a".repeat(bytes_len - 20));
         assert_eq!(url.len(), bytes_len);
         let encoded = bech32("lnurl", url.as_bytes());
-        let request = |lnurl: &str| {
-            event(
-                9734,
-                vec![
-                    tag(&["p", &key(2).public_key()]),
-                    tag(&["relays", "wss://relay.example"]),
-                    tag(&["lnurl", lnurl]),
-                ],
-                "",
-            )
-        };
-        if encoded.len() <= 5000 {
-            assert!(encoded.len() > 1023);
-            assert!(ZapRequest::parse(&request(&encoded)).is_ok());
-            assert!(ZapRequest::parse(&request(&encoded.to_ascii_uppercase())).is_ok());
-            assert!(ZapRequest::parse(&request(&corrupt(&encoded))).is_err());
+        assert!(encoded.len() > 1023);
+        assert_eq!(encoded.len() > 5000, bytes_len == 3118);
+        if bytes_len <= 3000 {
+            assert_eq!(lnurl::decode(&encoded).unwrap(), url);
+            assert_eq!(lnurl::decode(&encoded.to_ascii_uppercase()).unwrap(), url);
+            assert!(lnurl::decode(&corrupt(&encoded)).is_err());
         } else {
-            assert!(matches!(
-                ZapRequest::parse(&request(&encoded)),
-                Err(Error::Size)
-            ));
+            assert!(matches!(lnurl::decode(&encoded), Err(Error::Size)));
         }
+    }
+}
+
+/// Many clients put a Lightning address in this tag, so it is kept as sent and compared only where it can be read.
+#[test]
+fn a_zap_request_keeps_whatever_its_lnurl_tag_says() {
+    for said in ["alice@pay.example", "https://pay.example/a", "lnurl1broken"] {
+        let request = event(
+            9734,
+            vec![
+                tag(&["p", &key(2).public_key()]),
+                tag(&["relays", "wss://relay.example"]),
+                tag(&["lnurl", said]),
+            ],
+            "",
+        );
+        let parsed = ZapRequest::parse(&request).unwrap();
+        assert_eq!(parsed.lnurl.as_deref(), Some(said));
     }
 }
 

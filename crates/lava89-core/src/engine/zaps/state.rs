@@ -10,6 +10,11 @@ mod effects;
 #[path = "state_tick.rs"]
 mod tick;
 pub const MAX_TARGETS: usize = 1024;
+/// Providers asked at once for zapped events that are not here.
+const MAX_CLAIMED: usize = 128;
+/// Zapped addresses asked for at once, and the seconds before the next ones have their turn.
+const ADDRESSES: usize = 32;
+const ADDRESS_TURN: u64 = 30;
 #[derive(Default)]
 pub struct Effects {
     pub providers: Vec<Discovery>,
@@ -29,6 +34,7 @@ pub struct State {
     candidates: Vec<String>,
     candidate_revision: Option<u64>,
     last_sync: Option<(u64, u64, u64)>,
+    address_turn: u64,
     projected_revision: (u64, u64),
     pending_providers: BTreeMap<u64, Discovery>,
     running_providers: BTreeSet<u64>,
@@ -55,13 +61,14 @@ impl State {
         let Some(plan) = self.plans.get(target) else {
             return true;
         };
-        let Ok(plan) = plan else {
-            return false;
+        let recipients = match plan {
+            Ok(plan) => plan.recipients.clone(),
+            Err(Failure::NotFound) => self.receipts.recipients(target),
+            Err(_) => return false,
         };
         self.receipts.nutzaps.pending(target)
             || self.receipts.target_pending(target)
-            || plan
-                .recipients
+            || recipients
                 .iter()
                 .any(|r| self.providers.status(store, &r.pubkey, now).0 == super::Phase::Loading)
     }
@@ -86,6 +93,22 @@ impl State {
                 _ => None,
             })
             .collect()
+    }
+    /// Zapped addresses with no revision here yet, asked for one filter each.
+    pub fn missing_addresses(&self, store: &Store) -> Vec<String> {
+        let turns = self.absent_addresses(store).count().div_ceil(ADDRESSES);
+        let turn = self.address_turn as usize % turns.max(1);
+        self.absent_addresses(store)
+            .skip(turn * ADDRESSES)
+            .take(ADDRESSES)
+            .cloned()
+            .collect()
+    }
+    fn absent_addresses<'a>(&'a self, store: &'a Store) -> impl Iterator<Item = &'a String> + 'a {
+        self.demand.iter().filter_map(move |t| match t {
+            Target::Address { address } if !t.held(store) => Some(address),
+            _ => None,
+        })
     }
     pub fn provider_response(
         &mut self,

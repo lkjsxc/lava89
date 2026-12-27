@@ -621,8 +621,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   exactly the same layout as Home, including face, text, and spacing; owner, 2026-12-03), a
   quote with its quoted card inside. A zap of an article or another public event that is not a note shows that
   event as the compact reference card (an article: its title), from the exact `zap` context link. A zap sent to the
-  reader's profile is about no event: the sentence (and its comment) is the whole row, with no card to wait for
-  (owner Post 352180). A zapped event that is not here yet is the context line every view uses: looking for it,
+  reader's profile is about no event, so no card is waited for (owner Post 352180); one quiet line says so, "For the
+  profile" / 「プロフィールへのザップ」, or the row would look like a post that failed to show (owner Post 422653). A zapped event that is not here yet is the context line every view uses: looking for it,
   then not found or no relay answered, with Open. A source that is not here keeps the older excerpt if there is
   one, else the placeholder "Note not loaded yet" / 「ノートをまだ読み込めていません」 with "Open by id" / 「IDで開く」;
   never an empty row. A direct act on a quote note keeps its full source and first quote card; the wrapper does not spend
@@ -822,18 +822,22 @@ explains how built-in hints coexist with Vimium.
   a 16px face, the name cut on its own and the sats in muted figures, up to five, as many as fit the width; a person
   who would not fit whole is left out rather than cut. Ties go to more zaps, then to the most recent. A press opens the
   profile. The line changes only when a place, sum or face changes, and it covers the loaded rows, never all of Nostr.
-- One faint line then says what is listed: only zaps the recipient's own wallet server confirmed are listed and counted,
+- One faint line then says what is listed: only zaps the recipient's own wallet server confirmed are counted,
   and its receipt is not proof of payment. When some of the latest receipts are unconfirmed it ends with
   "· Unconfirmed among the latest receipts: 37" (its tooltip: of the latest receipts for this view, not checked yet or
-  not signed by that server). Unconfirmed receipts are never rows: a row would show a
+  not signed by that server). Under Everyone and Following these are never rows: a row would show a
   claimed amount nobody vouched for, and the total and Most zapped read the rows.
 - A row is a ledger line. The amount leads in a right-aligned column of tabular figures with "sats" small under it; from
-  10,000 sats the figure takes the accent. Every row is confirmed, so none carries a mark. Beside it: payer face and
+  10,000 sats the figure takes the accent. A confirmed row carries no mark. In Me and on a profile a zap whose
+  wallet server could not be asked has a muted figure and "Unverified" / 「未確認」 under it, as beside the amount in
+  Notifications; its tooltip says why, and it has no controls and no part in a total. Beside it: payer face and
   name, a faint chevron, recipient face and name,
   each name cut on its own, and the time at the end of that line. An anonymous or private payer is a muted italic word.
-- The public comment follows in body text and wraps. The zapped note's first line follows as a muted one-line quote with
-  a 2px rule; it opens the thread. A note not yet loaded says "Zapped note"; a profile zap has no such quote.
-- A named zap ends that third line with its own controls (next section); they never add a line to a zap of a note.
+- The public comment follows in body text and wraps. What was zapped follows as the reference card a reply, repost or
+  quote uses, with the same states (looking for it, not found, deleted) and controls; a zap of a person says "For the
+  profile" instead. One function draws both for Notifications, the Zaps tab and a profile's Zaps (`zap-subject.ts`;
+  owner Post 422653). In a tile of 440px or less the card takes the whole row, under the amount.
+- A named zap ends with its own controls (next section): on the line of words, or on a line under the card.
 - Checks and limits are in [zap-flow.md](zap-flow.md).
 
 ## Answering a zap

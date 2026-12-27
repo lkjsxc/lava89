@@ -172,3 +172,32 @@ fn nip22_invalid_parent_kind_never_links_and_address_scope_requires_exact_coordi
     let sibling = rows(&mut engine, "thread", &different.id, None);
     assert_eq!(sibling.len(), 1);
 }
+#[test]
+fn an_event_without_text_is_known_by_its_title() {
+    let key = generate_secret_key();
+    let tag = |name: &str, value: &str| vec![name.to_owned(), value.to_owned()];
+    let title = tag("title", "Glass Radio");
+    let cases = [
+        (
+            vec![tag("d", "radio"), title.clone()],
+            "",
+            Some("Glass Radio"),
+        ),
+        (
+            vec![tag("alt", "A stream"), title.clone()],
+            "",
+            Some("A stream"),
+        ),
+        (vec![title], "Its own words", None),
+        (vec![tag("title", " ")], "", None),
+    ];
+    for (i, (tags, content, alt)) in cases.into_iter().enumerate() {
+        let event = signed(&key, 100 + i as u64, 30311, content, tags);
+        let mut engine = Engine::new();
+        engine
+            .store
+            .insert(event.clone(), Some("wss://relay.example/"));
+        let found = rows(&mut engine, "thread", &event.id, None);
+        assert_eq!(found[0]["face"]["alt"].as_str(), alt, "case {i}");
+    }
+}

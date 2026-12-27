@@ -17,10 +17,19 @@ impl Receipts {
         let Some(recipient) = &entry.recipient else {
             return;
         };
+        let Some(raw) = store.get(id) else { return };
+        if entry.checked.as_ref().is_some_and(Checked::unsettled) {
+            return self.settle(store, id);
+        }
         let Some(proof) = providers.get(store, recipient, now) else {
+            if entry.claim.as_ref().is_some_and(Checked::unsettled) {
+                self.settle(store, id);
+            } else if let Some(binding) = providers.unasked(store, recipient) {
+                let result = receipt::claim(store, &raw, binding, now);
+                self.claim(id, result, store, now);
+            }
             return;
         };
-        let Some(raw) = store.get(id) else { return };
         let mut retry_capacity = false;
         let result = receipt(store, &raw, proof.clone(), now).and_then(|mut value| {
             if let Some(existing) = self.identities.get(&value.proof) {
@@ -35,8 +44,11 @@ impl Receipts {
         });
         self.detach(id);
         if let Some(entry) = self.entries.get_mut(id) {
+            entry.claim = None;
             entry.checked = Some(Checked {
+                revision: entry.target.as_ref().and_then(|t| t.revision(store)),
                 attempt: Arc::downgrade(&proof),
+                provisional: result.as_ref().is_ok_and(|v| !v.target.held(store)),
                 result,
                 retry_capacity,
                 at: now,

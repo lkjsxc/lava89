@@ -1,10 +1,6 @@
 //! What an answer to an event is tagged with. A note is answered as NIP-10 says. A zap or a comment is answered by a
 //! NIP-22 comment, since a kind 1 reply must not answer any other kind.
-use super::{
-    Engine,
-    wire::deep_links::seen_relays,
-    zaps::{Sender, Target},
-};
+use super::{Engine, wire::deep_links::seen_relays, zaps::Sender};
 use lava89_protocol::{NostrEvent, NostrTag, UnsignedNostrEvent};
 
 fn tag(name: &str, values: &[&str]) -> NostrTag {
@@ -92,12 +88,12 @@ impl Engine {
                 .ok_or("target-unavailable");
         }
         if event.kind == 9735
-            && let Some(Target::Event { id }) = self
+            && let Some(id) = self
                 .zaps
                 .receipts
                 .get(&self.store, &event.id)
-                .map(|r| &r.target)
-            && let Some(zapped) = self.store.get(id).filter(|zapped| zapped.kind != 9735)
+                .and_then(|r| r.target.reference(&self.store))
+            && let Some(zapped) = self.store.get(&id).filter(|zapped| zapped.kind != 9735)
         {
             return self.scope(&zapped, &zapped.pubkey);
         }

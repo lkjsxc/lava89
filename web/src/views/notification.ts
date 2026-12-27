@@ -15,6 +15,7 @@ import { quoteCard } from './note-quote.ts';
 import { how, nameButton, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { bindRowPointer } from './row-pointer.ts';
+import { unverified, zapSubject } from './zap-subject.ts';
 
 /** The act this act is on: from the old target fields, else from the exact context (its first edge's own act). */
 const aboutAct = (row: NotificationRow) =>
@@ -34,12 +35,20 @@ function said(row: NotificationRow): Key {
   const act = aboutAct(row);
   return `notif.said.${row.type}${act ? `.${ON[act.type]}` : ''}` as Key;
 }
+const isUnverified = (row: NotificationRow): boolean =>
+  row.zapReceipt?.verification === 'unverified';
 /** What follows the name: the short words, or for an act on an act the target word that a short row shrinks to a mark. */
 function tail(row: NotificationRow): Child {
   const key = headline(row);
   if (!key) return '';
   const words = t(key, { sats: row.sats ?? 0 });
-  if (row.type === 'zap') return shortZap(words, row.sats ?? 0);
+  if (row.type === 'zap')
+    return h(
+      'span',
+      null,
+      shortZap(words, row.sats ?? 0),
+      isUnverified(row) ? unverified('zunv') : null,
+    );
   const act = row.type === 'reaction' || row.type === 'repost' ? aboutAct(row) : undefined;
   return act ? shortTarget(words, act) : words;
 }
@@ -109,15 +118,16 @@ function eventCard(
   return el;
 }
 /** What the news is about, as the timeline draws it (its parent included). Without it the older excerpt stays; with
- * nothing at all, a placeholder that opens it by id. A zap sent to the reader's profile is about no event: the head
- * already says all of it, so there is no card to wait for (owner Post 352180). */
+ * nothing at all, a placeholder that opens it by id. A zap sent to the reader's profile is about no event: one quiet
+ * line says so (owner Post 422653), with no card to wait for (owner Post 352180). */
 function sourceCard(
   row: NotificationRow,
   env: ViewEnv,
   lazyReferences?: boolean,
   queueImage?: NoteImageQueue,
 ): HTMLElement | null {
-  if (row.type === 'zap' && row.zapReceipt?.target.k === 'profile') return null;
+  if (row.type === 'zap' && row.zapReceipt?.target.k === 'profile')
+    return zapSubject(undefined, env);
   if (row.source) return sourceNote(row.source, env, lazyReferences, queueImage);
   const exact = row.eventContext?.[0];
   if (exact && !row.target?.quote)
@@ -161,7 +171,7 @@ export function renderNotification(
         who ? nameButton(who.named, env) : '',
         h('span', { class: 'nrest' }, shortMore(rest), tail(row)),
       ],
-      said: `${who ? plainName(who.named) : ''}${moreText(rest)}${t(said(row), { sats: row.sats ?? 0 })}`,
+      said: `${who ? plainName(who.named) : ''}${moreText(rest)}${t(said(row), { sats: row.sats ?? 0 })}${isUnverified(row) ? ` · ${t('zap.unverified')}` : ''}`,
       moment,
       latest: row.actors.length + row.others > 1,
       // The newest named actor's own act, so it can itself be answered. An anonymous zap names nobody: no controls.

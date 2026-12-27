@@ -164,7 +164,7 @@ pub(super) fn zap_targets(
         if raw.tags.iter().any(|tag| {
             tag.first().is_some_and(|v| v == "P") && tag.get(1).is_some_and(|v| authors.contains(v))
         }) && let Some(target) = crate::engine::zap_visible::receipt_target(&raw)
-            && matches!(target, crate::engine::zaps::Target::Event { .. })
+            && !matches!(target, crate::engine::zaps::Target::Profile { .. })
         {
             targets.insert(target);
             if targets.len() >= 24 {

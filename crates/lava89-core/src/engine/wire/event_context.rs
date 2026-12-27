@@ -107,6 +107,27 @@ pub(super) fn attach(
     .attach(row, depth);
 }
 
+/// A listed zap (the Zaps tab, a profile's Zaps) names what it was for with the exact link its notification has. A zap
+/// of a person has none.
+pub(super) fn zapped(row: &mut Value, engine: &Engine, account: Option<&str>, scope: &Query) {
+    let id = row["key"]
+        .as_str()
+        .filter(|_| row["kind"] == "zap" || row["type"] == "zap")
+        .and_then(|key| engine.zaps.receipts.shown(&engine.store, key))
+        .and_then(|zap| zap.receipt.target.reference(&engine.store));
+    let Some(id) = id else {
+        return;
+    };
+    let mut resolver = Resolve {
+        engine,
+        account,
+        scope: Some(scope),
+        left: model::NODES,
+        path: BTreeSet::new(),
+    };
+    row["eventContext"] = json!([resolver.link("zap", &id, model::NOTIFICATION_DEPTH)]);
+}
+
 pub(super) fn settle(
     row: &mut Value,
     engine: &Engine,

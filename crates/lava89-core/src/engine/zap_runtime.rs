@@ -103,6 +103,7 @@ pub(super) fn receipt_filter(target: &Target) -> NostrFilter {
     let (key, value) = match target {
         Target::Event { id } => ("e", id),
         Target::Profile { pubkey } => ("p", pubkey),
+        Target::Address { address } => ("a", address),
     };
     filter.tags.insert(key.into(), vec![value.clone()]);
     filter

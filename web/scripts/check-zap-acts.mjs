@@ -236,6 +236,8 @@ async function scenario(browser, width, height, theme) {
     assert.deepEqual(await kinds(row), ['react', 'pick', 'reply', 'more']);
 
     // React: the reaction names the receipt and tells the zapper, and the row keeps its place.
+    // The zap is listed before its note is here; the card comes in under it, so measure the settled row.
+    await row.locator('.nsrc').filter({ hasText: 'A note worth a zap' }).waitFor();
     const box = await row.boundingBox();
     if (width < 460) {
       // A narrow row folds the heart into ⋯ until it is on.
@@ -251,7 +253,10 @@ async function scenario(browser, width, height, theme) {
     assert.deepEqual(values(reaction, 'p'), [pub(ZAPPER)]);
     assert.deepEqual(values(reaction, 'k'), ['9735']);
     await row.locator('.actx-react.on').waitFor();
-    assert.deepEqual(await row.boundingBox(), box, 'the row moved when the reaction was sent');
+    // A redraw may swap the node between finding and measuring it: null is not a position, so measure again.
+    let after = null;
+    for (let i = 0; i < 20 && !after; i++) after = await row.boundingBox();
+    assert.deepEqual(after, box, 'the row moved when the reaction was sent');
     await shot('notification');
 
     // ⋯: what else is offered, and no repost, quote or raw id.

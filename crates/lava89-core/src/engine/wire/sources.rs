@@ -216,6 +216,13 @@ impl Session {
         let (start, end) = self.source_range(sub, e, &out);
         let end = end.min(out.len());
         out = out[start.min(end)..end].to_vec();
+        if matches!(q.source.as_str(), "zaps" | "profile")
+            && let Some(scope) = &converted
+        {
+            for row in &mut out {
+                super::event_context::zapped(row, e, q.account.as_deref(), scope);
+            }
+        }
         if let Some(header) = header
             && out.first().is_none_or(|row| row["key"] != header["key"])
         {

@@ -154,17 +154,5 @@ fn visit(
     }
 }
 pub(super) fn receipt_target(raw: &lava89_protocol::NostrEvent) -> Option<Target> {
-    let unique = |name| {
-        lava89_nips::event::unique(&raw.tags, name)
-            .ok()
-            .flatten()
-            .filter(|id| lava89_protocol::is_event_id(id))
-    };
-    unique("e")
-        .map(|id| Target::Event { id: id.into() })
-        .or_else(|| {
-            unique("p").map(|pubkey| Target::Profile {
-                pubkey: pubkey.into(),
-            })
-        })
+    Target::claimed(raw)
 }

@@ -1125,8 +1125,10 @@ export type ProfileDetailRow = { readonly kind: 'profile-detail'; readonly key: 
       readonly anonymous?: 'anonymous' | 'private';
       readonly amountMsat: string;
       readonly at: Millis;
-      readonly snippet?: string;
-      readonly noteId?: string;
+      /** The recipient's wallet server could not be asked: shown, never counted, without `act`. */
+      readonly unverified?: true;
+      /** One `zap` link to what was zapped; absent when it was this person's profile. */
+      readonly eventContext?: readonly EventContextLink[];
       /** The zap itself, to answer; absent when it names nobody. */
       readonly act?: ActRef;
     }
@@ -1171,8 +1173,8 @@ export type BadgeHolderRow = {
 };
 
 /** One zap in the `zaps` flow (since 32): the canonical provider-authorized receipt of one payment. Its signer is the
- * `nostrPubkey` of the recipient's verified Lightning address, its signed request matches recipient, target and amount,
- * and its BOLT11 invoice commits to that request. A republished receipt is the same payment and lists once. Receipts
+ * `nostrPubkey` of the recipient's verified Lightning address, and its signed request matches recipient, target and
+ * amount. A republished receipt is the same payment and lists once. Receipts
  * that fail or still await that check are never rows; the state's `zapEvidence.unverified` counts those among the
  * latest raw receipts in scope (not all retained ones). `amountMsat`
  * is the invoice amount: the provider's word that it was paid, not independent proof of settlement. */
@@ -1187,10 +1189,10 @@ export type ZapFlowRow = {
   readonly recipient: Author;
   /** The public comment of the request, at most 500 characters. */
   readonly comment?: string;
-  /** The zapped event; absent for a profile zap. */
-  readonly noteId?: string;
-  /** Its first line when it is known, visible and a note-like kind. */
-  readonly snippet?: string;
+  /** `me` only: the recipient's wallet server could not be asked. Not a payment to count, and without `act`. */
+  readonly unverified?: true;
+  /** One `zap` link to what was zapped, as on its notification; absent for a zap of a person. */
+  readonly eventContext?: readonly EventContextLink[];
   /** The zap itself, to answer; absent when it names nobody. */
   readonly act?: ActRef;
 };
@@ -2440,6 +2442,8 @@ export type DmFailedDraft = {
 export type ZapTarget =
   | { readonly k: 'event'; readonly id: string }
   | { readonly k: 'profile'; readonly pubkey: Pubkey };
+/** What a receipt was for; one that names only an address (a live stream, some articles) says so. */
+export type ZapReceiptTarget = ZapTarget | { readonly k: 'address'; readonly address: string };
 export type ZapPhase = 'loading' | 'ready' | 'failed' | 'unsupported';
 export type ZapEvidence = {
   readonly phase: ZapPhase;
@@ -2527,12 +2531,13 @@ export type ZapSender =
 export type ZapReceipt = {
   readonly id: string;
   readonly createdAt: Millis;
-  readonly target: ZapTarget;
+  readonly target: ZapReceiptTarget;
   readonly sender: ZapSender;
   readonly recipient: Pubkey;
   readonly provider?: Pubkey;
   readonly amountMsat: string;
-  readonly verification: 'provider-authorized' | 'ecash';
+  /** `unverified`: the recipient's wallet server could not be asked, so nobody vouches for the zap or its amount. */
+  readonly verification: 'provider-authorized' | 'unverified' | 'ecash';
   readonly recipientProfile: string;
   readonly providerEndpoint: string;
   readonly providerObservedAt: Millis;

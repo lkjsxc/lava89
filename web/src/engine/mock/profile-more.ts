@@ -1,7 +1,7 @@
 import type { ProfileDetailRow, Query } from '../protocol.ts';
 import { byHandle } from './people.ts';
 import type { World } from './world.ts';
-import { mockZap } from './zap-acts.ts';
+import { mockZap, zapLink } from './zap-acts.ts';
 
 // Explicitly mock view models, never injected into the real engine.
 export function profileDetails(w: World, q: Query, owner: string): ProfileDetailRow[] | undefined {
@@ -59,6 +59,12 @@ export function profileDetails(w: World, q: Query, owner: string): ProfileDetail
       },
     ];
   const sent = q.show === 'zaps-sent';
+  const first = w.notes[0]?.id ?? 'c'.repeat(64);
+  const gone = 'd'.repeat(64);
+  const link = (id: string) => {
+    const found = zapLink(w, id, q.account ?? '');
+    return found ? { eventContext: [found] } : {};
+  };
   const act = (handle: string, msat: string, at: number, target: string, comment?: string) =>
     mockZap(
       w,
@@ -73,9 +79,8 @@ export function profileDetails(w: World, q: Query, owner: string): ProfileDetail
       amountMsat: '2100000',
       at: w.base - 120000,
       actor: byHandle(sent ? 'kenji' : 'taro').author,
-      snippet: 'A quiet morning on the timeline.',
-      noteId: 'c'.repeat(64),
-      act: act('taro', '2100000', w.base - 120000, 'c'.repeat(64), 'Lovely morning'),
+      ...link(first),
+      act: act('taro', '2100000', w.base - 120000, first, 'Lovely morning'),
     },
     {
       kind: 'profile-detail',
@@ -84,9 +89,8 @@ export function profileDetails(w: World, q: Query, owner: string): ProfileDetail
       amountMsat: '21000',
       at: w.base - 1200000,
       actor: byHandle('sakura').author,
-      snippet: '今日もおつかれさま。',
-      noteId: 'd'.repeat(64),
-      act: act('sakura', '21000', w.base - 1200000, 'd'.repeat(64)),
+      ...link(gone),
+      act: act('sakura', '21000', w.base - 1200000, gone),
     },
   ];
 }

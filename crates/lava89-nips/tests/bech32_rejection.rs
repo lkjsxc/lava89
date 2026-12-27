@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used)]
 mod common;
 use bech32::{Bech32, Bech32m, ByteIterExt, Fe32, Fe32IterExt, Hrp};
-use lava89_nips::{entity::Entity, zap::ZapRequest};
+use lava89_nips::{entity::Entity, lnurl};
 
 #[test]
 fn extending_length_preserves_case_checksum_variant_and_padding_rejections() {
@@ -19,16 +19,7 @@ fn extending_length_preserves_case_checksum_variant_and_padding_rejections() {
             if hrp == "nprofile" {
                 Entity::decode(encoded).is_ok()
             } else {
-                ZapRequest::parse(&common::event(
-                    9734,
-                    vec![
-                        common::tag(&["p", &common::key(2).public_key()]),
-                        common::tag(&["relays", "wss://relay.example"]),
-                        common::tag(&["lnurl", encoded]),
-                    ],
-                    "",
-                ))
-                .is_ok()
+                lnurl::decode(encoded).is_ok()
             }
         };
         assert!(parse(&original));

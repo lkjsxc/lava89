@@ -29,10 +29,11 @@ pub(super) fn edges(store: &Store, event: &NostrEvent) -> Vec<(&'static str, Str
             .collect();
     }
     if event.kind == 9735 {
-        return match super::zap_visible::receipt_target(event) {
-            Some(super::zaps::Target::Event { id }) => vec![("zap", id)],
-            _ => Vec::new(),
-        };
+        return super::zaps::Target::claimed(event)
+            .and_then(|target| target.reference(store))
+            .map(|id| ("zap", id))
+            .into_iter()
+            .collect();
     }
     let mut seen = BTreeSet::new();
     super::thread::parent(store, event)
@@ -77,7 +78,8 @@ pub(super) fn missing(
             if *left == 0 || missing.len() >= 120 {
                 break;
             }
-            if !seen.insert(id.clone()) {
+            // A zapped address with no revision here is asked for by zap_wants.rs, not by ID.
+            if !is_event_id(&id) || !seen.insert(id.clone()) {
                 continue;
             }
             *left -= 1;

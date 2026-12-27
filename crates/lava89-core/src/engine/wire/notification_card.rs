@@ -60,10 +60,15 @@ impl Group {
             row["emoji"] = wire::emoji::reaction(&e.store, event);
         }
         if event.kind == 9735
-            && let Some(zap) = e.zaps.receipts.get(&e.store, &event.id)
+            && let Some(shown) = e.zaps.receipts.shown(&e.store, &event.id)
         {
+            let zap = shown.receipt;
             row["sats"] = json!(zap.amount_msat / 1000);
-            row["zapReceipt"] = json!(crate::engine::zaps::ReceiptRow::from(zap));
+            let mut receipt = crate::engine::zaps::ReceiptRow::from(zap);
+            if !shown.verified {
+                receipt.verification = crate::engine::zaps::Verification::Unverified;
+            }
+            row["zapReceipt"] = json!(receipt);
             row["actors"] = match &zap.payer {
                 crate::engine::zaps::Sender::Public { pubkey } => {
                     json!([note::author(&rows::author_for(
@@ -78,8 +83,14 @@ impl Group {
                 row["comment"] = json!(comment);
             }
         }
+        let target = if event.kind == 9735 {
+            let zap = e.zaps.receipts.shown(&e.store, &event.id);
+            zap.and_then(|zap| zap.receipt.target.reference(&e.store))
+        } else {
+            crate::engine::acts::target(event)
+        };
         if crate::engine::acts::is_act(event.kind)
-            && let Some(id) = crate::engine::acts::target(event)
+            && let Some(id) = target
         {
             row["sourceId"] = json!(id);
             wire::acts::target(&mut row, e, &id, Some(account));

@@ -50,7 +50,7 @@ export function zapFields(row: Draft, me: string): Partial<Draft> {
   return { sourceId: id, zapReceipt: receipt(target, sender, row.at, row.sats ?? 0, me) };
 }
 
-/** A zap of the reader's article, one of their profile, and one of a note that is not here. */
+/** A zap of the reader's article, one of their profile, one nobody could verify, and one of a note that is not here. */
 export function zapNotifications(w: World, me: string): Draft[] {
   const at = (min: number): number => w.base - min * MIN;
   const article = w.notes.find((n) => n.eventKind === 30023 && n.by.author.pubkey === me);
@@ -75,6 +75,11 @@ export function zapNotifications(w: World, me: string): Draft[] {
     });
   };
   zap('mio', 2, 39, { k: 'profile', pubkey: me }, {});
+  const doubtful = receipt({ k: 'profile', pubkey: me }, byHandle('sam').author, at(3), 5000, me);
+  zap('sam', 3, 5000, doubtful.target as ZapTarget, {
+    zapReceipt: { ...doubtful, verification: 'unverified' },
+    unread: false,
+  });
   if (article) {
     const link: EventContextLink = {
       id: article.id,

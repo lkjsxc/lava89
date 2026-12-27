@@ -34,8 +34,8 @@ Rows come from `zap_flow::ledger`, the accounting-ready projection. It reads
 the existing receipt ledger, not the candidate window: `Receipts::canonical_all`
 yields the canonical retained provider-authorized receipt of each payment
 ([zaps.md](zaps.md#trust-and-amounts)): the signer is the `nostrPubkey` of the
-recipient's verified Lightning address, the request, invoice, description hash,
-amount and target agree (`zaps::receipt`). The payment identity is
+recipient's verified Lightning address, and the request, invoice, amount and
+target agree (`zaps::receipt`). The payment identity is
 (provider, recipient, payment hash); the oldest retained receipt is canonical,
 so a republish lists once, as its original. Scope (recipient or public payer),
 mutes and `until` apply to the authorized record before ordering and cutting to
@@ -52,7 +52,7 @@ tab, and far candidates are checked only when read near. The tab shows the
 count. `amountMsat` is the invoice amount: the provider's word that it was
 paid, not independent proof of settlement.
 
-## Duplicates, mutes, snippets
+## Duplicates, mutes, targets
 
 - One row per logical payment, as above.
 - A row is left out when the reader muted its recipient or its public payer
@@ -61,10 +61,49 @@ paid, not independent proof of settlement.
   encrypted. Public comments are cut at 500 characters.
 - A named zap carries `act`, the exact receipt its Reply and reactions go to
   ([act-rows.md](act-rows.md#zaps)); an unnamed one has none.
-- `snippet` is the first non-empty line of a known, visible note-like target
-  (kinds 1, 42, 1111, 30023) without a content warning; `noteId` alone opens
-  the thread otherwise. Profile zaps carry neither. Address-only zaps are not
-  accepted by the provider check, so never listed.
+- `eventContext` holds one `zap` link to the zapped event, the same link a
+  notification has: ok, loading, missing, deleted, muted and so on. A zap of a
+  person has none.
+
+## What real receipts look like
+
+Of 24,492 receipts from five public relays (14 days to 2026-12-27) the rules
+before that day's change passed 47.6 %. The refused ones were honest, by providers and clients
+that skip what NIP-57 only recommends (owner Post 422653). So now:
+
+- An invoice that does not commit to the request is accepted; the provider's
+  signature ties the two together (`ZapReceipt.committed` records it). 9,121 did not.
+- `lnurl` may be a Lightning address or a URL. It refuses only when it names
+  another endpoint than the recipient's. 5,592 were not bech32.
+- Repeated `k` tags and unusable relay URLs among usable ones are accepted.
+- A request with only an `a` tag (a live stream, some articles) is a zap of that
+  address (`Target::Address`).
+- A receipt whose event is not here is **provisional**: listed and announced, but
+  counted as unverified and not in a note's total. When the event arrives, its
+  author or split, address and kind settle the receipt (`receipt_fit.rs`). The
+  provider is not asked again: it vouched already and may have changed since.
+- A live stream also accepts zaps to the host it names; a service often publishes
+  for the person on air.
+- Another revision of a zapped address is another answer: a refusal is redone.
+- Verdicts are saved only when final. A saved refusal carries the rules it was
+  made by (`cache_zaps.rs`, `RULES`); older ones are checked again and replaced.
+
+Still refused: an unreadable or unsigned request, `p`, `e` or `a` differing from
+the request, another amount, another signer.
+
+## When the wallet server cannot be asked
+
+Of 600 random receipts of those, 88 % could be checked against the recipient's
+server from a browser and 3 % were signed by another key than it names today; most
+of the rest had a server that did not answer. A receipt is **unverified**
+(`Receipts::shown`) when the recipient has a Lightning address, its server gave no
+usable answer, and everything else about the receipt holds. The next real answer
+confirms or removes it. A server that says it has no zaps, a recipient without an
+address and a browser that is offline make nothing unverified.
+
+Notifications, Me and a profile's Zaps show it, marked, without controls. It is in
+no total or ranking and raises no unread mark. Everyone and Following leave it to
+the count: anyone could fill them with amounts nobody vouches for.
 
 ## Bounds
 
@@ -94,6 +133,13 @@ mock scopes. `pnpm shots --scenes=zaps` draws the tab.
 
 ## Limits and next steps
 
+- An article's own total leaves out zaps that name only its address, and a zap that
+  names a replaced revision by `e` stays provisional.
+- A post that splits its zaps among more than 32 people is not checked, so a zap of
+  it is not listed once the post is here (one such post, split 80 ways, was among the
+  real receipts).
+- A missing event's receipts name at most 32 people to ask, and all missing events
+  together 128, so junk receipts can delay the check of a zap whose event is gone.
 - Rows appear only after the recipient's provider is discovered and the
   receipt checked; receipts far from the reading position wait until read near.
 - The total covers the rows in the loaded window, not a time range.

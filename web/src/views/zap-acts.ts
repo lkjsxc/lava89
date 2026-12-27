@@ -1,28 +1,29 @@
 // What a reader can do on a zap where it is a row of its own (owner Post 418302): the same reaction, emoji, Reply and ⋯ as
 // in Notifications (act-controls.ts), on the zap itself. An anonymous or private zap names nobody to answer, so its row
 // has none.
-import type { ActRef, NoteRow } from '../engine/protocol.ts';
+import type { ActRef, EventContextLink, NoteRow } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { actControls } from './act-controls.ts';
 import { withCountActions } from './count-actions.ts';
+import type { NoteImageQueue } from './note-image-queue.ts';
 import type { ViewEnv } from './registry.ts';
+import { zapSubject } from './zap-subject.ts';
 
 const momentOf = (act: ActRef) =>
   act.at === undefined ? {} : { moment: { actor: act.actor, at: act.at } };
 
-/** The last line of a zap in a list: what was zapped, then the zap's controls at the right end. */
+/** The end of a zap in a list: what was zapped, then the zap's controls at the right end. They share a line with words
+ * (a zap of a person, a post that is not here) and stand under a card. */
 export function zapFoot(
-  what: HTMLElement | null,
+  link: EventContextLink | undefined,
   act: ActRef | undefined,
   env: ViewEnv,
-): HTMLElement | null {
-  if (!what && !act) return null;
-  return h(
-    'div',
-    { class: 'zfoot' },
-    what,
-    act ? actControls(act, env, { placement: 'line', ...momentOf(act) }) : null,
-  );
+  queueImage?: NoteImageQueue,
+): HTMLElement[] {
+  const what = zapSubject(link, env, queueImage);
+  const controls = act ? actControls(act, env, { placement: 'line', ...momentOf(act) }) : null;
+  if (link?.state !== 'ok') return [h('div', { class: 'zfoot' }, what, controls)];
+  return controls ? [what, h('div', { class: 'zfoot' }, controls)] : [what];
 }
 
 const drawn = new WeakMap<HTMLElement, string>();

@@ -25,8 +25,8 @@ A trusted row is a provider-authorized receipt, not independent evidence that
 a Lightning payment settled. The recipient's verified kind-0 lud16/lud06 metadata
 selects an HTTPS LNURL endpoint. Its fresh, bounded response authorizes the
 receipt signer through nostrPubkey. Receipt/request signatures, BOLT11 signature,
-amount, exact description hash, recipient and signed target/split membership
-must agree before an amount or identified actor reaches counts or notifications.
+amount, recipient and signed target/split membership must agree before an amount
+or identified actor reaches counts or notifications ([what is accepted](zap-flow.md#what-real-receipts-look-like)).
 
 Duplicates share (provider, recipient, payment hash). The oldest valid receipt,
 then lexicographically smallest id, is canonical across targets. A second event
@@ -50,7 +50,7 @@ Signed receipt events remain ordinary persisted events.
 ## Protocol
 
 Exact additive fields are recorded in [engine-proposals.md](engine-proposals.md).
-Target is {k:"event",id} or {k:"profile",pubkey}.
+Target is {k:"event",id} or {k:"profile",pubkey}; a receipt row can also say {k:"address",address}.
 
 - zap.quote {req,query:{target,amountMsat?}} returns provider/split evidence.
 - zap.receipts {req,query:{target,before?,limit}} returns at most 200 trusted rows.
