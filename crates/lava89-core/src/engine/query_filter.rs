@@ -87,6 +87,8 @@ fn planned_filter(store: &Store, q: &Query, local: bool) -> NostrFilter {
                 Some("articles") => super::query_predicates::article_kinds(q),
                 Some("lists") => PUBLIC_LIST_KINDS.to_vec(),
                 Some("all") => vec![],
+                // A comment always answers something, so it is listed with a person's replies, not their posts.
+                Some("replies" | "media") => vec![1, 1111, 30023],
                 _ if profile_posts(q) && q.filters.reposts != Some(false) => {
                     feed_kinds(Feed::ProfilePosts)
                 }

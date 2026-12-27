@@ -7,6 +7,10 @@ use crate::{
     store::{Event, Store},
 };
 use lava89_protocol::{NostrEvent, NostrFilter, reply_parent};
+/// A NIP-22 comment answers its subject whatever its tags look like to NIP-10.
+fn answers(e: &NostrEvent) -> bool {
+    e.kind == 1111 || reply_parent(e).is_some()
+}
 pub(super) fn matches_extra(e: &NostrEvent, q: &Query) -> bool {
     matches_fields(e, q, false)
 }
@@ -18,7 +22,7 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
         && (f.since.is_some_and(|s| e.created_at < s)
             || f.until.is_some_and(|u| e.created_at > u)
             || f.reposts.is_some_and(|v| (e.kind == 6) != v)))
-        || f.replies.is_some_and(|v| reply_parent(e).is_some() != v)
+        || f.replies.is_some_and(|v| answers(e) != v)
         || f.media
             .is_some_and(|v| !lava89_protocol::embedded_media_attachments(e).is_empty() != v)
         || (f.show.as_deref() != Some("articles")
@@ -50,8 +54,8 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
         || (!repost_target
             && q.source == Source::Profile
             && match f.show.as_deref() {
-                None | Some("posts") => reply_parent(e).is_some(),
-                Some("replies") => reply_parent(e).is_none(),
+                None | Some("posts") => answers(e),
+                Some("replies") => !answers(e),
                 Some("media") => !super::rich::has(e, "image") && !super::rich::has(e, "video"),
                 _ => false,
             })
