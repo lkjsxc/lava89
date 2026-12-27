@@ -22,7 +22,7 @@ pub fn provider(binding: Binding, response: &HttpResponse, now: u64) -> Result<P
         return Err(Failure::Unsupported);
     }
     let key = zap_key(&value)?;
-    let pay = pay_fields(value, binding.address.as_deref(), Ok(key))?;
+    let pay = pay_fields(value, Ok(key))?;
     Ok(Provider {
         binding,
         nostr_pubkey: pay.nostr_pubkey?,
@@ -57,14 +57,10 @@ fn zap_key(v: &Value) -> Result<String> {
     Ok(key.into())
 }
 
-pub(crate) fn pay_document(
-    endpoint: &str,
-    address: Option<&str>,
-    response: &HttpResponse,
-) -> Result<PayDocument> {
+pub(crate) fn pay_document(endpoint: &str, response: &HttpResponse) -> Result<PayDocument> {
     let value = response_document(endpoint, response)?;
     let key = zap_key(&value);
-    pay_fields(value, address, key)
+    pay_fields(value, key)
 }
 
 fn response_document(endpoint: &str, response: &HttpResponse) -> Result<Value> {
@@ -84,11 +80,12 @@ fn response_document(endpoint: &str, response: &HttpResponse) -> Result<Value> {
     Ok(v)
 }
 
-fn pay_fields(
-    v: Value,
-    address: Option<&str>,
-    nostr_pubkey: Result<String>,
-) -> Result<PayDocument> {
+/// Some servers write null for an optional field they leave out.
+fn optional<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
+    v.get(key).filter(|value| !value.is_null())
+}
+
+fn pay_fields(v: Value, nostr_pubkey: Result<String>) -> Result<PayDocument> {
     let callback = https(text(&v, "callback")?)?;
     if callback
         .query_pairs()
@@ -104,14 +101,13 @@ fn pay_fields(
     if min > MAX_MSAT {
         return Err(Failure::Unsupported);
     }
-    let comment = v
-        .get("commentAllowed")
+    let comment = optional(&v, "commentAllowed")
         .map(|c| c.as_u64().ok_or(Failure::Rejected))
         .transpose()?
         .unwrap_or(0);
-    if let Some(payer) = v.get("payerData") {
+    if let Some(payer) = optional(&v, "payerData") {
         let fields = payer.as_object().ok_or(Failure::Rejected)?;
-        for requirements in fields.values() {
+        for requirements in fields.values().filter(|field| !field.is_null()) {
             let mandatory = requirements
                 .get("mandatory")
                 .and_then(Value::as_bool)
@@ -121,7 +117,7 @@ fn pay_fields(
             }
         }
     }
-    let description = metadata(text(&v, "metadata")?, address)?;
+    let description = metadata(text(&v, "metadata")?)?;
     Ok(PayDocument {
         nostr_pubkey,
         callback: callback.to_string(),
@@ -137,7 +133,9 @@ fn text<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
 fn number(v: &Value, key: &str) -> Result<u64> {
     v.get(key).and_then(Value::as_u64).ok_or(Failure::Rejected)
 }
-fn metadata(raw: &str, expected: Option<&str>) -> Result<String> {
+/// The address in `text/identifier` is not compared. This answer came from the server that the signed profile names;
+/// Primal leaves the address out, and a person's own domain names the wallet it forwards to.
+fn metadata(raw: &str) -> Result<String> {
     let parsed: Value = serde_json::from_str(raw).map_err(|_| Failure::Rejected)?;
     let entries = parsed.as_array().ok_or(Failure::Rejected)?;
     if entries.len() > 32 {
@@ -145,7 +143,6 @@ fn metadata(raw: &str, expected: Option<&str>) -> Result<String> {
     }
     let mut plain = None;
     let mut image = false;
-    let mut address = expected.is_none();
     for entry in entries {
         let pair = entry
             .as_array()
@@ -165,18 +162,8 @@ fn metadata(raw: &str, expected: Option<&str>) -> Result<String> {
                 }
                 image = true;
             }
-            "text/identifier" | "text/email" => {
-                address |= expected
-                    .zip(pair[1].as_str())
-                    .is_some_and(|(expected, actual)| {
-                        super::endpoint::address_matches(expected, actual)
-                    });
-            }
             _ => {}
         }
-    }
-    if !address {
-        return Err(Failure::Rejected);
     }
     plain.ok_or(Failure::Rejected)
 }

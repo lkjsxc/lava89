@@ -118,7 +118,7 @@ fn read(
         return Err(Failure::Rejected);
     }
     let claimed = details.lnurl.as_deref().and_then(claimed_endpoint);
-    if claimed.is_some_and(|endpoint| endpoint != binding.endpoint) {
+    if claimed.is_some_and(|endpoint| !endpoint.eq_ignore_ascii_case(&binding.endpoint)) {
         return Err(Failure::Untrusted);
     }
     let target_value = match (&details.event, &details.address) {

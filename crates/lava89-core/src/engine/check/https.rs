@@ -4,14 +4,14 @@ use lava89_nips::identity::Identifier;
 
 pub(super) enum Lookup {
     Name(Name),
-    Lightning { endpoint: String, address: String },
+    Lightning { endpoint: String },
 }
 
 impl Lookup {
     pub(super) fn url(&self) -> String {
         match self {
             Self::Name(name) => name.id.url(),
-            Self::Lightning { endpoint, .. } => endpoint.clone(),
+            Self::Lightning { endpoint } => endpoint.clone(),
         }
     }
 }
@@ -70,7 +70,7 @@ impl Reader<'_> {
             }));
         }
         if mode == Mode::ResolveHttps {
-            return Ok(Plan::Get(Lookup::Lightning { endpoint, address }));
+            return Ok(Plan::Get(Lookup::Lightning { endpoint }));
         }
         Ok(Plan::Done(Outcome::Lightning {
             pay: PayEvidence::unknown(EvidenceStatus::Unavailable),
@@ -96,15 +96,13 @@ impl Reader<'_> {
         });
         match lookup {
             Lookup::Name(name) => self.resolved(name, response),
-            Lookup::Lightning { endpoint, address } => {
+            Lookup::Lightning { endpoint } => {
                 let pay = response
                     .and_then(|response| {
-                        zaps::pay_document(&endpoint, Some(&address), &response).map_err(|error| {
-                            match error {
-                                Failure::TooLarge => Error::TooLarge,
-                                Failure::Unsupported => Error::Unsupported,
-                                _ => Error::InvalidDocument,
-                            }
+                        zaps::pay_document(&endpoint, &response).map_err(|error| match error {
+                            Failure::TooLarge => Error::TooLarge,
+                            Failure::Unsupported => Error::Unsupported,
+                            _ => Error::InvalidDocument,
                         })
                     })
                     .map(|doc| {

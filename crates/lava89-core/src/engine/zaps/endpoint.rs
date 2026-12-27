@@ -48,19 +48,16 @@ pub fn binding(store: &Store, recipient: &str) -> Result<Binding> {
         address,
     })
 }
+/// The endpoint and the canonical form of a Lightning address. Names are lowercase (LUD-16); people type capitals.
 pub(crate) fn address_endpoint(address: &str) -> Result<(url::Url, String)> {
-    let endpoint = lightning_address(address)?;
-    let name = address.rsplit_once('@').ok_or(Failure::Rejected)?.0;
-    let name = if name.is_empty() { "_" } else { name };
-    let canonical = format!("{name}@{}", endpoint.host_str().ok_or(Failure::Rejected)?);
-    Ok((endpoint, canonical))
-}
-fn lightning_address(address: &str) -> Result<url::Url> {
     if address.len() > 320 {
         return Err(Failure::TooLarge);
     }
     let (name, domain) = address.rsplit_once('@').ok_or(Failure::Rejected)?;
-    let name = if name.is_empty() { "_" } else { name };
+    let name = match name {
+        "" => "_".to_owned(),
+        name => name.to_ascii_lowercase(),
+    };
     if name.len() > 128
         || !name.bytes().all(|b| {
             b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b'.' | b'+')
@@ -74,29 +71,6 @@ fn lightning_address(address: &str) -> Result<url::Url> {
     }
     let mut endpoint = https(&format!("https://{domain}/"))?;
     endpoint.set_path(&format!("/.well-known/lnurlp/{name}"));
-    Ok(endpoint)
-}
-
-/// LUD-16 tags may be stripped by the service; domains compare canonically.
-pub(super) fn address_matches(expected: &str, actual: &str) -> bool {
-    let Ok(endpoint) = lightning_address(actual) else {
-        return false;
-    };
-    let Some((name, _)) = actual.rsplit_once('@') else {
-        return false;
-    };
-    let name = if name.is_empty() { "_" } else { name };
-    let Some(domain) = endpoint.host_str() else {
-        return false;
-    };
-    let canonical = format!("{name}@{domain}");
-    if canonical == expected {
-        return true;
-    }
-    let Some((expected_name, expected_domain)) = expected.rsplit_once('@') else {
-        return false;
-    };
-    expected_name
-        .split_once('+')
-        .is_some_and(|(base, _)| canonical == format!("{base}@{expected_domain}"))
+    let canonical = format!("{name}@{}", endpoint.host_str().ok_or(Failure::Rejected)?);
+    Ok((endpoint, canonical))
 }
