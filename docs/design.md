@@ -452,8 +452,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   goes closer. The scale runs from a 32px picture to 256 times its size; let go within 5% of the fit, it fits.
   From four screen pixels per picture pixel the pixels show as they are.
 - A picture's box has its final size before the file loads, tinted `--hold`
-  (the note's dimensions, otherwise 3:2); a picture of unknown size keeps the
-  box's height when it arrives, so nothing below moves. A file that cannot
+  (the note's dimensions, otherwise 3:2). A picture of unknown size only ever makes the box smaller: a narrower one
+  keeps the height, a wider one takes its own height, whole and without bands, and the reading place is held. Only
+  a strip wider than 8:1 keeps an 8:1 box. A picture posted here carries its size. A file that cannot
   be had leaves its box with the host's name; a custom emoji, its code.
 - Action row in `--faint` at rest: reply, repost (menu: repost, quote),
   reaction, zap in four equal slots with their counts, then pick an emoji, bookmark and more on the same rhythm, at least 44px apart where the row has 400px. At 440px of tile or less the bookmark folds into the
