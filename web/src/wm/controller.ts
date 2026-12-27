@@ -26,7 +26,7 @@ import { startResize } from './resize.ts';
 import type { Space } from './spaces.ts';
 import { createTabDrag } from './tab-drag.ts';
 import { tabMove } from './tab-move.ts';
-import { openTabSearch, type TabFinder } from './tab-search.ts';
+import { openTabSearch, searchButton, type TabFinder } from './tab-search.ts';
 import { createTouch } from './touch.ts';
 
 export type { Wm } from './controller-api.ts';
@@ -253,7 +253,7 @@ export function createWmController(
     reopen,
     open: openFrom,
     compose,
-    search: () => openTabSearch(host.layer, finder),
+    search: () => openTabSearch(host.layer, finder, searchButton(host.bar)),
     host: host.app,
     jjEnabled: () => env.settings.get().jjEscape,
   });

@@ -140,8 +140,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - The account is pressed anywhere in the room around its face (34px; 40 by 38 on a touch screen), padding
   included; so are the people in its menu (rows of 36px) and the Accounts tab's names (44px; 52px on a touch screen).
   Each account card puts its actions on a line of their own under the name, inside the card, Remove at the far end.
-- Menus from the bar's right end hang under their button, right edges together; the bar's tab search button opens
-  tab search there (its key, over the tile), each kept 4px inside the window (owner, 2026-11-25).
+- Menus from the bar's right end hang under their button, right edges together; tab search
+  hangs from its button the same way, opened by a press or by its key (owner Post 418843), each kept 4px inside the
+  window (owner, 2026-11-25).
 - The bar's right end holds New tab ("+"), tab search and Post, one size and rhythm, then the account. New tab opens
   New tab in the focused tile, as `Alt+Shift+N` does (lead/Claude, 2026-12-02).
   Dragging New tab from the bar or a tile's menu places a fresh tab in a strip, a tile or a split. Escape or
@@ -188,7 +189,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   states are layout: saved, shared by browser tabs on the workspace, kept through a reload, cleared by a reset.
 - The tile that keys go to is marked; `Alt+Shift` chords move between tabs
   and tiles, reopen (the closed-tab list survives a reload) and open. `X`
-  closes the tab in front. `O` opens tab search over the tile: open tabs,
+  closes the tab in front. `O` opens tab search at the bar's button: open tabs,
   then what a new tab could be; Enter goes there. An empty query omits kinds already open in this tile.
   Double-clicking or double-tapping the empty space after the last tab, or below the last tab in a column,
   opens New tab in that tile when its tabs fit. A single press leaves the current tab and focus in place.
