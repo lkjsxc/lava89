@@ -165,3 +165,60 @@ fn profile_posts_hydrates_missing_target_and_inserts_it_at_the_repost_time() -> 
     reposted(inserted, &original, &repost);
     Ok(())
 }
+
+#[test]
+fn a_persons_comments_are_listed_with_their_replies_and_say_what_they_answer() -> Test {
+    let tag = |values: &[&str]| values.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>();
+    let article = event(1, 10, 30023, "article", vec![tag(&["d", "a"])])?;
+    let own = event(2, 20, 1, "authored", vec![])?;
+    let comment = event(
+        2,
+        30,
+        1111,
+        "a comment https://pic.example/a.png",
+        vec![
+            tag(&["E", &article.id]),
+            tag(&["K", "30023"]),
+            tag(&["e", &article.id]),
+            tag(&["k", "30023"]),
+        ],
+    )?;
+    let page = event(
+        2,
+        40,
+        1111,
+        "on a web page",
+        vec![
+            tag(&["I", "https://page.example/"]),
+            tag(&["K", "web"]),
+            tag(&["i", "https://page.example/"]),
+            tag(&["k", "web"]),
+        ],
+    )?;
+    let mut engine = Engine::new();
+    put(&mut engine, &[&article, &own, &comment, &page]);
+    for (show, expected) in [
+        ("posts", vec![&own.id]),
+        ("replies", vec![&page.id, &comment.id]),
+        ("media", vec![&comment.id]),
+    ] {
+        let mut session = Session::default();
+        open(
+            &mut session,
+            &mut engine,
+            show,
+            profile(&own.pubkey, &own.pubkey, show),
+            50_000,
+        )?;
+        let shown = notes(&output(&mut session, &mut engine)?);
+        assert_eq!(ids(&shown), expected, "{show}");
+        if show == "replies" {
+            assert_eq!(shown[1]["eventKind"], 1111);
+            let parent = &shown[1]["eventContext"][0];
+            assert_eq!(parent["relation"], "reply");
+            assert_eq!(parent["state"], "ok");
+            assert_eq!(parent["id"], article.id);
+        }
+    }
+    Ok(())
+}

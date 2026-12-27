@@ -48,7 +48,7 @@ export function projectActivity(
     const kind = row.eventKind ?? 1;
     const base = { event: row.id, at: row.at };
     let verb: ActivityVerb;
-    if ([1, 42, 1111, 30023].includes(kind)) verb = row.replyTo ? 'reply' : 'post';
+    if ([1, 42, 1111, 30023].includes(kind)) verb = row.replyTo || kind === 1111 ? 'reply' : 'post';
     else if (kind === 7) verb = 'reaction';
     else if (kind === 6 || kind === 16) verb = 'repost';
     else if (kind === 9321) verb = 'zap';

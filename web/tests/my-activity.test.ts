@@ -90,3 +90,7 @@ it('orders own events and records, excludes DMs and hidden text, and filters', (
   expect(items[3]?.snippet).toBe('The terminal note.');
   expect(items.filter((r) => matchesActivity(r, 'follows'))).toHaveLength(1);
 });
+it('calls a comment a reply, also when what it answers is not here', () => {
+  const comment = { ...note(), author: actor, eventKind: 1111, replyTo: undefined };
+  expect(projectActivity([comment], actor.pubkey, [])[0]?.verb).toBe('reply');
+});
