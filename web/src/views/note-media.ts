@@ -29,19 +29,27 @@ export function disposeNoteImages(root: HTMLElement): void {
   }
 }
 
-/** A picture of unknown size has loaded into its 3:2 box. The box keeps its height, so nothing below moves: a
- * narrower picture takes the box in to its own width, a wider one fills the box (cropped at the sides) unless it is
- * a strip, which stays whole. */
-function settle(box: HTMLElement, img: HTMLImageElement): void {
-  const r = img.naturalWidth / img.naturalHeight;
-  const height = box.getBoundingClientRect().height;
-  if (!Number.isFinite(r) || !height) return;
-  if (r < 1.5) {
+const UNKNOWN = 1.5; // the box of a file whose size nobody said
+const WIDEST = 8; // a longer strip stays whole inside a box of this shape, so it can still be pressed
+
+/** A file of unknown size has said its size in its 3:2 box. The box only ever gets smaller: a narrower picture keeps
+ * the height and takes the box in to its own width; a wider one is drawn as if its size had been known, so the box
+ * gives up the height it does not fill. The list keeps the reader's place (feed-place.ts). */
+function settle(box: HTMLElement, w: number, h: number): void {
+  const r = w / h;
+  if (!Number.isFinite(r) || r <= 0) return;
+  if (r < UNKNOWN) {
+    const { height } = box.getBoundingClientRect();
+    if (!height) return;
     box.style.height = `${height}px`;
     box.style.width = `${Math.max(height * r, 40)}px`;
     box.style.aspectRatio = 'auto';
+  } else {
+    box.style.setProperty('--r', Math.min(WIDEST, r).toFixed(4));
+    box.style.setProperty('--w', `${w}px`);
   }
-  if (r < 2.4) box.classList.remove('fit');
+  box.classList.toggle('fit', r > WIDEST);
+  box.dispatchEvent(new Event('note-geometry-changed', { bubbles: true }));
 }
 
 export function mediaGrid(
@@ -78,12 +86,12 @@ export function mediaGrid(
     // size gets a 3:2 box and is fitted into it whole. Several share a grid of squares.
     const size = m.w && m.h ? { w: m.w, h: m.h } : mediaSize(m.thumb ?? m.url);
     const sized = size !== undefined;
-    const ratio = size ? Math.min(4, Math.max(0.4, size.w / size.h)) : 1.5;
+    const ratio = size ? Math.min(WIDEST, Math.max(0.4, size.w / size.h)) : UNKNOWN;
     const style = one
       ? `--r:${ratio.toFixed(4)};${size ? `--w:${size.w}px;` : ''}`
       : 'aspect-ratio:1 / 1;';
     const box: HTMLElement = h('a', {
-      class: one && !sized ? 'mbox fit' : 'mbox',
+      class: one && (!size || size.w / size.h > WIDEST) ? 'mbox fit' : 'mbox',
       href: m.url,
       target: '_blank',
       rel: 'noopener noreferrer',
@@ -139,7 +147,7 @@ export function mediaGrid(
         const loaded = (): void => {
           if (img.parentElement !== box) return;
           learnMediaSize(m.thumb ?? m.url, img.naturalWidth, img.naturalHeight);
-          if (one && !sized) settle(box, img);
+          if (one && !sized) settle(box, img.naturalWidth, img.naturalHeight);
         };
         if (m.type === 'image') img.addEventListener('load', loaded);
         if (done) img.addEventListener('load', done, { once: true });
@@ -173,6 +181,9 @@ export function mediaGrid(
         preload: still ? 'none' : 'metadata',
         muted: true,
         playsinline: true,
+      });
+      video.addEventListener('loadedmetadata', () => {
+        if (one && !sized) settle(box, video.videoWidth, video.videoHeight);
       });
       box.append(video, h('span', { class: 'mplay' }, icon('play')));
       loadPlayable(video, m.url, gone, {

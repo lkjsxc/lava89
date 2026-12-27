@@ -9,7 +9,7 @@ import { type Key, t } from '../shared/i18n.ts';
 import { SERVER_CHOICES } from '../shared/media-servers.ts';
 import { editMark, placeNote, readUpload } from './compose-media-edit.ts';
 import { serverWords } from './compose-media-servers.ts';
-import { draftPicture } from './compose-picture.ts';
+import { draftPicture, withSize } from './compose-picture.ts';
 import { uploadFailure } from './failure-words.ts';
 import type { Edit } from './image-edit-geometry.ts';
 import { openImageEditor } from './image-editor.ts';
@@ -161,7 +161,7 @@ export function createAttachments(
         if (reported?.startsWith('https://') && URL.canParse(reported)) target = reported;
         showFailure(uploadFailure(result.error));
       } else {
-        item.done = result.uploaded;
+        item.done = withSize(result.uploaded, item.el);
         item.el.classList.add('done');
         status.textContent = hostOf(target);
         if (result.uploaded.type === 'image' && !item.local) {
