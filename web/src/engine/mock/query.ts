@@ -13,8 +13,8 @@ import { relayHead, servedBy } from './relays.ts';
 import { noteRow, pendingProfile, personRow, profileRow, type RowOpts } from './rows.ts';
 import { explicitPeople, matchesLanguage, searchPeople } from './search.ts';
 import type { MNote, World } from './world.ts';
+import { zapThread } from './zap-acts.ts';
 export type Entry = { readonly key: string; row(): Row };
-
 const LISTS: Record<string, readonly string[]> = {
   photographers: ['aoi', 'marco', 'ichiro', 'mio'],
 };
@@ -180,7 +180,7 @@ function thread(w: World, q: Query, me: string): Entry[] {
       ? w.notes.find((n) => q.ref === `note1${n.id.slice(0, 58)}`)?.id
       : undefined);
   const focus = w.byId.get(id ?? '');
-  if (!focus) return [];
+  if (!focus) return zapThread(w, id, me);
   const up: MNote[] = [];
   for (
     let p = focus.re ? w.byId.get(focus.re) : undefined;

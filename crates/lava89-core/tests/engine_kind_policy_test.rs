@@ -130,7 +130,7 @@ fn feed_filters_and_selected_kinds_match_their_sources() {
     let key = generate_secret_key();
     let mut store = Store::new(100);
     let mut account = String::new();
-    for (index, kind) in [1, 42, 6, 16, 7, 9735, 30023, 30311, 30000, 4]
+    for (index, kind) in [1, 42, 1111, 6, 16, 7, 9735, 30023, 30311, 30000, 4]
         .into_iter()
         .enumerate()
     {
@@ -145,7 +145,7 @@ fn feed_filters_and_selected_kinds_match_their_sources() {
         (Source::Search, vec![1, 6, 30023]),
         (Source::Profile, vec![1, 6, 16, 30023]),
         (Source::Thread, vec![1, 42]),
-        (Source::Notifications, vec![1, 42, 6, 16, 7, 9735]),
+        (Source::Notifications, vec![1, 42, 1111, 6, 16, 7, 9735]),
         (Source::Following, vec![0, 3]),
         (Source::Followers, vec![3]),
         (Source::Channels, vec![40]),

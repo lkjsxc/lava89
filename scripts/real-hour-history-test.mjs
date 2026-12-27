@@ -14,7 +14,7 @@ const event = (n, extra = {}) => ({ id: id(n), pubkey: id(91), created_at: 150, 
 const span = { since: 100, until: 200 }, startedAt = 1000000, cutoff = 1001000;
 function basis(note = event(2)) {
   const query = { relay: 'ws://owned.test/a', at: startedAt - 10, subscription: 'n',
-    filters: [{ kinds: [1, 42, 6, 16, 7, 9735], '#p': [account.pubkey], ...span }], eoseAt: startedAt + 5 };
+    filters: [{ kinds: [1, 42, 1111, 6, 16, 7, 9735], '#p': [account.pubkey], ...span }], eoseAt: startedAt + 5 };
   return { source: 'notifications', account, plan: { ids: [note.id], minimum: 1 }, span,
     control: { events: [note], seenOn: { [note.id]: [query.relay] }, firstSeenOn: { [note.id]: { [query.relay]: cutoff + 20 } },
       responses: [{ status: 'eose', relay: query.relay }], budget: { exhausted: false } },

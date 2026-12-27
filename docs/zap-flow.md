@@ -59,6 +59,8 @@ paid, not independent proof of settlement.
   (public and private mute lists).
 - Anonymous zaps name nobody; private (DIP-03) zaps also keep their comment
   encrypted. Public comments are cut at 500 characters.
+- A named zap carries `act`, the exact receipt its Reply and reactions go to
+  ([act-rows.md](act-rows.md#zaps)); an unnamed one has none.
 - `snippet` is the first non-empty line of a known, visible note-like target
   (kinds 1, 42, 1111, 30023) without a content warning; `noteId` alone opens
   the thread otherwise. Profile zaps carry neither. Address-only zaps are not

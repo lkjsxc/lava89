@@ -1,5 +1,5 @@
-// The top bar's tab search hangs under its button, right edges together, kept inside the window at any width; the
-// same field opened by its key stays over the tile. The account menu hangs from the face the same way.
+// The top bar's tab search hangs under its button, right edges together, kept inside the window at any width, by a
+// press or by its key (owner Post 418843). The account menu hangs from the face the same way.
 import { afterEach, expect, it, vi } from 'vitest';
 import { createTopBar } from '../src/ui/topbar.ts';
 import { openTabSearch, type TabFinder } from '../src/wm/tab-search.ts';
@@ -47,7 +47,7 @@ it.each([
   expect(Number.parseFloat(el.style.top)).toBe(35);
   openTabSearch(layer, finder(tile), button); // the button again closes it
   expect(layer.querySelector('.tsearch')).toBeNull();
-  // Its key opens it over the tile, at the tile's left.
+  // Without a button it opens over the tile, at the tile's left.
   openTabSearch(layer, finder(tile));
   expect(layer.querySelector<HTMLElement>('.tsearch')!.style.left).toBe('4px');
   vi.unstubAllGlobals();

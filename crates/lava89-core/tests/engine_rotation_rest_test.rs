@@ -80,7 +80,7 @@ fn answered_profile_total_and_account_lookup_yield_to_live_notifications() {
     let account = "a".repeat(64);
     let target = "b".repeat(64);
     let mut notifications = NostrFilter {
-        kinds: Some(vec![1, 6, 7, 16, 42, 9735]),
+        kinds: Some(vec![1, 6, 7, 16, 42, 1111, 9735]),
         limit: Some(200),
         ..Default::default()
     };

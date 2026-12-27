@@ -140,8 +140,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - The account is pressed anywhere in the room around its face (34px; 40 by 38 on a touch screen), padding
   included; so are the people in its menu (rows of 36px) and the Accounts tab's names (44px; 52px on a touch screen).
   Each account card puts its actions on a line of their own under the name, inside the card, Remove at the far end.
-- Menus from the bar's right end hang under their button, right edges together; the bar's tab search button opens
-  tab search there (its key, over the tile), each kept 4px inside the window (owner, 2026-11-25).
+- Menus from the bar's right end hang under their button, right edges together; tab search
+  hangs from its button the same way, opened by a press or by its key (owner Post 418843), each kept 4px inside the
+  window (owner, 2026-11-25).
 - The bar's right end holds New tab ("+"), tab search and Post, one size and rhythm, then the account. New tab opens
   New tab in the focused tile, as `Alt+Shift+N` does (lead/Claude, 2026-12-02).
   Dragging New tab from the bar or a tile's menu places a fresh tab in a strip, a tile or a split. Escape or
@@ -188,7 +189,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   states are layout: saved, shared by browser tabs on the workspace, kept through a reload, cleared by a reset.
 - The tile that keys go to is marked; `Alt+Shift` chords move between tabs
   and tiles, reopen (the closed-tab list survives a reload) and open. `X`
-  closes the tab in front. `O` opens tab search over the tile: open tabs,
+  closes the tab in front. `O` opens tab search at the bar's button: open tabs,
   then what a new tab could be; Enter goes there. An empty query omits kinds already open in this tile.
   Double-clicking or double-tapping the empty space after the last tab, or below the last tab in a column,
   opens New tab in that tile when its tabs fit. A single press leaves the current tab and focus in place.
@@ -259,10 +260,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   event ID; a reaction, repost or zap row's … has neither. A Relay tab copies its address from the head only.
 - A "…" never opens a single choice: that choice is the button itself, or it goes when the row already has it
   (2026-12-10, after Post 196288; `web/scripts/check-menus.ts`). A direct message has Reply and Copy text; a
-  conversation head has Add a person (off, saying why, at 32 people). A zap in Notifications or Activity, a reaction,
-  repost or zap drawn as a row, and an act without an exact id have no "…" for Timeline around this: their time
-  opens it. A "…" that holds one item only in an unusual state (a profile's on an engine before contract 24 without a
-  petname) and the composer's Edit when empty, which asks before it replaces a draft, stay.
+  conversation head has Add a person (off, saying why, at 32 people). A reaction or repost drawn as a row, an unnamed
+  zap, and an act without an exact id have no "…" for Timeline around this: their time opens it. A "…" that
+  holds one item only in an unusual state (a profile's on an engine before contract 24 without a petname) and the
+  composer's Edit when empty, which asks before it replaces a draft, stay.
 - A saved arrangement is the reader's until they reset it (Settings: Layout); one never rearranged takes up a
   new default once.
   Reset closes the tabs the default lacks the ordinary way, so what they held
@@ -828,8 +829,37 @@ explains how built-in hints coexist with Vimium.
   name, a faint chevron, recipient face and name,
   each name cut on its own, and the time at the end of that line. An anonymous or private payer is a muted italic word.
 - The public comment follows in body text and wraps. The zapped note's first line follows as a muted one-line quote with
-  a 2px rule; it opens the thread. A note not yet loaded says "Zapped note"; a profile zap has no third line.
+  a 2px rule; it opens the thread. A note not yet loaded says "Zapped note"; a profile zap has no such quote.
+- A named zap ends that third line with its own controls (next section); they never add a line to a zap of a note.
 - Checks and limits are in [zap-flow.md](zap-flow.md).
+
+## Answering a zap
+
+Owner Post 418302 (2026-12-27): a zap can be answered as a note can. The words of a zap are the zapper's, though a wallet
+server signs the receipt, so every answer goes to the zapper. The same controls stand on a zap in Notifications,
+Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread.
+
+| Action | Offered | Where, or why not |
+| --- | --- | --- |
+| Reply | yes | in Repost's place; opens the zap's thread with the field ready ([tags](act-rows.md#zaps)) |
+| React, emoji | yes | as on a reaction or repost; in "…" on a narrow row, until the heart is on |
+| Repost, quote | no | other clients show a receipt as a bare event |
+| Zap back | yes | in "…", to the zapper's profile; a zap of the receipt would pay the wallet server |
+| Open profile | yes | the face and the name, as everywhere; no second button |
+| Copy link | yes | in "…"; no raw ID (owner Post 196288) |
+| Mute | yes | in "…", the zapper |
+
+- The heart and the emoji stay in the columns they have on every act row. In the zap's own thread Reply leads, as on a
+  post, with a post's button size, and the reactions are chips under it, so an emoji picked there can be taken back.
+- "…" also opens the zap itself (not in its own thread) and its moment, as on other acts. The reader's own zap offers
+  neither a zap nor a mute of themselves.
+- An anonymous or private zap has no controls: nobody is named to receive an answer.
+- The zap's thread shows the amount and words as the zapper's post, then what was zapped under it (a zap of a profile
+  names the person after the amount), then the answers.
+- A profile's Zaps use the Zaps tab's row. Received ones leave out the recipient; sent ones name both, as the controls
+  answer the sender.
+- A line at the foot of the payment form has no buttons: a press opens the zap, where the controls are.
+- An answer to the reader's own zap arrives in Notifications as a reply, and a reaction there says "your zap".
 
 ## Posting rhythm
 

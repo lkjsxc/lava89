@@ -5,6 +5,7 @@ import { clockOf, dayOf } from '../shared/format.ts';
 import { type Child, h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { actWords } from './act-context.ts';
 import { nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import type { ThreadLook } from './thread-plan.ts';
@@ -49,7 +50,11 @@ export function compactBody(row: NoteRow, env: ViewEnv): HTMLElement {
     h(
       'div',
       { class: 'text' },
-      row.cw !== undefined ? t('note.cw', { reason: row.cw }) : segments(row.segments, env, true),
+      row.cw !== undefined
+        ? t('note.cw', { reason: row.cw })
+        : row.selfAct
+          ? actWords(row.selfAct)
+          : segments(row.segments, env, true),
       extra
         ? h(
             'span',

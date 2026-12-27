@@ -82,6 +82,10 @@ export function tabHits(api: Pick<TabFinder, 'tabs' | 'show' | 'open'>, typed: s
   return [...tabs, ...kinds.map(kind)];
 }
 
+/** The bar's own button, where the key opens the search too: one place for one thing (owner Post 418843). */
+export const searchButton = (bar: HTMLElement): HTMLElement | undefined =>
+  bar.querySelector<HTMLElement>('[data-tab-search]') ?? undefined;
+
 let closeSearch: (() => void) | undefined;
 export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLElement): void {
   if (closeSearch) return closeSearch();
@@ -170,7 +174,7 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
     },
   });
   const el = h('div', { class: 'tsearch' }, field, list);
-  // From the top bar's button it hangs under the button, its right edge on the button's; from a key, over the tile.
+  // It hangs from the bar's button, its right edge on the button's; without a button, over the tile.
   const offNapplets = watchSavedNapplets(() => draw());
   const close = openPopover(layer, button ?? api.anchor(), el, {
     panel: true,

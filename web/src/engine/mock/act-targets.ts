@@ -63,7 +63,7 @@ export function mockAct(
     id: legacy ? '' : entry.id,
     eventKind,
     ...(at ? { at } : {}),
-    type: eventKind === 7 ? 'reaction' : 'repost',
+    type: eventKind === 7 ? 'reaction' : eventKind === 9735 ? 'zap' : 'repost',
     actor,
     emoji,
     counts: {

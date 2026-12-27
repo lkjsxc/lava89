@@ -34,7 +34,7 @@ impl Group {
         }
         self.members
             .first()
-            .filter(|m| matches!(m.event.kind, 1 | 42))
+            .filter(|m| matches!(m.event.kind, 1 | 42 | 1111))
             .map(|m| m.event.id.as_str())
     }
 }
@@ -101,10 +101,9 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
             7 => "reaction",
             9735 => "zap",
             _ => {
-                if p::reply_parent(&event)
-                    .as_deref()
-                    .and_then(|id| e.store.get(id))
-                    .is_some_and(|v| v.pubkey == account)
+                if answered(e, &event)
+                    .and_then(|id| e.store.get(&id))
+                    .is_some_and(|v| crate::engine::acts::belongs(&v, account))
                 {
                     "reply"
                 } else {
@@ -156,6 +155,14 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
         });
     }
     groups
+}
+
+/// What a note or a comment answers directly.
+pub(super) fn answered(e: &Engine, event: &p::NostrEvent) -> Option<String> {
+    if event.kind == 1111 {
+        return crate::engine::thread::parent(&e.store, event);
+    }
+    p::reply_parent(event)
 }
 
 impl super::Session {

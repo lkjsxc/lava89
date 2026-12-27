@@ -14,6 +14,7 @@ import { byHandle, byPubkey, byRef, EMOJI } from './people.ts';
 import { relays } from './relays.ts';
 import { ME, noteExcerpt, noteRow, notificationReference } from './rows.ts';
 import type { World } from './world.ts';
+import { zapActs } from './zap-acts.ts';
 import { zapFlow } from './zap-flow.ts';
 import { zapFields, zapNotifications } from './zap-notifications.ts';
 
@@ -206,7 +207,7 @@ export function notifications(w: World, q: Query): NotificationRow[] {
                   r.at - index,
                 );
               })
-            : undefined,
+            : zapActs(w, r, q.account ?? ME),
         source,
         reference:
           r.note && w.byId.get(r.note.id)

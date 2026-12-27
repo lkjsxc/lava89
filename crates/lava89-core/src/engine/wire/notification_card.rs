@@ -39,7 +39,7 @@ impl Group {
                 &member.actor,
                 Some(account),
             )));
-            if let Some(act) = wire::acts::act_ref(&e.store, &member.event, Some(account)) {
+            if let Some(act) = wire::acts::any_ref(e, &member.event, Some(account)) {
                 acts.push(act);
             }
         }
@@ -49,7 +49,7 @@ impl Group {
             row["acts"] = json!(acts);
         }
         let event = &members[0].event;
-        if matches!(event.kind, 1 | 42) {
+        if matches!(event.kind, 1 | 42 | 1111) {
             row["note"] = note::note(
                 &rows::row_with_lists(&e.store, event, Some(account), 0, &e.private_lists),
                 &e.store,
@@ -84,9 +84,14 @@ impl Group {
             row["sourceId"] = json!(id);
             wire::acts::target(&mut row, e, &id, Some(account));
         }
-        if matches!(event.kind, 1 | 42) {
+        if matches!(event.kind, 1 | 42 | 1111) {
             row["source"] = row["note"].clone();
-            if let Some((id, kind)) = wire::activity_rows::reference(event) {
+            let reference = if event.kind == 1111 {
+                super::answered(e, event).map(|id| (id, "reply"))
+            } else {
+                wire::activity_rows::reference(event)
+            };
+            if let Some((id, kind)) = reference {
                 row["reference"] = json!({"id":id,"kind":kind,"state":"loading"});
             }
         }

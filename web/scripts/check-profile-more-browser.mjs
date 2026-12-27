@@ -33,7 +33,7 @@ const names = {
     'リスト',
     'すべて',
     'リレー',
-    'Zap',
+    'ザップ',
     'ナプレット',
   ],
 };
@@ -113,12 +113,12 @@ try {
           assert.equal(await view.locator('.ppins').count(), 0);
           await shot('relays');
           await tabs.nth(9).click();
-          await view.locator('.profile-zap-row').first().waitFor();
-          assert.equal(await view.locator('.profile-zap-row').count(), 2);
+          await view.locator('.zflow').first().waitFor();
+          assert.equal(await view.locator('.zflow').count(), 2);
           assert.equal(await view.locator('.ppins').count(), 0);
           await shot('zaps-received');
           await view.locator('.profile-zap-chips button').nth(1).click();
-          await view.locator('.profile-zap-row').first().waitFor();
+          await view.locator('.zflow').first().waitFor();
           assert.equal(
             await view.locator('.profile-zap-chips button').nth(1).getAttribute('aria-pressed'),
             'true',

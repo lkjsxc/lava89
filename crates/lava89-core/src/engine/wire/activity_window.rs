@@ -134,7 +134,7 @@ pub(super) fn row(engine: &Engine, account: &str, id: &str, group: &Group) -> Va
         group
             .display
             .iter()
-            .map(|(_, event)| super::super::acts::act_ref(&engine.store, event, Some(account)))
+            .map(|(_, event)| super::super::acts::any_ref(engine, event, Some(account)))
             .collect::<Vec<_>>()
     );
     if let Some(note) = full_note(engine, id, Some(account)) {

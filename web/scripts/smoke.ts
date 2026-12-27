@@ -1195,6 +1195,11 @@ async function keyboard(browser: Browser, still: Record<string, unknown>): Promi
   await page.keyboard.press('Escape');
   await page.keyboard.press('o');
   await page.locator('.tsearch input').waitFor();
+  const hung = await page.evaluate(() => {
+    const right = (at: string) => document.querySelector(at)?.getBoundingClientRect().right ?? 0;
+    return right('.tsearch') - right('.bar [data-tab-search]');
+  });
+  fact('its key opens it at the bar button, as a press does', Math.abs(hung) < 1.5, hung);
   const all = await count(page, '.tab');
   await page.keyboard.type('home');
   fact(

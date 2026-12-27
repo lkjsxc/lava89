@@ -20,6 +20,7 @@ pub mod client_info;
 mod client_tag;
 pub mod clients;
 mod commands;
+mod comment_publish;
 mod custom_feed;
 pub mod discovery;
 pub mod dm;

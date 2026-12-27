@@ -3,7 +3,7 @@ use super::{
     protocol::{Query, Source},
 };
 use crate::{
-    kinds::policy,
+    kinds::{ActKind, policy},
     store::{Event, Store},
 };
 use lava89_protocol::{NostrEvent, NostrFilter, reply_parent};
@@ -85,15 +85,11 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
         && f.types.as_ref().is_some_and(|types| {
             !types.iter().any(|t| match t.as_str() {
                 "all" => true,
-                "replies" => crate::kinds::policy(e.kind).reply && reply_parent(e).is_some(),
-                "mentions" => crate::kinds::policy(e.kind).reply,
-                "reposts" => {
-                    crate::kinds::policy(e.kind).act == Some(crate::kinds::ActKind::Repost)
-                }
-                "reactions" => {
-                    crate::kinds::policy(e.kind).act == Some(crate::kinds::ActKind::Reaction)
-                }
-                "zaps" => crate::kinds::policy(e.kind).act == Some(crate::kinds::ActKind::Zap),
+                "replies" => e.kind == 1111 || policy(e.kind).reply && reply_parent(e).is_some(),
+                "mentions" => e.kind == 1111 || policy(e.kind).reply,
+                "reposts" => policy(e.kind).act == Some(ActKind::Repost),
+                "reactions" => policy(e.kind).act == Some(ActKind::Reaction),
+                "zaps" => policy(e.kind).act == Some(ActKind::Zap),
                 _ => false,
             })
         }))

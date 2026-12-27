@@ -3,6 +3,7 @@
 import type { Query, ZapEvidence, ZapFlowRow } from '../protocol.ts';
 import { byHandle, FOLLOWING } from './people.ts';
 import type { World } from './world.ts';
+import { mockZap } from './zap-acts.ts';
 
 type Spec = readonly [
   from: string | 'anonymous' | 'private',
@@ -41,13 +42,18 @@ const person = (handle: string) => byHandle(handle).author;
 
 type Mock = ZapFlowRow & { readonly confirmed: boolean };
 
-function scoped(base: number, q: Query, me: string): Mock[] {
+function scoped(w: World | undefined, q: Query, me: string): Mock[] {
+  const base = w?.base ?? 0;
   const rows = SPECS.map(([from, to, sats, minutes, comment, snippet, confirmed], i): Mock => {
     const named = from !== 'anonymous' && from !== 'private';
+    const at = base - minutes * 60000;
+    const target = snippet ? hex(i + 1) : person(to).pubkey;
+    const zap = { target, msat: String(sats * 1000), at, comment };
     return {
       kind: 'zap',
       key: `mock-zap-flow-${i}`,
-      at: base - minutes * 60000,
+      at,
+      ...(named && w ? { act: mockZap(w, { ...zap, actor: person(from) }, me) } : {}),
       amountMsat: String(sats * 1000),
       ...(named ? { sender: person(from) } : { anonymous: from }),
       recipient: person(to),
@@ -64,12 +70,12 @@ function scoped(base: number, q: Query, me: string): Mock[] {
 }
 
 export function zapFlow(w: World, q: Query, me: string): ZapFlowRow[] {
-  return scoped(w.base, q, me)
+  return scoped(w, q, me)
     .filter((r) => r.confirmed)
     .map(({ confirmed: _, ...row }) => row);
 }
 
 export const zapFlowEvidence = (q: Query): ZapEvidence => ({
   phase: 'ready',
-  unverified: scoped(0, q, q.account ?? '').filter((r) => !r.confirmed).length,
+  unverified: scoped(undefined, q, q.account ?? '').filter((r) => !r.confirmed).length,
 });

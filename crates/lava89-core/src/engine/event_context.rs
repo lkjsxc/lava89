@@ -28,8 +28,11 @@ pub(super) fn edges(store: &Store, event: &NostrEvent) -> Vec<(&'static str, Str
             .into_iter()
             .collect();
     }
-    if super::acts::is_act(event.kind) {
-        return Vec::new();
+    if event.kind == 9735 {
+        return match super::zap_visible::receipt_target(event) {
+            Some(super::zaps::Target::Event { id }) => vec![("zap", id)],
+            _ => Vec::new(),
+        };
     }
     let mut seen = BTreeSet::new();
     super::thread::parent(store, event)

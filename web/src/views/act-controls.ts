@@ -2,6 +2,8 @@
 // Repost and then ⋯ sit at the end of the single row that shows the act (a notification, an Activity row, the act
 // context line, a reactor), and act on THAT act's exact event id (`ActRef.id`), never on the note under it. ⋯ opens the
 // act itself and offers what a note's ⋯ offers that applies to an act (owner: 「like絵文字リポストの並びに３点が一番右に」).
+// A zap has Reply where the others have Repost: other clients would show a repost of it as a bare receipt, while its
+// words are something to answer (owner Post 418302). ⋯ also zaps the zapper.
 // Pressed state and counts include publications still awaiting the engine's result.
 import type { Action, ActRef } from '../engine/protocol.ts';
 import { countText } from '../shared/format.ts';
@@ -24,7 +26,7 @@ import { openEmojiPicker } from './emoji-picker.ts';
 import { openEventItem } from './event-open.ts';
 import { actionWhat } from './failure-words.ts';
 import { act as publishAct } from './note-actions.ts';
-import { copy, saidName, toast } from './parts.ts';
+import { copy, plainName, saidName, toast } from './parts.ts';
 import {
   HEART,
   holdToChoose,
@@ -37,15 +39,33 @@ import {
 import { drawQuickReaction } from './quick-reaction-owner.ts';
 import type { ViewEnv } from './registry.ts';
 import { type MomentTarget, momentMenuItem } from './their-home.ts';
+import { openZapTab } from './zap-route.ts';
 
 /** What the act's ⋯ offers: open the act itself, copy its link, mute who did it. No raw ID or JSON of a reaction,
  *  repost or zap receipt here (owner Post 196288, 2026-12-10: unneeded buttons). */
-export function actMenuItems(target: ActRef, env: ViewEnv, moment?: MenuItem): MenuItem[] {
+export function actMenuItems(
+  target: ActRef,
+  env: ViewEnv,
+  moment?: MenuItem,
+  from?: HTMLElement,
+  opened = false,
+): MenuItem[] {
   const ref = noteRef(target.id);
   const signedIn = ability(env.engine) !== 'signed-out';
+  const { actor } = target;
+  // The reader's own zap offers neither a zap nor a mute of themselves.
+  const ownZap = target.type === 'zap' && target.mine.own;
   return [
-    openEventItem(env, target.id, `actx.what.${target.type}`),
+    ...(opened ? [] : [openEventItem(env, target.id, `actx.what.${target.type}`)]),
     ...(moment ? [moment] : []),
+    ...(target.type === 'zap' && from && !ownZap
+      ? [
+          {
+            label: t('actx.zapBack', { name: saidName(actor) }),
+            run: () => openZapTab(env, from, { k: 'profile', pubkey: actor.pubkey }, actor),
+          },
+        ]
+      : []),
     ...(ref
       ? [
           {
@@ -55,7 +75,7 @@ export function actMenuItems(target: ActRef, env: ViewEnv, moment?: MenuItem): M
           },
         ]
       : []),
-    ...(signedIn
+    ...(signedIn && !ownZap
       ? [
           {
             label: t('menu.mutePerson', { name: saidName(target.actor) }),
@@ -81,10 +101,15 @@ export function actControls(
     placement?: 'row' | 'line';
     refresh?: (id: string) => void;
     moment?: MomentTarget;
+    /** A zap as the post its own thread is about: Reply leads, as on a post, and writes in the field under it; its
+     *  reactions are chips under it, and ⋯ does not offer to open it again. */
+    focus?: { reply(): void };
   } = {},
 ): HTMLElement {
-  const { placement = 'row', refresh, moment } = options;
-  const wrap = h('span', { class: `actx actx-${placement}` });
+  const { placement = 'row', refresh, moment, focus } = options;
+  const wrap = h('span', {
+    class: `actx actx-${placement}${target?.type === 'zap' ? ' actx-zap' : ''}`,
+  });
   let confirmed = target;
   const draw = (quick = quickOf(env)): void => {
     const id = confirmed?.id;
@@ -96,7 +121,7 @@ export function actControls(
     const name = target ? saidName(target.actor) : '';
     const what = target ? t(`actx.what.${target.type}`) : '';
     const say = (
-      key: 'actx.react' | 'actx.repost' | 'actx.unrepost',
+      key: 'actx.react' | 'actx.repost' | 'actx.unrepost' | 'actx.reply',
       text = t(key, { name, what }),
     ): string =>
       !live ? `${text}: ${t('actx.noid')}` : can !== 'ok' ? `${text}: ${abilityText(can)}` : text;
@@ -104,7 +129,7 @@ export function actControls(
     const reposted = live?.mine.reposted ?? false;
     const button = (
       kind: string,
-      face: 'smile' | 'repost' | 'more' | Element,
+      face: 'smile' | 'repost' | 'reply' | 'more' | Element,
       label: string,
       count: number,
       on: boolean,
@@ -178,7 +203,7 @@ export function actControls(
         'actx.react',
         isHeart(quick) ? undefined : `${t('actx.react', { name, what })} ${quickText(quick)}`,
       ),
-      live?.counts.reactions ?? 0,
+      focus ? 0 : (live?.counts.reactions ?? 0),
       Boolean(likes),
       (_, e) => {
         if (e.detail > 1) return;
@@ -191,6 +216,12 @@ export function actControls(
     holdToChoose(like, env);
     const pickAt = (el: HTMLElement): void =>
       openEmojiPicker(env, el, (p) => react(p.emoji, p.url, p.address, p.set));
+    const reply = (): void => {
+      if (!id || !target) return;
+      if (focus) focus.reply();
+      else env.open('thread', { id, title: plainName(target.actor), reply: true });
+    };
+    const zap = target?.type === 'zap';
     const repost = button(
       'repost',
       'repost',
@@ -204,10 +235,10 @@ export function actControls(
       false,
       id !== undefined && countActionPending(as, id, { k: 'repost' }),
     );
+    const pick = button('pick', 'smile', say('actx.react'), 0, false, pickAt);
+    const third = zap ? button('reply', 'reply', say('actx.reply'), 0, false, reply) : repost;
     wrap.replaceChildren(
-      like,
-      button('pick', 'smile', say('actx.react'), 0, false, pickAt),
-      repost,
+      ...(focus ? [third, like, pick] : [like, pick, third]),
       button(
         'more',
         'more',
@@ -215,17 +246,16 @@ export function actControls(
         0,
         false,
         (el) => {
-          const items = target?.id ? actMenuItems(target, env, momentItem) : [];
-          // On a phone a notification's repost line and a person in Who reacted and reposted fold React, Emoji and Repost
-          // into ⋯ (notes.css); then ⋯ holds them.
-          const folded = getComputedStyle(like).display === 'none';
-          const acts: MenuItem[] = folded
-            ? [
-                { label: like.title, off, run: () => like.click() },
-                { label: t('emoji.pick'), off, run: () => guarded(() => pickAt(el)) },
-                { label: repost.title, off, run: () => repost.click() },
-              ]
-            : [];
+          const items = target?.id ? actMenuItems(target, env, momentItem, el, !!focus) : [];
+          // Where a row is too short for them (a phone's repost line, a person in Who reacted and reposted, a zap's
+          // heart and emoji) CSS folds buttons away; ⋯ then holds exactly those.
+          const acts: MenuItem[] = [like, pick, third]
+            .filter((b) => getComputedStyle(b).display === 'none')
+            .map((b) =>
+              b === pick
+                ? { label: t('emoji.pick'), off, run: () => guarded(() => pickAt(el)) }
+                : { label: b.title, off, run: () => b.click() },
+            );
           const rest =
             acts.length && items[0] ? [{ ...items[0], sep: true }, ...items.slice(1)] : items;
           openMenu(env.layer, el, [...acts, ...rest], { followRow: true });

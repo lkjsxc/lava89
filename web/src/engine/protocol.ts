@@ -629,17 +629,23 @@ export type LinkPreview = {
   readonly kind: 'loading' | 'link' | 'page' | 'post';
   readonly post?: ExternalPost;
 };
-/** Since version 14. One verified reaction or repost link; its counts remain on that act. */
+/** Since version 14. One verified reaction, repost or (2026-12-27) confirmed zap; its counts remain on that act. */
 export type ActRef = {
   readonly id: string;
   /** Verified action time; absent on older cached projections. */
   readonly at?: Millis;
-  readonly eventKind: 6 | 7 | 16;
+  readonly eventKind: 6 | 7 | 16 | 9735;
   readonly counts: { readonly reposts: number; readonly reactions: number };
   readonly reactions: readonly Reaction[];
   readonly mine: { readonly reposted: boolean; readonly own: boolean };
-  readonly type: 'reaction' | 'repost';
+  readonly type: 'reaction' | 'repost' | 'zap';
+  /** A zap's actor is its zapper, not the wallet server that signed the receipt. */
   readonly actor: Author;
+  /** `zap`: the invoice amount and the zapper's public words, at most 500 characters. */
+  readonly amountMsat?: string;
+  readonly comment?: string;
+  /** `zap` of a profile: who received it. A zapped event is in the row's `eventContext`. */
+  readonly recipient?: Author;
   readonly emoji?: {
     readonly emoji: string;
     readonly url?: string;
@@ -1121,6 +1127,8 @@ export type ProfileDetailRow = { readonly kind: 'profile-detail'; readonly key: 
       readonly at: Millis;
       readonly snippet?: string;
       readonly noteId?: string;
+      /** The zap itself, to answer; absent when it names nobody. */
+      readonly act?: ActRef;
     }
   | { readonly type: 'napplet'; readonly manifest: NappletManifest; readonly saved: boolean }
 );
@@ -1183,6 +1191,8 @@ export type ZapFlowRow = {
   readonly noteId?: string;
   /** Its first line when it is known, visible and a note-like kind. */
   readonly snippet?: string;
+  /** The zap itself, to answer; absent when it names nobody. */
+  readonly act?: ActRef;
 };
 export type Row =
   | LiveRow

@@ -11,7 +11,7 @@ export type Wm = DuplicateCleanup & {
   drop(kind: string): void;
   /** Back to the default arrangement (`undoable`: with Undo); false: no room to keep its tabs, nothing changed. */
   reset(undoable: boolean): boolean;
-  /** Tab search over the current tile, or under `at` (the top bar's button). */
+  /** Tab search from `at` (the bar's button), or over the current tile without one. */
   search(at?: HTMLElement): void;
   show(tab: string): void;
   dispose(): void;

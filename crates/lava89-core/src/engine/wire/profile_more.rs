@@ -35,6 +35,9 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
                     if (sent && sender != Some(owner)) || (!sent && receipt.recipient != owner) { return None; }
                     let actor = if sent { Some(receipt.recipient.as_str()) } else { sender };
                     let mut row = json!({"kind":"profile-detail","key":receipt.id,"type":"zap","amountMsat":receipt.amount_msat.to_string(),"at":receipt.created_at.saturating_mul(1000)});
+                    if let Some(act) = super::acts::zap_ref(&e.store, receipt, q.account.as_deref()) {
+                        row["act"] = act;
+                    }
                     if let Some(actor) = actor {
                         row["actor"] = note::author(&rows::author_for(&e.store, actor, q.account.as_deref()));
                     } else {

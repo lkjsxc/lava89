@@ -195,6 +195,6 @@ See [public deep links](public-deep-links.md) for routes and availability. Scene
 
 ## Not in this batch
 
-Writing comments (1111) and editing lists here; adding another person's emoji set to the reader's own; pinned notes
+Writing comments (1111) except as an answer to a zap or a comment, and editing lists here; adding another person's emoji set to the reader's own; pinned notes
 at the head of a profile; faces of their own for live events, calendars, polls and badges (they stay generic until
 then).

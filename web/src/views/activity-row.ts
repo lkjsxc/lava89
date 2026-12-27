@@ -94,7 +94,7 @@ export function activityRow(
       moment,
       latest: row.others > 0 || (row.actors?.length ?? 0) > 1,
       controls:
-        row.type === 'reaction' || row.type === 'repost'
+        row.type === 'reaction' || row.type === 'repost' || (row.type === 'zap' && row.acts?.[0])
           ? actControls(row.acts?.[0], env, { moment })
           : null,
       source: about(row, env, lazyReferences, queueImage),

@@ -22,23 +22,24 @@ const aboutAct = (row: NotificationRow) =>
   row.pendingAct?.act ??
   (row.eventContext?.[0]?.state === 'ok' ? row.eventContext[0].note.selfAct : undefined);
 /** The short words after the name; none for a reaction or repost of a note, where the icon and the excerpt say it. */
+const ON = { reaction: 'onReaction', repost: 'onRepost', zap: 'onZap' } as const;
 function headline(row: NotificationRow): Key | null {
   const act = aboutAct(row);
   if (row.type !== 'reaction' && row.type !== 'repost') return `notif.${row.type}`;
-  return act ? `notif.${row.type}.${act.type === 'reaction' ? 'onReaction' : 'onRepost'}` : null;
+  return act ? `notif.${row.type}.${ON[act.type]}` : null;
 }
 /** The whole sentence behind a short row: the title and the accessible name of what the row shows. */
 function said(row: NotificationRow): Key {
   if (row.type !== 'reaction' && row.type !== 'repost') return `notif.${row.type}`;
   const act = aboutAct(row);
-  return `notif.said.${row.type}${act ? `.on${act.type === 'reaction' ? 'Reaction' : 'Repost'}` : ''}` as Key;
+  return `notif.said.${row.type}${act ? `.${ON[act.type]}` : ''}` as Key;
 }
 /** What follows the name: the short words, or for an act on an act the target word that a short row shrinks to a mark. */
 function tail(row: NotificationRow): Child {
   const key = headline(row);
   if (!key) return '';
   const words = t(key, { sats: row.sats ?? 0 });
-  if (row.type === 'zap') return shortZap(words, t('zap.sats', { amount: row.sats ?? 0 }));
+  if (row.type === 'zap') return shortZap(words, row.sats ?? 0);
   const act = row.type === 'reaction' || row.type === 'repost' ? aboutAct(row) : undefined;
   return act ? shortTarget(words, act) : words;
 }
@@ -163,9 +164,9 @@ export function renderNotification(
       said: `${who ? plainName(who.named) : ''}${moreText(rest)}${t(said(row), { sats: row.sats ?? 0 })}`,
       moment,
       latest: row.actors.length + row.others > 1,
-      // The newest named actor's own act, so a reaction or repost can itself be reacted to or reposted.
+      // The newest named actor's own act, so it can itself be answered. An anonymous zap names nobody: no controls.
       controls:
-        row.type === 'reaction' || row.type === 'repost'
+        row.type === 'reaction' || row.type === 'repost' || (row.type === 'zap' && row.acts?.[0])
           ? actControls(row.acts?.[Math.max(0, row.actors.indexOf(who?.named as never))], env, {
               moment,
             })

@@ -4,7 +4,7 @@ const kinds = (filter, expected) => filter.kinds?.length === expected.length && 
 export function sourceFilter(filter, source, account, focus) {
   if (source === 'home') return kinds(filter, [1, 6]) && !filter['#e'] && !filter['#p']
     && filter.authors?.some((author) => author === account.pubkey || account.follows.includes(author));
-  if (source === 'notifications') return kinds(filter, [1, 42, 6, 16, 7, 9735])
+  if (source === 'notifications') return kinds(filter, [1, 42, 1111, 6, 16, 7, 9735])
     && filter['#p']?.length === 1 && filter['#p'][0] === account.pubkey;
   return source === 'thread' && kinds(filter, [1, 42]) && filter['#e']?.length === 1 && filter['#e'][0] === focus;
 }

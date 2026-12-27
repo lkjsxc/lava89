@@ -5,7 +5,7 @@ import { append, type Child, h, syncChildren } from '../shared/h.ts';
 import { hasKey, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { readNoteState } from '../shared/note-state.ts';
-import { actChip, patchActContext } from './act-context.ts';
+import { actWords, patchActContext } from './act-context.ts';
 import { actControls } from './act-controls.ts';
 import { shortMore } from './act-short.ts';
 import { articleBody, articleCard, articleMeta, articleTop } from './article-face.ts';
@@ -158,7 +158,7 @@ export function renderNote(
       h('div', { class: unfolded ? 'text open' : 'text' }, segments(list, env));
     if (row.selfAct)
       return createNoteBody(allowFold, unfolded === true, [
-        actChip(row.selfAct, true),
+        h('div', { class: 'text act-words' }, actWords(row.selfAct)),
         mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
         row.eventContext?.map((link) => contextCard(link, env, options?.queueImage)) ??
           row.quotes.map((q) => quoteCard(q, env, row.id)),
@@ -259,6 +259,8 @@ export const bodySig = (row: NoteRow): string =>
     counts: 0,
     reactions: 0,
     mine: 0,
+    // Its counts are drawn by its controls, not its body.
+    selfAct: row.selfAct && { ...row.selfAct, counts: 0, reactions: 0, mine: 0 },
     act: !!row.act,
     actOn: !!row.actOn,
     repostedBy: row.act && row.actOn ? 0 : row.repostedBy,

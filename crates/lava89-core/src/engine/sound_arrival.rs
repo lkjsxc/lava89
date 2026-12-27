@@ -15,7 +15,7 @@ impl Engine {
                 if self.sound_dm.len() < 128 {
                     self.sound_dm.insert(event.id_hex(), now);
                 }
-            } else if matches!(event.kind, 1 | 6 | 7 | 16 | 42 | 9321 | 9735) {
+            } else if matches!(event.kind, 1 | 6 | 7 | 16 | 42 | 1111 | 9321 | 9735) {
                 self.outgoing
                     .push(Output::LiveArrival { id: event.id_hex() });
             }

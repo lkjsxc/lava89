@@ -67,14 +67,7 @@ impl Engine {
                         .and_then(|id| self.store.get(id))
                         .ok_or("target-unavailable")?;
                     match kind.as_str() {
-                        "reply" => {
-                            if let Some(id) = lava89_protocol::channel_id(&parent) {
-                                e.kind = 42;
-                                e.tags.extend(self.channel_tags(&id, Some(&parent))?);
-                            } else {
-                                e.tags.extend(lava89_protocol::reply_tags(&parent));
-                            }
-                        }
+                        "reply" => self.reply_to(&parent, &mut e)?,
                         "quote" => {
                             e.tags.push(vec!["q".into(), parent.id.clone()]);
                             e.tags.push(vec!["p".into(), parent.pubkey.clone()]);
@@ -87,7 +80,7 @@ impl Engine {
                         }
                         "reaction" => {
                             e.kind = 7;
-                            e.tags.extend(lava89_protocol::reaction_tags(&parent, None));
+                            e.tags.extend(self.reaction_to(&parent)?);
                             if let Ok(m) = crate::napplet::Manifest::from_verified(&parent)
                                 && m.kind != 5129
                             {

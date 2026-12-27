@@ -18,6 +18,7 @@ must be shown as nostter and lumilumi show them.
   only for the act it targets, and those counts are drawn nowhere yet.
 - One additive shape carries a link of the chain. Record it with the mock answer in a [proposal entry](engine-proposals/README.md).
   `ActRef = { type: 'reaction' | 'repost'; actor: Author; emoji?: { emoji: string; url?: string } }`.
+  Since 2026-12-27 a named zap is one too, with its amount and words ([act-rows.md](act-rows.md#zaps)).
 - An act chip is the emoji of a reaction drawn as the existing reaction chip without a number (a like is the heart,
   a custom emoji its image), or the existing repost icon at the same size, in `--muted`. No new colour or size.
 - The notification toggles decide by the type of the newest act: a reaction to a reaction is a reaction.

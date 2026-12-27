@@ -3,8 +3,9 @@ import { h } from '../shared/h.ts';
 import { getLang, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { knownPerson, learnPerson } from '../shared/people.ts';
-import { displayName, faceButton, nameButton } from './parts.ts';
+import { displayName, faceButton, how, nameButton, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
+import { bindRowPointer } from './row-pointer.ts';
 
 export function zapAuthor(pubkey: string, author?: Author): Author {
   return author ? learnPerson(author) : (knownPerson(pubkey) ?? { pubkey, name: '', npub: pubkey });
@@ -170,9 +171,16 @@ type DisplayReceipt = Pick<
 
 export function zapReceiptRow(row: DisplayReceipt, env: ViewEnv): HTMLElement {
   const sender = row.sender.k === 'public' ? zapAuthor(row.sender.pubkey, row.author) : undefined;
-  return h(
+  const amount = t('zap.sats', { amount: zapSats(row.amountMsat) });
+  // A line of the payment form has no buttons of its own: a press opens the zap, where it can be answered (owner Post
+  // 418302). An ecash zap is another kind of event, and an anonymous one names nobody to answer.
+  const opens = sender !== undefined && row.verification !== 'ecash';
+  const open = (e: MouseEvent): void => {
+    if (sender) env.open('thread', { id: row.id, title: plainName(sender) }, how(e));
+  };
+  const line = h(
     'li',
-    { class: 'zap-receipt', 'data-receipt': row.id },
+    { class: opens ? 'zap-receipt opens' : 'zap-receipt', 'data-receipt': row.id },
     sender
       ? faceButton(sender, env, 'av xs')
       : h('span', { class: 'av xs zap-anon', 'aria-hidden': true }, icon('user')),
@@ -185,16 +193,26 @@ export function zapReceiptRow(row: DisplayReceipt, env: ViewEnv): HTMLElement {
     h(
       'span',
       { class: 'zap-share' },
-      h(
-        'span',
-        { class: 'zap-receipt-amount' },
-        t('zap.sats', { amount: zapSats(row.amountMsat) }),
-      ),
+      opens
+        ? h(
+            'button',
+            {
+              class: 'zap-receipt-amount',
+              type: 'button',
+              title: t('actx.open', { what: t('actx.what.zap') }),
+              'aria-label': `${amount}, ${t('actx.open', { what: t('actx.what.zap') })}`,
+            },
+            amount,
+          )
+        : h('span', { class: 'zap-receipt-amount' }, amount),
       row.verification === 'ecash'
         ? h('small', { class: 'muted' }, ' ' + t('zap.receipt.ecash'))
         : null,
     ),
   );
+  // The person's face and name keep their own press; the amount is the keyboard's way in.
+  if (opens) bindRowPointer(line, 'button:not(.zap-receipt-amount), a', open);
+  return line;
 }
 
 export function zapRecipient(env: ViewEnv, author: Author, address?: string): HTMLElement {

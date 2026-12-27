@@ -176,6 +176,26 @@ pub(super) fn reference_rows(store: &Store, events: &[Event]) -> Vec<Event> {
         .collect()
 }
 
+/// The public zapper a receipt claims: the author of its request, unless that is a throwaway key.
+pub(super) fn zapper(receipt: &NostrEvent) -> Option<String> {
+    let json = lava89_nips::event::unique(&receipt.tags, "description").ok()??;
+    let request = lava89_protocol::parse_nostr_event_json(json, None).ok()?;
+    let named = !request
+        .tags
+        .iter()
+        .any(|t| t.first().is_some_and(|n| n == "anon"));
+    named.then_some(request.pubkey)
+}
+
+/// Whose act it is: its author's, except a receipt, whose signer is a wallet server and whose signed request names
+/// the zapper. Claims only; what a row shows or an answer names is the confirmed payer.
+pub(super) fn belongs(event: &NostrEvent, account: &str) -> bool {
+    if event.kind != 9735 {
+        return event.pubkey == account;
+    }
+    zapper(event).as_deref() == Some(account)
+}
+
 /// Exclude known unrelated notifications before their wants consume a window.
 /// Unknown targets stay provisional until their signed author is available.
 pub(super) fn notification_visible(store: &Store, query: &Query, event: &NostrEvent) -> bool {
@@ -189,5 +209,5 @@ pub(super) fn notification_visible(store: &Store, query: &Query, event: &NostrEv
         && !(is_act(event.kind)
             && target(event)
                 .and_then(|id| store.get(&id))
-                .is_some_and(|target| is_act(target.kind) && target.pubkey != account))
+                .is_some_and(|target| is_act(target.kind) && !belongs(&target, account)))
 }
