@@ -59,7 +59,7 @@ impl Engine {
             .iter()
             .enumerate()
             .filter(|(_, entry)| {
-                matches!(entry.event.kind, 1 | 6 | 7 | 16 | 42 | 9735)
+                matches!(entry.event.kind, 1 | 6 | 7 | 16 | 42 | 1111 | 9735)
                     && entry.event.tags.iter().any(|tag| {
                         tag.first().is_some_and(|name| name == "p")
                             && tag.get(1).is_some_and(|account| {

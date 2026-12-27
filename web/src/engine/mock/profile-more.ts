@@ -1,6 +1,7 @@
 import type { ProfileDetailRow, Query } from '../protocol.ts';
 import { byHandle } from './people.ts';
 import type { World } from './world.ts';
+import { mockZap } from './zap-acts.ts';
 
 // Explicitly mock view models, never injected into the real engine.
 export function profileDetails(w: World, q: Query, owner: string): ProfileDetailRow[] | undefined {
@@ -58,6 +59,12 @@ export function profileDetails(w: World, q: Query, owner: string): ProfileDetail
       },
     ];
   const sent = q.show === 'zaps-sent';
+  const act = (handle: string, msat: string, at: number, target: string, comment?: string) =>
+    mockZap(
+      w,
+      { target, comment, actor: byHandle(sent ? 'aoi' : handle).author, msat, at },
+      q.account ?? '',
+    );
   return [
     {
       kind: 'profile-detail',
@@ -68,6 +75,7 @@ export function profileDetails(w: World, q: Query, owner: string): ProfileDetail
       actor: byHandle(sent ? 'kenji' : 'taro').author,
       snippet: 'A quiet morning on the timeline.',
       noteId: 'c'.repeat(64),
+      act: act('taro', '2100000', w.base - 120000, 'c'.repeat(64), 'Lovely morning'),
     },
     {
       kind: 'profile-detail',
@@ -78,6 +86,7 @@ export function profileDetails(w: World, q: Query, owner: string): ProfileDetail
       actor: byHandle('sakura').author,
       snippet: '今日もおつかれさま。',
       noteId: 'd'.repeat(64),
+      act: act('sakura', '21000', w.base - 1200000, 'd'.repeat(64)),
     },
   ];
 }

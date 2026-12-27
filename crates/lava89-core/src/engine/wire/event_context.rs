@@ -68,7 +68,11 @@ impl Resolve<'_> {
         let Some(event) = row["id"].as_str().and_then(|id| self.engine.store.get(id)) else {
             return;
         };
-        if let Some(act) = super::acts::act_ref(&self.engine.store, &event, self.account) {
+        if let Some(act) = super::acts::any_ref(self.engine, &event, self.account) {
+            // A receipt's own author is a wallet server; its reader sees the zapper.
+            if event.kind == 9735 {
+                row["author"] = act["actor"].clone();
+            }
             row["selfAct"] = act;
         }
         let links: Vec<_> = model::edges(&self.engine.store, &event)

@@ -1,7 +1,10 @@
 //! Additive act display models; no counts ever move from an act to its note.
+#[path = "zap_act.rs"]
+mod zap;
 use crate::engine::{Engine, acts, query, rows};
 use lava89_protocol::NostrEvent;
 use serde_json::{Value, json};
+pub(super) use zap::{any_ref, comment, zap_ref};
 
 pub(super) fn act_ref(
     store: &crate::store::Store,
@@ -13,20 +16,31 @@ pub(super) fn act_ref(
         6 | 16 => "repost",
         _ => return None,
     };
-    let (_, reposts, reactions) = store.counts(&event.id);
-    let chips = crate::engine::emoji::reactions(store, &event.id, account);
-    let reposted = acts::reposts(store, &event.id).any(|e| Some(e.pubkey.as_str()) == account);
-    let mut value = json!({
-        "type":kind,"id":event.id,"eventKind":event.kind,"at":event.created_at.saturating_mul(1000),
-        "actor":super::note::author(&rows::author_for(store,&event.pubkey,account)),
-        "counts":{"reposts":reposts,"reactions":reactions},
-        "reactions":chips.iter().map(super::emoji::chip).collect::<Vec<_>>(),
-        "mine":{"reposted":reposted,"own":Some(event.pubkey.as_str())==account}
-    });
+    let mut value = state(store, &event.id, &event.pubkey, account);
+    value["type"] = json!(kind);
+    value["eventKind"] = json!(event.kind);
+    value["at"] = json!(event.created_at.saturating_mul(1000));
     if event.kind == 7 {
         value["emoji"] = super::emoji::reaction(store, event);
     }
     Some(value)
+}
+/// Who did an act and what was done to it since.
+pub(super) fn state(
+    store: &crate::store::Store,
+    id: &str,
+    actor: &str,
+    account: Option<&str>,
+) -> Value {
+    let (_, reposts, reactions) = store.counts(id);
+    let chips = crate::engine::emoji::reactions(store, id, account);
+    let reposted = acts::reposts(store, id).any(|e| Some(e.pubkey.as_str()) == account);
+    json!({
+        "id":id,"actor":super::note::author(&rows::author_for(store,actor,account)),
+        "counts":{"reposts":reposts,"reactions":reactions},
+        "reactions":chips.iter().map(super::emoji::chip).collect::<Vec<_>>(),
+        "mine":{"reposted":reposted,"own":Some(actor)==account}
+    })
 }
 fn lookup_state(engine: &Engine, id: &str) -> &'static str {
     if !engine.queue.is_empty() || engine.network.verifying {
@@ -67,7 +81,7 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
     let context = chain
         .first
         .as_ref()
-        .and_then(|first| act_ref(&engine.store, first, account));
+        .and_then(|first| any_ref(engine, first, account));
     let trusted = chain.trusted(engine);
     if let Some(note) = chain
         .note
@@ -122,7 +136,7 @@ pub(super) fn target(row: &mut Value, engine: &Engine, id: &str, account: Option
 fn refresh_ref(value: &mut Value, engine: &Engine, account: Option<&str>) {
     if let Some(id) = value["id"].as_str()
         && let Some(event) = engine.store.get(id)
-        && let Some(next) = act_ref(&engine.store, &event, account)
+        && let Some(next) = any_ref(engine, &event, account)
     {
         *value = next;
     }

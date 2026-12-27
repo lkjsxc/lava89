@@ -7,7 +7,7 @@ import type { NoteRow, ReplyParent } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
-import { actChip } from './act-context.ts';
+import { actWords } from './act-context.ts';
 import { contextCard, contextWords, directParent } from './event-context.ts';
 import { referenceActions, referenceMedia } from './note-card.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
@@ -72,7 +72,7 @@ function pair(note: NoteRow, env: ViewEnv, queueImage?: NoteImageQueue): HTMLEle
         note.cw !== undefined
           ? t('note.cw', { reason: note.cw })
           : note.selfAct
-            ? actChip(note.selfAct, true)
+            ? actWords(note.selfAct)
             : note.article
               ? note.article.title
               : segments(contextWords(note), env, true),

@@ -165,7 +165,7 @@ fn canonical_notification_identity_preserves_focused_classification() {
     };
     let original = query::filter(&store, &q);
     let mut reordered = original.clone();
-    reordered.kinds = Some(vec![9735, 7, 16, 6, 42, 1, 7]);
+    reordered.kinds = Some(vec![9735, 1111, 7, 16, 6, 42, 1, 7]);
     reordered
         .tags
         .get_mut("p")

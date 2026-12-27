@@ -36,7 +36,9 @@ a.zap-open-wallet { text-decoration: none; }
 .zap-payer { display: grid; flex: 1; min-width: 0; justify-items: start; }
 .zap-payer > * { max-width: 100%; overflow-wrap: anywhere; }
 .zap-share { margin-inline-start: auto; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.zap-receipt-amount { color: var(--accent); font-weight: inherit; }
+.zap-receipt-amount { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-variant-numeric: inherit; }
+.zap-receipt.opens { cursor: pointer; }
+.zap-receipt.opens:hover .zap-receipt-amount { text-decoration: underline; }
 .profile-zap { display: inline-flex; align-items: center; gap: 4px; }
 .profile-zap .i { width: 15px; height: 15px; }
 @media (max-width: 599px) and (pointer: coarse) {
@@ -79,3 +81,19 @@ a.zap-open-wallet { text-decoration: none; }
 .zflow-target:hover { color: var(--fg); }
 .zflow-unconfirmed { display: block; }
 .zflow-unconfirmed[hidden] { display: none; }
+/* A zap's last line: what was zapped, then what can be done with the zap itself (zap-acts.ts). */
+.zfoot { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 22px; }
+.zfoot > button { flex: 0 1 auto; min-width: 0; }
+.act-zap { display: inline-flex; align-items: center; gap: 3px; color: var(--seal); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.act-zap > .i { width: 15px; height: 15px; }
+.act-said { overflow-wrap: anywhere; }
+.act-to { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; color: var(--muted); vertical-align: bottom; }
+.act-to .i { display: block; width: 13px; height: 13px; color: var(--faint); }
+/* A finger's targets, in the room the row already has above and below its last line. */
+@media (pointer: coarse) { .zfoot .actx-btn { min-width: 36px; height: 40px; margin-block: -10px; } }
+.act-words > .act-zap, .rptext > .act-zap, .content > .text > .act-zap { margin-right: 8px; vertical-align: bottom; }
+.minitext > .act-said { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* In its own thread a zap's controls are the post's action row: that row's size and rhythm. */
+.acts > .actx { margin-left: 0; }
+.acts > .actx > .actx-btn { justify-content: flex-start; min-width: 56px; height: 28px; padding: 0 7px; border-radius: 6px; }
+@media (pointer: coarse) { .acts > .actx > .actx-btn { height: 40px; padding: 0 5px; } }

@@ -334,7 +334,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
       'legacy',
       { tab: 'notifications', mock: '{"live":false,"legacyActs":true}' },
       async (page, t) => {
-        await page.waitForSelector('.notif .actx-btn');
+        await page.waitForSelector('.notif .actx-more');
         // Every control is off. ⋯ held only the act's moment (7fad94f79), which the time beside opens, so a
         // single-item menu is gone with it (scripts/check-menus.ts).
         const all = await page.evaluate(() =>
@@ -351,7 +351,7 @@ for (const [w, h] of (process.env.SIZES ?? '390x844,1440x900')
         if (!(await page.locator('.nfaces .tmoment').count()))
           failures.push(`${t}: legacy row has no time button for its moment`);
         await page.keyboard.press('Escape');
-        await page.locator('.nfaces .actx-btn').first().click({ force: true });
+        await page.locator('.nfaces .actx-btn:visible').first().click({ force: true });
         await page.waitForTimeout(500);
         const log = await page.evaluate(() => globalThis.__lava89ActLog ?? []);
         if (log.length || (await page.locator('.toast.undo').count()))

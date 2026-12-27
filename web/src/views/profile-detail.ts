@@ -2,13 +2,12 @@
 import type { ProfileDetailRow } from '../engine/protocol.ts';
 import { nappletName } from '../napplets/napplet-catalog.ts';
 import { hostOf } from '../shared/address.ts';
-import { fullTime, relativeTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
-import { getLang, t } from '../shared/i18n.ts';
+import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
-import { faceButton, how, nameButton } from './parts.ts';
+import { how } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
-import { zapSats } from './zap-receipts.ts';
+import { renderZapFlow } from './zap-flow-row.ts';
 
 export function renderProfileDetail(row: ProfileDetailRow, env: ViewEnv): HTMLElement {
   if (row.type === 'relay') {
@@ -70,43 +69,21 @@ export function renderProfileDetail(row: ProfileDetailRow, env: ViewEnv): HTMLEl
       ),
     );
   }
-  const time = h(
-    'time',
-    { class: 'muted profile-detail-time', title: fullTime(row.at) },
-    relativeTime(row.at, Date.now(), getLang()),
-  );
-  return h(
-    'div',
-    { class: 'profile-detail profile-zap-row' },
-    h(
-      'b',
-      { class: 'profile-zap-amount' },
-      icon('zap'),
-      t('zap.sats', { amount: zapSats(row.amountMsat) }),
-    ),
-    row.actor ? faceButton(row.actor, env, 'av sm') : null,
-    h(
-      'div',
-      { class: 'profile-detail-copy' },
-      row.actor
-        ? nameButton(row.actor, env)
-        : h(
-            'div',
-            { class: 'muted' },
-            t(row.anonymous === 'private' ? 'profile.zaps.private' : 'profile.zaps.anonymous'),
-          ),
-      row.snippet && row.noteId
-        ? h(
-            'button',
-            {
-              class: 'profile-detail-line profile-zap-snippet muted',
-              title: row.snippet,
-              onclick: (event) => env.open('thread', { id: row.noteId }, how(event as MouseEvent)),
-            },
-            row.snippet,
-          )
-        : null,
-    ),
-    time,
+  // The Zaps tab's row. A zap this person sent names both, since the row's person is who received it while its controls
+  // answer who sent it.
+  const { act, actor, anonymous, amountMsat, at, noteId, snippet } = row;
+  const sent = act !== undefined && actor !== undefined && act.actor.pubkey !== actor.pubkey;
+  return renderZapFlow(
+    {
+      amountMsat,
+      at,
+      ...(sent ? { sender: act.actor, recipient: actor } : actor ? { sender: actor } : {}),
+      ...(anonymous ? { anonymous } : {}),
+      ...(act ? { act } : {}),
+      ...(act?.comment ? { comment: act.comment } : {}),
+      ...(noteId ? { noteId } : {}),
+      ...(snippet ? { snippet } : {}),
+    },
+    env,
   );
 }

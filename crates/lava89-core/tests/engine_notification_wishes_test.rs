@@ -134,7 +134,7 @@ fn notification_requests_preserve_kinds_but_untrusted_zaps_do_not_supply_unread(
     };
     assert_eq!(
         lava89_core::engine::query::filter(&e.store, &q).kinds,
-        Some(vec![1, 42, 6, 16, 7, 9735])
+        Some(vec![1, 42, 1111, 6, 16, 7, 9735])
     );
     assert_eq!(lava89_core::engine::wire::unread_count(&e, &me), 4);
     e.tick(10_000);

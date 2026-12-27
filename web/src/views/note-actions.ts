@@ -32,6 +32,7 @@ import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostLineOf } from './reposters.ts';
 import { momentMenuItem, noteMoment } from './their-home.ts';
+import { withZapReactions, zapActions } from './zap-acts.ts';
 import { openZapTab } from './zap-route.ts';
 
 const failed = (env: ViewEnv, r: ActResult, action: Action): void => {
@@ -57,10 +58,11 @@ const readOnlyAct = (row: NoteRow): boolean =>
 
 const reactorEnds = new WeakMap<HTMLElement, ReturnType<typeof createReactors>>();
 export function reactionChips(
-  row: NoteRow,
+  given: NoteRow,
   env: ViewEnv,
   previous?: HTMLElement,
 ): HTMLElement | null {
+  const row = withZapReactions(given, env);
   // Reposts alone still draw the row, whose disclosure opens the reposters, unless the "reposted by" line above the note
   // already does (owner Post 353056).
   const reposted =
@@ -90,15 +92,14 @@ export function actionRow(
   actions: HTMLElement = h('div', { class: 'acts' }),
   reference = false,
 ): HTMLElement | null {
-  // A reaction, repost or zap drawn as a row has no actions of its own; its time opens its moment.
-  if (readOnlyAct(row)) return null;
+  // A reaction or repost drawn as a row has no actions of its own; its time opens its moment. A zap has its act's.
+  if (readOnlyAct(row)) return zapActions(row, env, actions, reference);
   const lang = getLang();
   const n = (v: number): string => (v && !reference ? countText(v, row.counts.partial, lang) : '');
   // Signed out or read-only: what would publish is drawn off and says why; the counts stay readable.
   const can = ability(env.engine);
   const off = can !== 'ok';
-  // A visitor never had the actions without a count, so they are not drawn. An account that cannot sign right
-  // now (a public key, a locked key) keeps every action in its place, drawn off, and a press says why.
+  // A visitor is not shown the actions without a count. An account that cannot sign now keeps each in place, off.
   const bare = can === 'signed-out';
   const button = (
     name: IconName,

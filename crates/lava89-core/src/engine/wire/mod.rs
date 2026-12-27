@@ -13,7 +13,7 @@ mod calendar_events;
 mod channels;
 mod counts;
 mod covered_note;
-mod deep_links;
+pub(in crate::engine) mod deep_links;
 mod delivery;
 mod emoji;
 mod emoji_list;

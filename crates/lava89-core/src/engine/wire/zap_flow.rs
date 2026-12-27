@@ -30,11 +30,10 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
                 Sender::Private => row["anonymous"] = json!("private"),
                 Sender::Anonymous => row["anonymous"] = json!("anonymous"),
             }
-            // Bounded for display; private zaps keep theirs encrypted (None).
-            let text: Option<String> = receipt
-                .comment(&e.store)
-                .map(|c| c.trim().chars().take(500).collect());
-            if let Some(text) = text.filter(|t| !t.is_empty()) {
+            if let Some(act) = super::acts::zap_ref(&e.store, receipt, account) {
+                row["act"] = act;
+            }
+            if let Some(text) = super::acts::comment(&e.store, receipt) {
                 row["comment"] = json!(text);
             }
             if let Target::Event { id } = &receipt.target {

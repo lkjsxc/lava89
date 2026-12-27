@@ -69,12 +69,33 @@ fn malformed_cycle_and_non_note_terminal_never_become_target_excerpts() -> Test 
 #[test]
 fn untrusted_zap_target_does_not_invent_an_act_ref_or_render_receipt_json() -> Test {
     let note = event(1, 10, 1, "note", vec![])?;
-    let receipt = act(1, 20, 9735, r#"{"receipt":"not note text"}"#, &note)?;
-    let outer = act(2, 30, 7, "+", &receipt)?;
+    // The reader is the zapper the receipt claims; no provider has confirmed it.
+    let request = act(1, 15, 9734, "zap words", &note)?;
+    let receipt = event(
+        4,
+        20,
+        9735,
+        r#"{"receipt":"not note text"}"#,
+        vec![
+            vec!["e".into(), note.id.clone()],
+            vec!["p".into(), note.pubkey.clone()],
+            vec!["description".into(), serde_json::to_string(&request)?],
+        ],
+    )?;
+    let outer = event(
+        2,
+        30,
+        7,
+        "+",
+        vec![
+            vec!["e".into(), receipt.id.clone()],
+            vec!["p".into(), request.pubkey.clone()],
+        ],
+    )?;
     let mut engine = Engine::new();
     put(&mut engine, &[&note, &receipt, &outer]);
     let mut session = Session::default();
-    open(&mut session, &mut engine, "news", news(&receipt.pubkey), 0)?;
+    open(&mut session, &mut engine, "news", news(&request.pubkey), 0)?;
     let row = row(
         &output(&mut session, &mut engine)?,
         &format!("notification:reaction:{}:❤️", receipt.id),

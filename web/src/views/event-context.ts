@@ -8,7 +8,7 @@ import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
 import { refId } from '../shared/note-id.ts';
 import { wordsBeside } from '../shared/reading-order.ts';
-import { actChip } from './act-context.ts';
+import { actWords } from './act-context.ts';
 import { actControls } from './act-controls.ts';
 import { compactCard } from './note-card.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
@@ -96,7 +96,7 @@ export function contextCard(
     if (note.selfAct) {
       // The act and what can be done with it share one line, as on every act row.
       body.querySelector('.minitext')?.replaceChildren(
-        actChip(note.selfAct, true),
+        ...actWords(note.selfAct).filter((el) => el !== null),
         ...(nested
           ? []
           : [

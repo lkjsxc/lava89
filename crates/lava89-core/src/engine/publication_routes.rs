@@ -87,7 +87,7 @@ impl Engine {
         } else {
             64
         };
-        if matches!(event.kind, 1 | 5 | 6 | 7 | 16 | 41 | 42) {
+        if matches!(event.kind, 1 | 5 | 6 | 7 | 16 | 41 | 42 | 1111) {
             for tag in event
                 .tags
                 .iter()

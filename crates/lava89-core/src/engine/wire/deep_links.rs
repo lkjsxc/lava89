@@ -9,7 +9,7 @@ pub(super) fn share_event(event: &NostrEvent, store: &Store) -> Option<String> {
     super::generic_face::event_reference(event, Some(seen_relays(&event.id, store)))
 }
 
-pub(super) fn seen_relays(id: &str, store: &Store) -> Vec<String> {
+pub(in crate::engine) fn seen_relays(id: &str, store: &Store) -> Vec<String> {
     store
         .seen_on(id)
         .into_iter()

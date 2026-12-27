@@ -5,9 +5,10 @@ import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { reactionLabel } from '../shared/reactions.ts';
 import { actControls } from './act-controls.ts';
-import { emojiImg, nameButton } from './parts.ts';
+import { displayName, emojiImg, nameButton } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { momentTime } from './their-home.ts';
+import { zapSats } from './zap-receipts.ts';
 
 /** A display-only act: the existing reaction chip without a count, or the repost mark. A Unicode emoji chip is
  * itself the emoji's mark (emoji-peek.ts). `alone`: it is not inside a button, so its emoji is a tab stop of its
@@ -15,6 +16,13 @@ import { momentTime } from './their-home.ts';
 export function actChip(act: ActRef, alone = false): HTMLElement {
   if (act.type === 'repost')
     return h('span', { class: 'act-chip act-repost', title: t('act.repost') }, icon('repost'));
+  if (act.type === 'zap')
+    return h(
+      'span',
+      { class: 'act-chip act-zap', title: t('act.zap') },
+      icon('zap'),
+      t('zap.sats', { amount: zapSats(act.amountMsat ?? 0) }),
+    );
   const emoji = act.emoji?.emoji ?? '+';
   const url = emoji.startsWith(':') ? act.emoji?.url : undefined;
   const label = reactionLabel(emoji);
@@ -29,6 +37,20 @@ export function actChip(act: ActRef, alone = false): HTMLElement {
     url ? emojiImg(emoji, url, alone, act.emoji) : label,
   );
 }
+
+/** What an act says where it stands for a note's words: its chip, who a zap of a profile went to, and a zap's words. */
+export const actWords = (act: ActRef): (HTMLElement | null)[] => [
+  actChip(act, true),
+  act.recipient
+    ? h(
+        'span',
+        { class: 'act-to' },
+        h('span', { role: 'img', 'aria-label': t('zaps.to') }, icon('right')),
+        h('bdi', null, displayName(act.recipient)),
+      )
+    : null,
+  act.comment ? h('span', { class: 'act-said', dir: 'auto' }, act.comment) : null,
+];
 
 function context(row: NoteRow, env: ViewEnv): HTMLElement | null {
   if (!row.act) return null;

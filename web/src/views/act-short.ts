@@ -26,8 +26,8 @@ export function shortMore(more: number): HTMLElement | null {
   );
 }
 
-/** " zapped you 21 sats" in full; the amount alone when the row is short, as the mark at its start says it is a zap. */
-export const shortZap = (words: string, amount: string): HTMLElement =>
+/** " zapped you 21 sats" in full; a small zap mark and the number when the row is short. */
+export const shortZap = (words: string, sats: number): HTMLElement =>
   h(
     'span',
     { class: 'ashort-more' },
@@ -35,16 +35,17 @@ export const shortZap = (words: string, amount: string): HTMLElement =>
     h(
       'span',
       { class: 'ashort-mark', role: 'img', 'aria-label': bare(words), title: bare(words) },
-      amount,
+      icon('zap'),
+      String(sats),
     ),
   );
 
-/** " · your reaction" in full; the reader's own reaction emoji (or the repost mark) when the row is short. */
+/** " · your reaction" in full; the reader's own reaction emoji (or the repost or zap mark) when the row is short. */
 export function shortTarget(words: string, act: ActRef): HTMLElement {
   const emoji = act.emoji?.emoji ?? '+';
   const glyph =
-    act.type === 'repost'
-      ? icon('repost')
+    act.type !== 'reaction'
+      ? icon(act.type)
       : emoji.startsWith(':') && act.emoji?.url
         ? emojiImg(emoji, act.emoji.url, false, act.emoji)
         : h('span', null, unicodeEmoji(reactionLabel(emoji)));

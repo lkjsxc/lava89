@@ -42,11 +42,12 @@ apply to the act; text and media filters apply
 to the final note. The row key and thread target remain the note id.
 
 An indirect act on a zap receipt can traverse the receipt only after the existing
-provider validation accepts it. The prescribed `ActRef` has no zap variant or
-words for its context: the terminal note is retained without that unsupported
-context. Such an act follows representable indirect acts in representative
-selection, then precedes direct acts. No receipt JSON is displayed. This is the
-nearest existing display under the written no-new-word rule.
+provider validation accepts it. A trusted, named zap is an `ActRef` of type
+`zap` ([entry](engine-proposals/2026-12-27-zap-acts.md)) whose actor is the
+zapper; the zapper also counts as its owner for notifications. An unnamed or
+unconfirmed receipt has no such reference: the terminal note is retained without
+that context, and the act follows representable indirect acts in representative
+selection, then precedes direct acts. No receipt JSON is displayed.
 
 Home, lists and search gain no activity rows. Profile activity retains native
 scrolling: the existing time index does not describe collapsed act identities.

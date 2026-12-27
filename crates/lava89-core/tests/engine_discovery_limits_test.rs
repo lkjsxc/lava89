@@ -41,7 +41,7 @@ fn notification(e: &Engine, request: &Value) -> bool {
         return false;
     }
     assert_eq!(request[2]["#p"], json!(e.discovery_accounts));
-    assert_eq!(request[2]["kinds"], json!([1, 6, 7, 16, 42, 9735]));
+    assert_eq!(request[2]["kinds"], json!([1, 6, 7, 16, 42, 1111, 9735]));
     true
 }
 fn discovery_kind(request: &Value) -> u64 {

@@ -7,6 +7,7 @@ import { byPubkey, PEOPLE } from './people.ts';
 import { reposters } from './reposters.ts';
 import { noteRow } from './rows.ts';
 import { idOf, type MNote } from './world.ts';
+import { mockZap } from './zap-acts.ts';
 
 /** A note nobody has loaded: Activity and notifications keep its row and show the placeholder. */
 export const MISSING_NOTE_ID = idOf(9999);
@@ -82,7 +83,9 @@ function following(core: Core, account: string, articles = false): FollowingActi
               emoji,
               type === 'repost' ? at : 0,
             )
-          : null,
+          : type === 'zap'
+            ? mockZap(w, { target: id, actor, msat: '21000', at }, account)
+            : null,
       ],
       type,
       at,

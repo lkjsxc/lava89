@@ -32,7 +32,8 @@ impl<'a> Reader<'a> {
             && crate::engine::acts::target(raw)
                 .and_then(|id| engine.store.get(&id))
                 .is_some_and(|target| {
-                    crate::engine::acts::is_act(target.kind) && target.pubkey != account
+                    crate::engine::acts::is_act(target.kind)
+                        && !crate::engine::acts::belongs(&target, account)
                 })
         {
             return None;

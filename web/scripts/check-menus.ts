@@ -1,9 +1,8 @@
 // Menus that held one item (lead, after owner Post 196288): a ⋯ that opens a single choice is a press too many. At
 // 390 and 1440 px on the mock engine this check fails if one is back: a direct message's ⋯ (only Copy text, now the
-// button itself), a conversation head's ⋯ (only Add a person, now the button itself), and the ⋯ on a zap in
-// Notifications (only Timeline around this, which the time beside it already opens; Activity's zap row and a
-// reaction drawn as a row are in tests/single-item-menus.test.ts, the mock has none). It also presses the
-// new buttons. LAVA89_MENU_SHOTS=dir keeps a picture of each scene. Failures are collected, so a run on an older build
+// button itself) and a conversation head's ⋯ (only Add a person, now the button itself). It also presses the new
+// buttons, and reads the ⋯ of a zap in Notifications, which came back when a zap could be answered (Post 418302).
+// LAVA89_MENU_SHOTS=dir keeps a picture of each scene. Failures are collected, so a run on an older build
 // lists every menu it still has.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -29,15 +28,18 @@ async function conversation(page: Page) {
   return view;
 }
 
-/** A zap's line: its time opens the moment, and no ⋯ repeats it. */
+/** A zap's line: its time opens the moment, and its ⋯ holds what a zap can be answered with, never one item. */
 async function zapLine(page: Page, row: ReturnType<Page['locator']>) {
   await row.waitFor();
   assert.equal(await row.locator('.tmoment').count(), 1, 'zap has no time button');
-  assert.equal(
-    await row.getByRole('button', { name: 'More', exact: true }).count(),
-    0,
-    'zap has a ⋯',
-  );
+  await row.getByRole('button', { name: 'More', exact: true }).click();
+  const items = await page.locator('.menu:visible').getByRole('menuitem').allTextContents();
+  for (const item of [/^Open this zap/, /^Zap /, /^Copy link/, /^Mute /])
+    assert(
+      items.some((text) => item.test(text)),
+      `${item} is not in a zap's ⋯: ${items}`,
+    );
+  await page.keyboard.press('Escape');
 }
 
 const only = process.env.ONLY;

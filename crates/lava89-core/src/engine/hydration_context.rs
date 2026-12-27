@@ -17,6 +17,16 @@ pub(super) fn visit(
             out.entry(key).or_default().extend(relays.clone());
         }
     }
+    // A receipt is signed by a wallet server; its row names the zapper. The optional `P` tag spares reading the request.
+    if e.kind == 9735
+        && let Some(key) = tag_values(e, "P")
+            .into_iter()
+            .next()
+            .or_else(|| crate::engine::acts::zapper(e))
+        && (out.len() < 6000 || out.contains_key(&key))
+    {
+        out.entry(key).or_default().extend(relays.clone());
+    }
     // Repost headers are projected from referencing wrappers, not just targets.
     for wrapper in store
         .referencing(&e.id)
