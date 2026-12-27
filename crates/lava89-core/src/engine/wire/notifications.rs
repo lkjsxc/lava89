@@ -44,10 +44,16 @@ mod card;
 /// One transient index bounded by the resident store; no author or body projection here.
 /// The ordered vector preserves newest-first event order, including timestamp ties.
 pub(super) fn index(q: &Query, e: &Engine, horizon: Option<u64>) -> Vec<Group> {
-    group_index(q, e, horizon, true)
+    group_index(q, e, horizon, true, None)
 }
 
-fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool) -> Vec<Group> {
+fn group_index(
+    q: &Query,
+    e: &Engine,
+    horizon: Option<u64>,
+    retain_members: bool,
+    head: Option<usize>,
+) -> Vec<Group> {
     let Some(account) = q.account.as_deref() else {
         return vec![];
     };
@@ -68,6 +74,18 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
     // The p-tag index is unique and newest first, including ID ties. Notifications
     // never collapse reposts, so a second sort and shown-ID set are redundant.
     for raw in e.store.feed_leases_since(&coarse, f.since) {
+        // Older events cannot move a group. Only reactions and reposts can
+        // still add actors or unread evidence to a card already in the head.
+        let full = head.is_some_and(|end| groups.len() >= end);
+        if full && (!retain_members || keys.is_empty()) {
+            break;
+        }
+        if full && !matches!(raw.kind, 6 | 16 | 7) {
+            continue;
+        }
+        #[cfg(test)]
+        e.notification_candidates
+            .set(e.notification_candidates.get() + 1);
         if let Some(recipient) = &plain
             && raw.kind == 1
             && !raw
@@ -143,6 +161,9 @@ fn group_index(q: &Query, e: &Engine, horizon: Option<u64>, retain_members: bool
                 groups[i].members.extend(member);
                 continue;
             }
+            if full {
+                continue;
+            }
             keys.insert(group.clone(), groups.len());
         }
         groups.push(Group {
@@ -166,6 +187,31 @@ pub(super) fn answered(e: &Engine, event: &p::NostrEvent) -> Option<String> {
 }
 
 impl super::Session {
+    // An anchor or retained tail needs the position of a key in the complete order.
+    fn notification_head(&self, sub: &str, e: &Engine) -> Option<usize> {
+        if self.head_tails.contains_key(sub) || self.windows.get(sub).is_some_and(|w| w.0.is_some())
+        {
+            return None;
+        }
+        Some(self.source_range(sub, e, &[]).1)
+    }
+
+    pub(super) fn notification_head_edges(&self, sub: &str, e: &Engine) -> Option<(bool, bool)> {
+        let q = self
+            .queries
+            .get(sub)
+            .filter(|q| q.source == "notifications")?;
+        let end = self.notification_head(sub, e)?;
+        let groups = group_index(
+            q,
+            e,
+            self.history_horizon(sub, e),
+            false,
+            Some(end.saturating_add(1)),
+        );
+        Some((true, groups.len() <= end))
+    }
+
     pub(super) fn notification_rows(
         &self,
         sub: &str,
@@ -174,7 +220,8 @@ impl super::Session {
         horizon: Option<u64>,
         windowed: bool,
     ) -> Vec<Value> {
-        let groups = index(q, e, horizon);
+        let head = windowed.then(|| self.notification_head(sub, e)).flatten();
+        let groups = group_index(q, e, horizon, windowed, head);
         let placements: Vec<_> = groups.iter().map(Group::placement).collect();
         if !windowed {
             return placements;
@@ -191,7 +238,7 @@ impl super::Session {
 }
 
 pub(super) fn unread(q: &Query, e: &Engine) -> usize {
-    group_index(q, e, None, false)
+    group_index(q, e, None, false, None)
         .iter()
         .filter(|g| g.unread)
         .count()
