@@ -452,7 +452,10 @@ try {
           await page.goto(base);
           await page.locator('.pane[data-pane="b"]').waitFor({ timeout: 30000 });
           // The phone strip scrolls; bring the grabbed tab fully into its tile.
-          await page.locator('.tab[data-view="settings"]').scrollIntoViewIfNeeded();
+          // Still loading: the first page of a cold start can go without frames for seconds.
+          await page
+            .locator('.tab[data-view="settings"]')
+            .scrollIntoViewIfNeeded({ timeout: 30000 });
           const cdp = await context.newCDPSession(page);
           await check(page, cdp, kind);
           assert.deepEqual(errors, []);
