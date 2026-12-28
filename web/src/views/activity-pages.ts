@@ -3,7 +3,7 @@ import type { ViewEnv } from './registry.ts';
 
 type ActivityRow = ReactorRow | ReposterRow;
 type ActivityKind = ActivityRow['kind'];
-type Watch = { release?: () => void; cancelled?: boolean };
+type Watch = { fetch: boolean; release?: () => void; cancelled?: boolean };
 
 export function createActivityPages<Kind extends ActivityKind>(o: {
   activity: NonNullable<ViewEnv['engine']['activity']>;
@@ -37,6 +37,8 @@ export function createActivityPages<Kind extends ActivityKind>(o: {
   const cancelAll = (): void => {
     for (const offset of requests.keys()) cancel(offset);
   };
+  // Reads stopped while the list was out of sight, by offset, with whether each asked the relays: at most one per page.
+  const cut = new Map<number, boolean>();
   const paint = (): void => {
     const pending = requests.size > 0;
     o.draw(pages, pending, !pending && next !== null ? more : undefined);
@@ -46,7 +48,7 @@ export function createActivityPages<Kind extends ActivityKind>(o: {
   }
   function load(offset: number, fetch: boolean, paintPending = true): void {
     cancel(offset);
-    const watch: Watch = {};
+    const watch: Watch = { fetch };
     requests.set(offset, watch);
     const account = o.me();
     watch.release = o.activity.watch(
@@ -77,8 +79,17 @@ export function createActivityPages<Kind extends ActivityKind>(o: {
         if (observer !== visibility) return;
         const seen = entries.at(-1)?.isIntersecting;
         // A reader returning to a disclosure without a page gets a cache-only read.
-        if (seen === false) cancelAll();
-        else if (seen && !requests.size && !pages.size) load(0, false);
+        if (seen === false) {
+          for (const [offset, watch] of requests)
+            if (pages.has(offset)) cut.set(offset, watch.fetch);
+          cancelAll();
+        } else if (seen && !requests.size && !pages.size) load(0, false);
+        else if (seen) {
+          // Pages already drawn still say "Loading": finish those reads, or the line stays under a whole list for good.
+          const again = [...cut];
+          cut.clear();
+          for (const [offset, fetch] of again) load(offset, fetch, false);
+        }
       });
       observer = visibility;
       visibility.observe(anchor);
@@ -88,6 +99,7 @@ export function createActivityPages<Kind extends ActivityKind>(o: {
       observer?.disconnect();
       observer = undefined;
       cancelAll();
+      cut.clear();
       pages.clear();
       [next, tail] = [null, 0];
     },
