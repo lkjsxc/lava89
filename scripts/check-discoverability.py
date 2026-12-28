@@ -102,6 +102,10 @@ try:
                  "/index.html", "/share?text=fixture", "/en/nostr.html?source=test"):
         with urlopen(address + path, timeout=5) as response:
             assert response.status == 200 and response.headers["X-Robots-Tag"] == "noindex", path
+    for lang in ("en", "ja"):
+        for path in (f"/{lang}", f"/{lang}/", f"/{lang}/index.html"):
+            with urlopen(address + path, timeout=5) as response:
+                assert response.url == f"{address}/{lang}/about.html", (path, response.url)
     with urlopen(address + "/sitemap.xml", timeout=5) as response:
         assert response.headers.get_content_type() == "application/xml"
     try:

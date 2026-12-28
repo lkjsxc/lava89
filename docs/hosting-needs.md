@@ -164,9 +164,9 @@ Serve `/en/*.html` and `/ja/*.html` as `text/html`. Serve `/sitemap.txt`, `/robo
 and the public IndexNow key file as `text/plain; charset=utf-8`. Serve `/sitemap.xml` as
 `application/xml`. Public HTML, `site.css` and discovery files revalidate with `no-cache`, like
 `privacy.html`. The sitemaps list the canonical root, privacy policy and eight translated page pairs.
-Each translated page links to both languages and the English default. The root and bilingual
-privacy policy use their own `x-default`. XML `lastmod` dates come from the latest relevant tracked
-source change. Root and About carry inert JSON-LD.
+Each translated page links to both languages and the English default. The root and bilingual privacy
+policy use their own `x-default`. XML `lastmod` dates come from the latest tracked source change. Root and
+About carry inert JSON-LD. `/en`, `/en/` and `/en/index.html` redirect (301) to `/en/about.html`; `/ja` does the same.
 
 Keep these concrete paths ahead of any app fallback. Set `X-Robots-Tag: noindex` on app-only HTML
 routes, including share queries, backup, move and deep links. Check that all 18 sitemap URLs,
