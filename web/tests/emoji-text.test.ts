@@ -3,6 +3,7 @@ import { emojiTable } from '../scripts/emoji-table.ts';
 import { glyphsOf } from '../src/shared/emoji-find.ts';
 import { glyphFor } from '../src/shared/emoji-table.ts';
 import { emojiRuns, isEmojiGrapheme } from '../src/shared/emoji-text.ts';
+import { createSettings } from '../src/shared/settings.ts';
 import { reactionChips } from '../src/views/note-actions.ts';
 import { segments, withEmoji } from '../src/views/parts.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
@@ -78,7 +79,10 @@ describe('Unicode emoji as drawn', () => {
       ],
       counts: { partial: false },
     } as unknown as Parameters<typeof reactionChips>[0];
-    const env = { engine: { accounts: { get: () => ({ accounts: [] }) } } } as unknown as ViewEnv;
+    const env = {
+      settings: createSettings(),
+      engine: { accounts: { get: () => ({ accounts: [] }) } },
+    } as unknown as ViewEnv;
     const chips = [...(reactionChips(row, env)?.querySelectorAll('.rchip') ?? [])];
     expect(chips[0]?.querySelector('.uemo')?.textContent).toBe('❤️‍🔥');
     expect(chips[0]?.hasAttribute('title')).toBe(false);

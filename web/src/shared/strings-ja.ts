@@ -437,6 +437,7 @@ export const ja: Record<keyof typeof en, string> = {
   'act.repost': 'リポスト',
   'act.unrepost': 'リポストを取り消す',
   'act.quote': '引用',
+  'act.unreact': 'リアクションを取り消す',
   'act.react': 'リアクション',
   'act.zap': 'ザップ',
   'error.wallet-unavailable':
@@ -892,6 +893,12 @@ export const ja: Record<keyof typeof en, string> = {
   'set.filterRow': '読む: 絞り込みの行',
   'set.filterRow.d':
     'タイムラインと通知の一番上に絞り込みの行を表示するかどうかを選びます。タイルの「…」メニューから、タブごとに切り替えることもできます。隠していても「/」キーで表示でき、絞り込んでいる間は表示されたままです。',
+  'set.noteButtons': 'ノート: ノートの下のボタン',
+  'set.noteButtons.d':
+    '返信、リポスト、リアクション、ザップなどのボタンです。オフにすると、リポストや通知の行のボタンも含めて「…」メニューにまとまり、ノートの間隔が狭くなります。スレッドとして開いたノートには表示されます。',
+  'set.noteReactions': 'ノート: ノートに付いたリアクション',
+  'set.noteReactions.d':
+    'ノートの下に表示される絵文字と件数です。オフにすると、スレッドとして開いたノートにだけ表示されます。',
   'set.linkPreviews': 'ノート: リンクのプレビュー',
   'set.linkPreviews.d':
     'リンク先のタイトルと画像をカードで表示します。取得のために、リンクの URL を lava89 のプレビューサービスへ送ります。',

@@ -475,6 +475,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   reaction, zap in four equal slots with their counts, then pick an emoji, bookmark and more on the same rhythm, at least 44px apart where the row has 400px. At 440px of tile or less the bookmark folds into the
   menu (a set one shows as a mark by the time). At 330px or less the zap folds too. Beside the 44px rail on touch, the row
   can use some of the avatar gutter to keep room for its buttons and counts.
+- Packed timelines (owner Post 438365, 2026-12-28): Settings, Notes has two switches, both on by default. "Buttons
+  under notes" off leaves only "…", at the end of the name's line and of each act line; its menu starts with every
+  button the row is not showing and its count, a set bookmark is the mark by the time, and the keys still work. Rows then close up to
+  8px above and below, 12px under a parent's text (`ui/dense.css`). "Reactions on notes" off removes the chip row, and
+  the heart (or its menu item) carries the total. The note a thread was opened on keeps both, so nothing is out of reach.
 - The reply count is the note's direct replies; replies to those replies count on their own rows
   (owner Post 293288, 2026-12-16).
 - The reaction slot sends the account's quick reaction (owner, 2026-12-03: 「リアクションのボタンがlike以外にも設定でき

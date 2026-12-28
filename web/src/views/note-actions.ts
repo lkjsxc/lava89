@@ -1,7 +1,6 @@
 import { hasActionWindows } from '../engine/action-window-types.ts';
 import type { ActResult } from '../engine/client.ts';
-import type { Action, MuteTarget, NoteRow } from '../engine/protocol.ts';
-import { nappletSaveItem } from '../napplets/napplet-post.ts';
+import type { Action, NoteRow } from '../engine/protocol.ts';
 import { countText } from '../shared/format.ts';
 import { h, setAttrs, syncChildren } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
@@ -19,19 +18,16 @@ import {
 import { publishCountAction } from './count-publication.ts';
 import { openEmojiPicker } from './emoji-picker.ts';
 import { actionWhat } from './failure-words.ts';
-import { mediaDeleteItem } from './media-delete.ts';
 import { actionButton, updateChips } from './note-controls.ts';
-import { pinItems } from './note-pins.ts';
+import { noteMenu } from './note-menu.ts';
 import { canReplyTo } from './note-reply.ts';
 import { fullText } from './note-text.ts';
-import { translateItems } from './note-translate.ts';
-import { copy, plainName, saidName, toast } from './parts.ts';
+import { plainName, toast } from './parts.ts';
 import { dressQuick, HEART, quickMine, quickOf } from './quick-reaction.ts';
 import { drawQuickReaction } from './quick-reaction-owner.ts';
 import { createReactors } from './reactors.ts';
 import type { ViewEnv } from './registry.ts';
 import { repostLineOf } from './reposters.ts';
-import { momentMenuItem, noteMoment } from './their-home.ts';
 import { withZapReactions, zapActions } from './zap-acts.ts';
 import { openZapTab } from './zap-route.ts';
 
@@ -56,12 +52,17 @@ function publishCounted(env: ViewEnv, id: string, what: CountAction, removing = 
 const readOnlyAct = (row: NoteRow): boolean =>
   row.eventKind !== undefined && [6, 7, 16, 9735].includes(row.eventKind);
 
+/** Reactions under a note can be switched off in Settings; the note a thread was opened on keeps them. */
+const showsReactions = (row: NoteRow, env: ViewEnv): boolean =>
+  row.thread?.role === 'focus' || env.settings.get().noteReactions;
+
 const reactorEnds = new WeakMap<HTMLElement, ReturnType<typeof createReactors>>();
 export function reactionChips(
   given: NoteRow,
   env: ViewEnv,
   previous?: HTMLElement,
 ): HTMLElement | null {
+  if (!showsReactions(given, env)) return null;
   const row = withZapReactions(given, env);
   // Reposts alone still draw the row, whose disclosure opens the reposters, unless the "reposted by" line above the note
   // already does (owner Post 353056).
@@ -120,7 +121,10 @@ export function actionRow(
       on,
       dead,
     );
-    el.onclick = (e) => (e.stopPropagation(), dead ? void able(env) : run(el, e));
+    // A key can press a button the row is not showing: what it opens then stands at the "…".
+    el.onclick = (e) => (
+      e.stopPropagation(), dead ? void able(env) : run(folded(el) ? more : el, e)
+    );
     return el;
   };
   // Pressing the reader's own quick reaction again takes it back.
@@ -132,8 +136,6 @@ export function actionRow(
     media: row.media.length,
     ...(row.cw === undefined ? {} : { cw: row.cw }),
   };
-  const publish = (what: Extract<Action, { a: 'publish' }>['what']) => () =>
-    void act(env, (as) => ({ a: 'publish', as, what }));
   // A narrow tile folds the bookmark (unless it is set) and then the zap into the "…" menu: the row hides them by
   // the tile's width, and the menu offers whatever the row is not showing.
   const folded = (el: HTMLElement): boolean => getComputedStyle(el).display === 'none';
@@ -169,23 +171,23 @@ export function actionRow(
     zapRun(zap, event);
   };
   const mark = button('bookmark', markLabel, '', row.mine.bookmarked, () => void markRun());
+  const repostItems = (): MenuItem[] => [
+    {
+      label: t(row.mine.reposted ? 'act.unrepost' : 'act.repost'),
+      disabled: countActionInFlight(env.engine.accounts.get().active ?? '', row.id, {
+        k: 'repost',
+      }),
+      run: () => publishCounted(env, row.id, { k: 'repost' }, row.mine.reposted),
+    },
+    { label: t('act.quote'), run: () => env.open('compose', { quote: row.id, quoteOf }) },
+  ];
   const repost = button(
     'repost',
     'act.repost',
     n(row.counts.reposts),
     row.mine.reposted,
     (el, e) => {
-      if (e.detail > 1) return;
-      openMenu(env.layer, el, [
-        {
-          label: t(row.mine.reposted ? 'act.unrepost' : 'act.repost'),
-          disabled: countActionInFlight(env.engine.accounts.get().active ?? '', row.id, {
-            k: 'repost',
-          }),
-          run: () => publishCounted(env, row.id, { k: 'repost' }, row.mine.reposted),
-        },
-        { label: t('act.quote'), run: () => env.open('compose', { quote: row.id, quoteOf }) },
-      ]);
+      if (e.detail <= 1) openMenu(env.layer, el, repostItems());
     },
   );
   setAttrs(repost, {
@@ -196,7 +198,7 @@ export function actionRow(
   const heart = button(
     'heart',
     'act.react',
-    chips && row.reactions.length ? '' : n(row.counts.reactions),
+    chips && showsReactions(row, env) && row.reactions.length ? '' : n(row.counts.reactions),
     false,
     (_, e) => {
       if (e.detail > 1) return;
@@ -219,7 +221,7 @@ export function actionRow(
   // Wherever Reply is pressed, the reply is written in the note's thread, in the field under it (a channel message's
   // reply stays in its channel); a thread answers its own focus itself.
   const reply = !canReplyTo(row)
-    ? (actions.querySelector('span.a-reply') ??
+    ? (actions.querySelector<HTMLElement>('span.a-reply') ??
       h('span', { class: 'act a-reply', 'aria-hidden': 'true' }))
     : button('reply', 'act.reply', n(row.counts.replies), false, () =>
         env.reply?.(row)
@@ -231,7 +233,8 @@ export function actionRow(
     'act.more',
     '',
     false,
-    (el) => openMenu(env.layer, el, moreItems(el), { followRow: true }),
+    (el) =>
+      openMenu(env.layer, el, noteMenu(row, env, el, foldedItems(el), act), { followRow: true }),
     false,
   );
   const smile = bare
@@ -247,52 +250,33 @@ export function actionRow(
   );
   return actions;
 
-  function moreItems(anchor: HTMLElement): MenuItem[] {
-    const mute = (label: string, target: MuteTarget): MenuItem => ({
+  /** The buttons this row is not showing, as menu items: folded by the tile's width, or by the setting. */
+  function foldedItems(anchor: HTMLElement): MenuItem[] {
+    const press = (el: HTMLElement, label = el.getAttribute('aria-label') ?? ''): MenuItem => ({
       label,
+      count: el.lastElementChild?.textContent ?? '',
       off,
-      run: () => void act(env, (as) => ({ a: 'mute', as, target, on: true })),
+      run: () => el.click(),
     });
-    const moment = momentMenuItem(noteMoment(row), env);
-    // A reference's row draws neither, so its menu always offers them.
-    const showMark = !bare && (reference || folded(mark));
-    const showZap = reference || folded(zap);
+    const [first, quote] = repostItems();
+    const reposts = press(repost).count;
+    // A reference's row draws neither the bookmark nor the zap, so its menu always offers them.
     return [
-      ...(showMark ? [{ label: t(markLabel), off, run: () => void markRun() }] : []),
-      ...(showZap ? [{ label: t('act.zap'), run: () => zapRun(anchor) }] : []),
-      ...(row.napplet ? [nappletSaveItem(row.napplet, env)] : []),
-      ...(moment ? [{ ...moment, sep: showMark || showZap }] : []),
-      ...translateItems(row, env, anchor, Boolean(moment)),
-      { label: t('menu.copyText'), run: () => void copy(env, fullText(row)), sep: Boolean(moment) },
-      {
-        label: t('menu.copyLink'),
-        run: () => void copy(env, `${location.origin}${row.copyLink ?? `/n/${row.bech32}`}`),
-      },
-      // The event ID is inside the JSON, with "Copy JSON" (owner Post 196288: no separate "Copy event ID"). A row
-      // without a 64-hex id has no signed event yet, so there is no JSON to open.
-      ...(/^[0-9a-f]{64}$/.test(row.id)
-        ? [{ label: t('menu.openJson'), run: () => env.open('event-json', { id: row.id }) }]
+      ...(folded(reply) && reply.matches('button') ? [press(reply)] : []),
+      ...(folded(repost)
+        ? off || !first || !quote
+          ? [press(repost)]
+          : [{ ...first, count: reposts }, quote]
         : []),
-      mute(t('menu.mutePerson', { name: saidName(row.author) }), {
-        k: 'person',
-        pubkey: row.author.pubkey,
-      }),
-      mute(t('menu.muteThread'), { k: 'thread', id: row.id }),
-      ...(bare
-        ? []
-        : pinItems(row, env, (on) => act(env, (as) => ({ a: 'pin', as, id: row.id, on }))).map(
-            (item) => ({ ...item, off }),
-          )),
-      ...(bare ? [] : [mediaDeleteItem(row, env)].filter((item) => item !== null)),
-      ...(row.mine.own && !bare
-        ? [
-            {
-              label: t('menu.delete'),
-              danger: !off,
-              off,
-              run: publish({ k: 'delete', id: row.id }),
-            },
-          ]
+      ...(!reference && folded(heart)
+        ? [press(heart, heart.classList.contains('on') ? t('act.unreact') : undefined)]
+        : []),
+      ...(smile && !reference && folded(smile) ? [press(smile)] : []),
+      ...(!bare && (reference || folded(mark))
+        ? [{ label: t(markLabel), off, run: () => void markRun() }]
+        : []),
+      ...(reference || folded(zap)
+        ? [{ ...press(zap), off: false, run: () => zapRun(anchor) }]
         : []),
     ];
   }

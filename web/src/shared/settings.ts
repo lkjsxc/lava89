@@ -29,6 +29,9 @@ export const DEFAULT_SETTINGS = {
   barAt: 'device' as 'device' | 'bottom' | 'top',
   // Every tile's tab bar at this edge; `bar` follows where the bar is (owner, Post 258471, 2026-12-14).
   tabsAt: 'bar' as 'bar' | 'bottom' | 'top',
+  // Off, a note's buttons are in its "…" menu; an opened note keeps both (owner Post 438365).
+  noteButtons: true,
+  noteReactions: true, // the emoji and counts under a note
   linkPreviews: true,
   xPosts: true, // posts from X load in X's own frame without a press
   relaySync: true, // private application records (UI field added by settings slice)
@@ -92,6 +95,8 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('filterRow', { type: 'enum', options: ['wide', 'show', 'hide'] }),
   field('showSensitive', BOOL),
   field('visitorFilter', BOOL),
+  field('noteButtons', BOOL),
+  field('noteReactions', BOOL),
   field('linkPreviews', BOOL),
   field('xPosts', BOOL),
   field('reactionGrace', BOOL),
