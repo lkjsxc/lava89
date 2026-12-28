@@ -49,13 +49,15 @@ export function createFlow(o: {
     const by = Math.min(px, el.clientHeight);
     if (by < 4 || !list.animate || still() || document.visibilityState === 'hidden') return;
     // The list is clipped by as much as it is raised: rows come out from under what stands above it.
-    slide = list.animate(
+    const now = list.animate(
       [
         { translate: `0 ${-by}px`, clipPath: `inset(${by}px 0 0 0)` },
         { translate: '0 0', clipPath: 'inset(0 0 0 0)' },
       ],
       { duration: SLIDE_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
     );
+    now.onfinish = () => void (slide === now && (slide = undefined));
+    slide = now;
   };
   const rows = (): typeof before => {
     const view = el.getBoundingClientRect();
@@ -109,10 +111,15 @@ export function createFlow(o: {
     using,
     /** Before a draw; call the result once the reading place is settled. */
     draw(): () => void {
-      finish();
       // A list about to be put back at its saved place (a reload, another tab) starts at 0 too: that is no arrival.
       const top = o.follows() && el.scrollTop < TOP_PX && !o.keeper().get();
-      before = top && !using() ? rows() : [];
+      // A name or a picture often redraws the list a frame or two after a post lands. The rows then go on from where
+      // the eye has them: from before both draws, or from the middle of the slide.
+      if (!top || (using() && !slide)) before = [];
+      else if (!before.length) before = rows();
+      finish();
+      // Heard in this frame even if this draw changes no height.
+      if (before.length) watch.unobserve(list), watch.observe(list);
       return () => {
         if (!top || el.scrollTop < TOP_PX) return;
         before = [];
