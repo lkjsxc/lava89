@@ -20,7 +20,7 @@ test runs against.
 | `engine-<hash>.wasm` | Only in a build made with `--engine=<dir>` |
 | `privacy.html`, `LICENSE.txt`, `BERGAMOT-LICENSE.txt` | Static pages linked from the About tab |
 | `sw.js` | Real builds only: integrity-checked offline shell and atomic updates |
-| `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable.png`, `apple-touch-icon.png`, `favicon.ico`, `manifest.webmanifest` | Icons and the web app manifest |
+| `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable.png`, `apple-touch-icon.png`, `favicon.ico`, `manifest.webmanifest`, `icon-bot.png` | Icons and the web app manifest; `icon-bot.png` is lava89bot's profile picture, so its address stays, and it is not in the offline shell |
 | `install-wide.png`, `install-narrow.png`, `guide/*.webp` | Real-build install dialog screenshots; the guide's pictures (`pnpm guide-media`), not in the offline shell |
 
 The site is served from `/` over HTTPS, with the [translation models](interface-translate.md#same-origin-asset-hosting) at `/translation-assets/`.

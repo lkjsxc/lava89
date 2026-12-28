@@ -247,6 +247,7 @@ export function buildShellCache(out: string, release: string): void {
     .filter(
       (name) =>
         name !== 'sw.js' &&
+        name !== 'icon-bot.png' && // lava89bot's picture; the app never shows it
         (/\.(js|css|wasm|png|svg|ico|webmanifest)$/.test(name) ||
           isNappletRunner(`/${name}`) ||
           /^emoji-[0-9a-f]{16}\.json$/.test(name) ||

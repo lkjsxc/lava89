@@ -74,6 +74,7 @@ const STATIC = [
   'icon-dark.svg',
   'icon-192.png',
   'icon-512.png',
+  'icon-bot.png', // lava89bot's profile picture: its kind 0 names this address, so it stays (owner Post 437978)
   'icon-maskable.png',
   'apple-touch-icon.png',
   'favicon.ico',
