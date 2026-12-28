@@ -192,9 +192,9 @@ it('names the actors as "A and N others" in both languages, one icon per type', 
   expect(line(row(1, 'zap'))).toBe('Alice and 1 other zapped');
   expect(line(row(0, 'quote'))).toBe('Alice quoted');
   setLang('ja');
-  expect(line(row(2, 'repost'))).toBe('Alice ほか2人');
+  expect(line(row(2, 'repost'))).toBe('Alice ら3人');
   expect(activityRow(row(2, 'repost'), env).querySelector('.nwho')?.getAttribute('title')).toBe(
-    'Alice ほか2人がリポスト',
+    'Alice ら3人がリポスト',
   );
   expect(line(row(0, 'quote'))).toBe('Aliceが引用');
 });

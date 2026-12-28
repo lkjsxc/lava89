@@ -22,12 +22,14 @@ const LONG = Array.from({ length: 14 }, (_, i) => `Line ${i + 1} of a longer not
 const WORDS = {
   en: {
     more: /^and (\d+) others?$/,
+    mark: (n) => `+${n}`,
     reposted: 'reposted',
     pin: 'Pin this note to your profile?',
     cancel: 'Cancel',
   },
   ja: {
-    more: /^ほか(\d+)人$/,
+    more: /^ら(\d+)人$/,
+    mark: (n) => `+${n - 1}`,
     reposted: 'がリポスト',
     pin: 'このノートをプロフィールにピン留めしますか？',
     cancel: 'キャンセル',
@@ -83,7 +85,7 @@ async function phone(browser, base, lang) {
     const mark = ctx.locator('.rdid .ashort-mark');
     const count = w.more.exec((await mark.getAttribute('aria-label')) ?? '');
     assert.ok(count, 'the compact count has a localized name');
-    assert.equal(await mark.innerText(), `+${count[1]}`);
+    assert.equal(await mark.innerText(), w.mark(count[1]));
     const reposter = ctx.locator('.rwho .name');
     assert.equal(await reposter.count(), 1, 'one named reposter');
     assert.ok((await reposter.innerText()).trim(), 'the reposter has a name');

@@ -35,8 +35,8 @@ it('says "Alice and 1 other" / "Alice and 3 others" in English', () => {
   expect(`alice${moreText(3)}`).toBe('alice and 3 others');
 });
 
-it('says 「alice ほか1人」 / 「alice ほか3人」 in Japanese', () => {
+it('counts everyone, the named one too, in Japanese: 「alice ら2人」 / 「alice ら4人」', () => {
   setLang('ja');
-  expect(`alice${moreText(1)}`).toBe('alice ほか1人');
-  expect(`alice${moreText(3)}`).toBe('alice ほか3人');
+  expect(`alice${moreText(1)}`).toBe('alice ら2人');
+  expect(`alice${moreText(3)}`).toBe('alice ら4人');
 });
