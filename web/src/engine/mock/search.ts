@@ -51,7 +51,11 @@ export function explicitPeople(w: World, q: Query, me: string): Entry[] {
 
 /** The mock's retained directory has the same six-person, all-word policy as core. */
 export function searchPeople(w: World, q: Query, me: string): Entry[] {
-  const words = fold(q.text ?? '')
+  const text = q.terms
+    ?.filter((t) => t.key === 'text' && !t.not)
+    .flatMap((t) => t.values)
+    .join(' ');
+  const words = fold(q.text ?? text ?? '')
     .split(/\s+/)
     .filter(Boolean);
   if (!words.length) return [];

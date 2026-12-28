@@ -47,7 +47,7 @@ pub(super) fn requests(
     result.extend(engine::channels::wants(store, q));
     result.extend(engine::profile_more::saved_wants(store, q));
     result.extend(v.history.clone());
-    if query::followed_articles(q) {
+    if query::followed_articles(q) || q.source == Source::Search {
         result.retain(|f| f.authors.as_ref().is_none_or(|authors| !authors.is_empty()));
     }
     if let Some(f) = engine::history::notification_filter(store, q) {

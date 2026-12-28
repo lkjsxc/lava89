@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 // One small record per open subscription; Open and Close drop its history.
 #[derive(Default)]
 pub(super) struct Cached {
-    state: Option<Value>,
+    pub(super) state: Option<Value>,
     invalid: u64,
     unavailable: usize,
     pruned: bool,

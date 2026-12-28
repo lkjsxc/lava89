@@ -35,6 +35,7 @@ impl Session {
         if let Some(context) = search {
             self.search_after(context, &mut output, engine);
         }
+        self.search_state(sub.as_deref(), &mut output, engine);
         self.notification_state(sub.as_deref(), &mut output, engine);
         self.emoji_state(sub.as_deref(), &mut output, engine);
         self.pins_state(sub.as_deref(), &mut output, engine);

@@ -23,6 +23,8 @@ pub struct Query {
     pub reposts: Option<bool>,
     pub language: Option<Vec<String>>,
     pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub terms: Vec<crate::engine::protocol::SearchTerm>,
     pub phrases: Option<Vec<String>>,
     pub exclude: Option<Vec<String>>,
     pub has: Option<Vec<String>>,

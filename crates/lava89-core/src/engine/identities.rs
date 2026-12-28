@@ -4,7 +4,15 @@ impl Engine {
     pub fn identity_wants(&self) -> Vec<(String, String)> {
         let mut wanted = std::collections::BTreeSet::new();
         for v in self.views.values().filter(|v| v.visible) {
-            for name in v.query.filters.from.iter().flatten().take(120) {
+            for name in v
+                .query
+                .filters
+                .from
+                .iter()
+                .flatten()
+                .chain(super::search_terms::people(&v.query.filters.terms).map(|(_, value)| value))
+                .take(120)
+            {
                 if (name.contains('@') || name.contains('.'))
                     && self.store.query_name(name).is_none()
                     && lava89_nips::identity::Identifier::parse(name).is_ok()

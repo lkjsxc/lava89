@@ -7,6 +7,12 @@ mod delivery;
 pub use delivery::Delivery;
 use lava89_protocol::NostrEvent;
 use serde::{Deserialize, Serialize};
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SearchTerm {
+    pub key: String,
+    pub values: Vec<String>,
+    pub not: bool,
+}
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InitialWindow {
     pub anchor: Option<String>,
@@ -173,6 +179,8 @@ pub struct Filters {
     pub language: Option<String>,
     pub languages: Option<Vec<String>>,
     pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub terms: Vec<SearchTerm>,
     pub phrases: Option<Vec<String>>,
     pub exclude: Option<Vec<String>>,
     pub has: Option<Vec<String>>,

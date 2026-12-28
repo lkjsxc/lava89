@@ -159,7 +159,8 @@ fn select_projected<T>(
             .unwrap_or_default();
     }
     let authors = super::rich::authors(store, q);
-    events.retain(|e| accepts(store, q, e, &f, &authors));
+    let terms = super::search_terms::Plan::new(store, q);
+    events.retain(|e| accepts(store, q, e, &f, &authors) && terms.matches(store, e));
     events.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
     if !followed_articles(q)
         && q.filters.notifications == Some(true)
