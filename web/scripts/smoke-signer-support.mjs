@@ -1,3 +1,4 @@
+import { pressNewTab } from './new-tab.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
 
 // Shared loopback-only real-product signer helpers. No action/key payloads are recorded.
@@ -9,10 +10,7 @@ const home = '.view[data-kind="home"]:visible';
 const retainedDraft = (page, text) =>
   page.locator(`${compose} .cdraft, ${home} .home-draft`).filter({ hasText: text });
 async function launch(page, word, kind) {
-  await page
-    .locator('.bar')
-    .getByTitle(/^New tab/)
-    .click();
+  await pressNewTab(page);
   await page.keyboard.type(word);
   await page.locator('.ncard > b').getByText(word, { exact: true }).click();
   await page.locator(`.pane.cur .view[data-kind="${kind}"]:visible`).waitFor();

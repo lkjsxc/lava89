@@ -44,7 +44,7 @@ The source of truth is `KEYS` in `web/src/shared/keys.ts`; `?` shows them all in
 | Alt+Shift+Enter | send the tab to the next tile |
 | Alt+Shift+N | new tab |
 | X or Alt+Shift+W | close tab |
-| O | tab search |
+| O | commands (tabs, views, actions) |
 | Alt+Shift+T | reopen a closed tab |
 | Alt+Shift+F, Escape | fill the tile, restore |
 | G then H / N / B | Home, Notifications, Bookmarks |

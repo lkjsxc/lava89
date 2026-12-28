@@ -7,12 +7,12 @@ Read kind 31890 feeds from shared Nostr addresses and tabs already open in the w
 ## CT1 Read a linked custom feed
 
 - New tab lists the usual views and Napplets. A kind 31890 naddr or an
-  `/open/` link opens a read-only feed tab. The launcher and tab search
+  `/open/` link opens a read-only feed tab. The launcher and command field
   accept the link. A napplet can open it through `napplet:feed/open`.
 - The tab uses the standard feed, including the filter bar, live head and
   time rail. Its tile menu offers Copy link when the feed has an address.
 - Feed tabs already open keep their definition, filters and reading position.
-  The saved feed library stays in device storage. New tab and tab search
+  The saved feed library stays in device storage. New tab and the command field
   list only currently available views, napplets and open tabs as applicable.
 - Unsupported parts are named in a faint line above the feed. Other branches
   can still show. Invalid syntax and exceeded limits name the cause. A feed

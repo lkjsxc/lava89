@@ -1,6 +1,7 @@
 // Shared-account removal and visitor persistence at the end of the real smoke.
 import { writeFile } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
+import { pressNewTab } from './new-tab.mjs';
 import { smokePath } from './smoke-output.ts';
 import { accounts } from './smoke-visitors.mjs';
 export async function finishAccounts({ page, other, relayUrl, check, launch }) {
@@ -196,10 +197,7 @@ async function probeSharing({ page, ctx, base, fake, trace, check, launch }) {
   await other.goto(base);
   // Same-workspace edits deliberately synchronize. Wait for that round trip
   // before opening a second, independent demand in another workspace.
-  await other
-    .locator('.bar')
-    .getByTitle(/^New tab/)
-    .click();
+  await pressNewTab(other);
   const launcher = (tab) => tab.locator('.tab.active[data-view^="new"]').first();
   await launcher(page).waitFor();
   await launcher(other).locator('.x').click();
@@ -209,10 +207,7 @@ async function probeSharing({ page, ctx, base, fake, trace, check, launch }) {
   const globalTab = other.locator('.tab[data-view="global"]');
   if (await globalTab.count()) await globalTab.click();
   else {
-    await other
-      .locator('.bar')
-      .getByTitle(/^New tab/)
-      .click();
+    await pressNewTab(other);
     await other.keyboard.type('Global');
     await other.locator('.ncard > b').getByText('Global', { exact: true }).click();
   }

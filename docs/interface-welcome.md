@@ -17,10 +17,10 @@ fact sheet; Claude built the page from that answer and corrected only what did n
 
 ## Where it is
 
-- A view of its own, `welcome` (`web/src/views/welcome.ts`, `ui/welcome.css`), offered on New tab and in tab search
+- A view of its own, `welcome` (`web/src/views/welcome.ts`, `ui/welcome.css`), offered on New tab and in the command field
   like any other ("Welcome", "start", "intro").
 - The visitor's default of workspace 1 (`wm/presets.ts`): one tile holding only Welcome, at every width. What a
-  visitor needs opens from it as tabs beside it; the bar keeps Sign in, New tab and tab search. The reader's default
+  visitor needs opens from it as tabs beside it; the bar keeps Sign in and the commands button. The reader's default
   does not have it. A layout saved before is left as it was; a reset gives the new default.
 - An ordinary tab: x closes it, nothing reopens it by itself, and a saved tab comes back with the layout.
 

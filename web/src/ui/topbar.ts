@@ -20,6 +20,7 @@ import { avatar, plainName } from '../views/parts.ts';
 import { tellApart } from '../views/tell-apart.ts';
 import { type MenuItem, openMenu } from '../wm/menus.ts';
 import { bindTabGrab } from '../wm/tab-drag.ts';
+import { closeTabSearch } from '../wm/tab-search.ts';
 import { mountOfflineLine } from './offline-line.ts';
 
 export type TopBar = { render(): void; dispose(): void };
@@ -31,8 +32,7 @@ export function createTopBar(
     spaces: HTMLElement;
     layer: HTMLElement;
     search(at: HTMLElement): void;
-    newTab(): void;
-    grabNewTab(e: PointerEvent, activate: () => void): void;
+    grabNewTab(e: PointerEvent, activate: () => void, onDrag: () => void): void;
     open(kind: string, state?: object): void;
   },
 ): TopBar {
@@ -156,30 +156,21 @@ export function createTopBar(
             : null,
       );
     faceSig = nextFace;
-    search.title = `${t('tabs.search')} (${keyCaps('tabSearch')[0]})`;
-    search.setAttribute('aria-label', t('tabs.search'));
-    const newTitle = `${t('tab.new')}${keyCaps('tabNew')[0] ? ` (${keyCaps('tabNew')[0]})` : ''}`;
-    newTab.title = newTitle;
-    newTab.setAttribute('aria-label', t('tab.new'));
+    search.title = `${t('commands.title')} (${keyCaps('tabSearch')[0]})`;
+    search.setAttribute('aria-label', t('commands.title'));
     compose.hidden = !a.active; // a visitor cannot post: the bar offers the way in instead
     compose.title = t('view.compose');
     compose.setAttribute('aria-label', t('view.compose'));
   };
-  const search = h(
-    'button',
-    {
-      class: 'icon',
-      'data-tab-search': '',
-      onclick: () => o.search(search),
-      onpointerdown: (e) => e.preventDefault(),
-    },
-    icon('search'),
+  // One button for everything (owner Posts 437314 and 437356): a press opens the command field, a drag places a new tab.
+  const search = h('button', { class: 'icon', 'data-tab-search': '' }, icon('command'));
+  bindTabGrab(
+    search,
+    (e, activate) => o.grabNewTab(e, activate, closeTabSearch),
+    () => o.search(search),
   );
-  // Opens New tab in the focused tile, the way the key does; the tile's own "..." menu has it too.
-  const newTab = h('button', { class: 'icon' }, icon('plus'));
-  bindTabGrab(newTab, o.grabNewTab, o.newTab);
   const compose = h('button', { class: 'icon', onclick: () => o.open('compose') }, icon('pen'));
-  bar.replaceChildren(name, o.spaces, gap, relays, newTab, search, compose, account);
+  bar.replaceChildren(name, o.spaces, gap, relays, search, compose, account);
   const offs = [
     dm.unread.subscribe(render),
     o.engine.accounts.subscribe(render),

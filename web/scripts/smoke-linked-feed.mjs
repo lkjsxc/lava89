@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { bech32 } from '@scure/base';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
+import { pressNewTab } from './new-tab.mjs';
 
 export function linkedFeedFixture(now) {
   const title = 'Linked fixture feed';
@@ -69,10 +70,7 @@ export async function checkLinkedFeeds({ context, base, actor, linkedFeed }) {
       await page.goto(base);
       const japanese = locale === 'ja-JP';
       const tile = page.locator('.pane.cur');
-      await page
-        .locator('.bar')
-        .getByTitle(japanese ? /^新しいタブ/ : /^New tab/)
-        .click();
+      await pressNewTab(page);
       const launcher = tile.locator('.launcher');
       await launcher
         .getByRole('button', { name: japanese ? /^ナプレット/ : /^Napplets/ })

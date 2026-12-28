@@ -930,7 +930,12 @@ export const en = {
   'set.clientTag': 'Posting: Include lava89 in my posts',
   'set.clientTag.d':
     'Adds a public tag naming lava89 to what you publish (notes, replies, quotes, reposts, reactions, channel messages and articles). When off, nothing is added.',
-  'tabs.search': 'Search tabs',
+  'commands.title': 'Commands',
+  'commands.placeholder': 'Open, find or do anything',
+  'commands.only': 'Commands only',
+  'commands.tile': 'This tile',
+  'commands.theme': 'Theme: {theme}',
+  'commands.all': 'See everything on a New tab page',
   'set.resetLayout': 'Layout: Reset this workspace',
   'set.resetLayout.d':
     'Puts this workspace back to how it started. Closed tabs can be reopened, and Undo restores the layout.',
@@ -1385,7 +1390,7 @@ export const en = {
   'key.tabToTile': 'Move the tab to the next tile',
   'key.tabNew': 'New tab',
   'key.tabClose': 'Close the tab',
-  'key.tabSearch': 'Search tabs: go to one or open one',
+  'key.tabSearch': 'Commands: go to a tab, open one or do something',
   'key.tabReopen': 'Reopen the tab closed last',
   'key.tileFill': 'Maximize the tile, or restore it',
   'key.tileRestore': 'In a maximized tile: restore it',
@@ -1777,7 +1782,7 @@ export const en = {
   'docs.keys.b':
     'A Nostr account is its key. Whoever holds the secret key (nsec) is the account; a lost key cannot be restored by anyone and a leaked one cannot be revoked.\n\n## Ways to sign in\n- Browser extension (NIP-07): the key stays in the extension and lava89 only asks it to sign. The safest way.\n- Signer app (bunker://, NIP-46): the key stays in another signing app and never reaches lava89.\n- A new account, or an nsec: the key is stored in this browser. Save it with “Back up key” as soon as it is created.\n- An npub: read-only. You cannot post or react.\n\n[[open:login]]\n\n## What lava89 does\nA typed key is never shown, leaves the field the moment it is sent, and appears in no message. A secret key is shown only inside “Back up key”, and is covered again when you leave the page.\n\n## What to watch\nOn a shared computer avoid the ways that store a key, and remove the account when you are done. Clearing the browser’s data also removes the keys stored on this device.\n\n## Password protection\nA key kept on this device can be protected with a password (NIP-49). It is then stored encrypted, and lava89 asks for the password once each time it is opened. Reading works while it is locked; posting and private messages need it unlocked. A lost password cannot be recovered, so keep a backup. A password-protected copy (ncryptsec) can be made under "Back up key" and brought back by signing in with it.',
   'docs.relays.b':
-    'Nostr has no central server: notes live on servers called relays. lava89 follows your relay list (NIP-65), reading from your read relays and publishing to your write relays.\n\n## Your relays\nEdit the list in Settings under “Relays: Your relay list”: switch reading and writing, add, remove. The list is published as your relay list.\n\n## Other relays\nNotes of the people you follow are also fetched from the relays they write to. All relays in Stats shows the relay connections and how fast they answer. Press a relay name to open it in a tab of its own: what it says about itself and the notes it serves, apart from your own relays. A relay address typed into tab search opens one too.\n\n## Signed out\nGlobal is read from a starting set of relays. That list can be changed in Settings too, and is kept on this device.',
+    'Nostr has no central server: notes live on servers called relays. lava89 follows your relay list (NIP-65), reading from your read relays and publishing to your write relays.\n\n## Your relays\nEdit the list in Settings under “Relays: Your relay list”: switch reading and writing, add, remove. The list is published as your relay list.\n\n## Other relays\nNotes of the people you follow are also fetched from the relays they write to. All relays in Stats shows the relay connections and how fast they answer. Press a relay name to open it in a tab of its own: what it says about itself and the notes it serves, apart from your own relays. A relay address typed into Commands opens one too.\n\n## Signed out\nGlobal is read from a starting set of relays. That list can be changed in Settings too, and is kept on this device.',
   'docs.filters.b':
     'The first row of a timeline and of Notifications narrows that list. A filter is saved with its tab, and the row scrolls away with the list. “/” puts the keyboard in its field. Whether the row is shown is the setting “Reading: Filter row”.',
   'docs.filters.plain':

@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { chromium } from 'playwright-core';
 import { SELF } from '../src/engine/mock/people.ts';
 import { auditCsp, historicalCacheHit } from './audit-browser.ts';
+import { pressNewTab } from './new-tab.mjs';
 
 let dist = 'dist';
 const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' };
@@ -52,10 +53,7 @@ try {
         if (!ok) throw new Error(`${tag}: ${name}`);
       };
       const launch = async (name) => {
-        await page
-          .locator('.bar')
-          .getByTitle(/^New tab/)
-          .click();
+        await pressNewTab(page);
         await page.keyboard.type(name);
         await page.locator('.ncard > b').getByText(name, { exact: true }).click();
       };

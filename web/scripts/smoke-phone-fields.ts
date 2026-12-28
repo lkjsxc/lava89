@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { devices, type Page, webkit } from 'playwright-core';
+import { pressNewTab } from './new-tab.mjs';
 import { checkPhoneRail } from './smoke-phone-rail.ts';
 
 const phone = devices['iPhone 13'];
@@ -192,10 +193,7 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
   await page.locator('.view[data-kind="profile-edit"] textarea:enabled').waitFor();
   await check('profile-edit', '.view[data-kind="profile-edit"]');
 
-  await page
-    .locator('.bar')
-    .getByTitle(/^New tab/)
-    [press]();
+  await pressNewTab(page);
   await check('launcher', '.launcher');
 }
 

@@ -21,6 +21,7 @@ import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { checkPost } from './check-napplet-post-scenario.mjs';
 import { emoji } from './check-napplet-react-controls.mjs';
 import { checkReactions } from './check-napplet-react-scenario.mjs';
+import { pressNewTab } from './new-tab.mjs';
 
 const repository = resolve(import.meta.dirname, '../..');
 const temp = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'napplet-react-'));
@@ -176,11 +177,7 @@ try {
     if (await existing.count()) {
       await existing.first().click();
     } else {
-      await page
-        .locator('.bar')
-        .getByTitle(/^(New tab|新しいタブ)/)
-        .first()
-        .click();
+      await pressNewTab(page);
       await page
         .locator('.launcher:visible')
         .getByRole('button', { name: /^(Napplets|ナプレット)/ })
@@ -212,11 +209,6 @@ try {
   async function reload(page) {
     await page.reload();
     await page.locator('.acct:not(.out)').waitFor();
-    await page
-      .locator('.bar')
-      .getByTitle(/^(New tab|新しいタブ)/)
-      .first()
-      .waitFor();
     await openHome(page);
   }
   for (const width of [390, 1440])

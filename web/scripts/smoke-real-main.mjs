@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { auditFixtures } from './audit-fixtures.mjs';
 import { auditOwner } from './audit-owner.mjs';
+import { pressNewTab } from './new-tab.mjs';
 import { channelScenarios } from './smoke-channels.mjs';
 import { deepLinkChecks } from './smoke-deep-links.mjs';
 import { emojiRealChecks, seedEmoji } from './smoke-emoji-real.mjs';
@@ -48,10 +49,7 @@ export async function mainPage({
   await seedRailArchive({ fake, sign: fixtureSign, pubkey: fixture.note.pubkey });
   const page = await ctx.newPage();
   const launch = async (word, kind) => {
-    await page
-      .locator('.bar')
-      .getByTitle(/^New tab/)
-      .click();
+    await pressNewTab(page);
     await page.keyboard.type(word);
     await page.locator('.ncard > b').getByText(word, { exact: true }).click();
     await page.locator(`.pane.cur .view[data-kind="${kind}"]:visible`).waitFor();

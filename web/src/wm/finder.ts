@@ -2,17 +2,20 @@ import * as L from 'lava89-tiles';
 import type { Engine } from '../engine/client.ts';
 import { linkedView } from '../shared/incoming-link.ts';
 import { kindOf } from '../views/registry.ts';
+import type { Command } from './commands.ts';
 import { NEW_TAB } from './launcher.ts';
 import type { TabFinder } from './tab-search.ts';
 
-/** What tab search sees of one workspace: its tabs (new-tab placeholders left out), the current tile and the opener. */
+/** What the command field sees of one workspace: its tabs (new-tab placeholders left out), the current tile and the opener. */
 export type FinderSource = {
   engine: Engine;
   root: () => L.LayoutNode;
   cur: () => L.PaneNode | undefined;
   anchor: () => HTMLElement;
   title: (tab: string) => string;
-  other?: Pick<TabFinder, 'tabs' | 'show'>;
+  other?: Pick<TabFinder, 'tabs' | 'show' | 'commands'>;
+  commands: () => readonly Command[];
+  newTab: () => void;
   show: (tab: string) => void;
   /** Opens `kind` in a new tab from the tab `from`. */
   open: (from: string, kind: string, state?: object) => void;
@@ -37,6 +40,8 @@ export function createFinder(s: FinderSource): TabFinder {
       const route = link ? await linkedView(s.engine, link, s.report) : kind;
       if (route && s.live()) s.open(from, kind === 'their-home' ? kind : route, state);
     },
+    commands: () => [...s.commands(), ...(s.other?.commands?.() ?? [])],
+    newTab: s.newTab,
     front: s.front,
   };
 }

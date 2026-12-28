@@ -8,7 +8,7 @@ after a switch and whether a follow applied and persisted, and to open lava89 ta
 
 ## Where it is
 
-- A view of its own, `login` (`web/src/views/login.ts`, `ui/login.css`), offered on New tab and in tab search
+- A view of its own, `login` (`web/src/views/login.ts`, `ui/login.css`), offered on New tab and in the command field
   ("Login", "sign in", "create", "nsec", "bunker"). Its ways in are `views/account-add.ts`, unchanged in behaviour.
 - Opened by the bar's Sign in, Welcome's Create account, Sign in and Open Login, every signed-out or read-only "Sign
   in" or "Change sign-in", Accounts' Add account, the bar menu's Add account and Documentation's `[[open:login]]`.

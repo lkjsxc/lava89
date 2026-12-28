@@ -11,6 +11,7 @@ import { chromium } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
+import { pressNewTab } from './new-tab.mjs';
 import { checkRetryCases } from './smoke-napplet-retry-cases.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
 import { installExtension } from './smoke-visitors.mjs';
@@ -228,10 +229,7 @@ try {
       await page.goto(base);
       const tile = page.locator('.pane.cur');
       const ordinary = await tile.locator('.tab.active').getAttribute('data-view');
-      await page
-        .locator('.bar')
-        .getByTitle(/^New tab/)
-        .click();
+      await pressNewTab(page);
       const open = async () => pasteNapplet(page, item.ref);
       const retry = page.locator('.napplet-state button');
       const proof = page

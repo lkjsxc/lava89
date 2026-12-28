@@ -143,7 +143,7 @@ export async function personReferenceChecks({
           await page.locator(`.view[data-kind="home"] [data-note="${fixture.note.id}"]`).waitFor();
           await page.locator('.tab[data-view="docs"]').click();
         }
-        await page.getByRole('button', { name: 'Search tabs', exact: true }).click();
+        await page.getByRole('button', { name: 'Commands', exact: true }).click();
         await page.locator('.tsearch input').fill(ref);
         const choice = page
           .locator('.tsearch [role="option"]')

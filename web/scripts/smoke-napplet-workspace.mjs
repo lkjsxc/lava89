@@ -18,6 +18,7 @@ import { chromium } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
+import { pressNewTab } from './new-tab.mjs';
 import { checkLinkedFeeds, linkedFeedFixture, waitForLinkedFeed } from './smoke-linked-feed.mjs';
 import { checkNappletSamples } from './smoke-napplet-captures.mjs';
 import { checkNappletMoves } from './smoke-napplet-moves.mjs';
@@ -240,10 +241,7 @@ try {
         .frameLocator('iframe.napplet-frame:visible')
         .frameLocator('iframe[sandbox="allow-scripts"]');
     await signIn(page);
-    await page
-      .locator('.bar')
-      .getByTitle(/^New tab/)
-      .click();
+    await pressNewTab(page);
     await page
       .locator('.launcher:visible')
       .getByRole('button', { name: /^Napplets/ })
@@ -251,10 +249,7 @@ try {
     const launcher = page.locator('.napplets-home:visible');
     await launcher.getByRole('heading', { name: 'All napplets' }).waitFor();
     await launcher.locator('.napplet-post b').getByText('Clock', { exact: true }).waitFor();
-    await page
-      .locator('.bar')
-      .getByTitle(/^New tab/)
-      .click();
+    await pressNewTab(page);
     await pasteNapplet(page, fixtureRef);
     const frame = child(page);
     try {

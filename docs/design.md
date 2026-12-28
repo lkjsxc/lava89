@@ -15,10 +15,10 @@ launcher, workspaces and settings page, with lava89's own colours. When in doubt
 - Nothing moves under the reader. Media boxes have their shape before they
   load, counts have fixed slots, a redraw keeps the row on screen where it was.
 - A redraw never undoes the reader: what was unfolded, shown, chosen or sorted stays so, with the tab, across a reload.
-- Shadows only under what floats: menus, pickers, tab search, toasts.
+- Shadows only under what floats: menus, pickers, commands, toasts.
 - A field that has the keyboard is never rewritten or replaced by a redraw; half-typed text stays as typed.
 - Relay text has no length limit; rows do. Where a shortened name, address or label still reads (note headers,
-  context lines, notifications, account and channel rows, tabs, chips, cards, tab search), it is one line cut with
+  context lines, notifications, account and channel rows, tabs, chips, cards, commands), it is one line cut with
   an ellipsis, each name on its own so the verb beside it stays, and the whole text is its tooltip. Where the whole
   matters (a profile, its About, note text) it wraps, anywhere if it must. Names are isolated from the text around
   them, so a right-to-left one keeps its order. A name is always one line: line breaks and blank padding in it become
@@ -96,14 +96,14 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   Other devices keep pinch zoom.
   When iOS scrolls the page to lift a field above the keyboard, an open panel (the emoji picker) stays, and the page
   returns to the top after editing (owner, 2026-11-26).
-  With the iPhone keyboard open, a floating panel with a field (tab search, the emoji picker) moves up as a whole
+  With the iPhone keyboard open, a floating panel with a field (commands, the emoji picker) moves up as a whole
   so its choices stay visible and tappable, however few; a list too long for the room scrolls in what is left
   (owner Post 231559, 2026-12-12).
 - Names are 600; everything else regular. Numbers that change are tabular.
 - Note text uses `line-break: strict`. Interface sentences break by phrase in Japanese (`word-break: auto-phrase`), never inside a word.
 
 ## The frame
-- Bar, 38px (48px at the bottom): name, nine workspace chips, tab search, new note, account. The lava89 name and
+- Bar, 38px (48px at the bottom): name, nine workspace chips, commands (`>_`), new note, account. The lava89 name and
   lava mark form a quiet warm chip in both themes; other controls retain their existing semantic colours.
   The name is a menu (Settings, Stats, Documentation, Install app). The relay count is off by default and opens Stats on All relays.
 - On a phone (480px and narrower) the bar sits at the bottom edge by default (owner, 2026-12-02), within thumb reach:
@@ -114,11 +114,11 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Tile tab bars (owner, Post 258471, 2026-12-14): Settings, Layout: Tab bar position, is "Same as the bar" by default,
   so a phone starts with every row of tabs under its tile's content too; Top or Bottom sets them apart from the bar.
   Only rows move: a column of tabs stays at the tile's left and an upright folded strip stays upright. At the bottom
-  the active edge is drawn on the tab's top, menus and tab search rise from the row, toasts rise clear of it, and an
+  the active edge is drawn on the tab's top, menus and the command field rise from the row, toasts rise clear of it, and an
   installed app keeps the frame's safe-area inset so no tab lies over the home indicator. Both choices are stored on
   the device only when they differ from the default and apply at once, without a reload.
 - Offline (owner, 2026-11-29): the existing bar, never an extra row. A quiet Offline / No relay label sits in its
-  free space before tab search without moving the chips; on a phone a small mark beside the name takes its place.
+  free space before the commands button without moving the chips; on a phone a small mark beside the name takes its place.
   It appears after the browser is offline for 2 seconds, or no relay is connected for 10 seconds of a visible page while lava89 is
   trying at least one: a page that reads nothing, such as Welcome, says nothing.
   Hover for the full explanation in the ordinary popover. Pressing No relay opens All relays, and pressing Offline
@@ -140,19 +140,19 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - The account is pressed anywhere in the room around its face (34px; 40 by 38 on a touch screen), padding
   included; so are the people in its menu (rows of 36px) and the Accounts tab's names (44px; 52px on a touch screen).
   Each account card puts its actions on a line of their own under the name, inside the card, Remove at the far end.
-- Menus from the bar's right end hang under their button, right edges together; tab search
+- Menus from the bar's right end hang under their button, right edges together; the command field
   hangs from its button the same way, opened by a press or by its key (owner Post 418843), each kept 4px inside the
   window (owner, 2026-11-25).
-- The bar's right end holds New tab ("+"), tab search and Post, one size and rhythm, then the account. New tab opens
-  New tab in the focused tile, as `Alt+Shift+N` does (lead/Claude, 2026-12-02).
+- The bar's right end holds one commands button (`>_`) and Post, one size and rhythm, then the account (owner Posts 437314
+  and 437356, 2026-12-28: one button that can do anything, not a plus beside a magnifier). A press opens the command field.
   A held tab or divider is let go by its button coming up, and the change then on screen stays. Losing the pointer's
   capture, the window losing focus or a cancelled mouse is not a release; a release the page was never told of lands
   what the last frame showed. Escape, a hidden page or the browser taking a touch over gives the change up
   (`wm/pointer-grab.ts`; owner Post 435328, 2026-12-28).
-  Dragging New tab from the bar or a tile's menu places a fresh tab in a strip, a tile or a split. Escape or
+  Dragging the commands button, or New tab in a tile's menu, places a fresh tab in a strip, a tile or a split. Escape or
   releasing outside the tiles once its preview is gone cancels the grab. The pointer that grabbed first keeps it
   until the gesture ends.
-- At phone width (owner, 2026-11-22, as ytenrich's masthead) the name stays and New tab, tab search, Post and the account stay at
+- At phone width (owner, 2026-11-22, as ytenrich's masthead) the name stays and commands, Post and the account stay at
   the right; under 400px the name is its mark alone (a 44px target) so the chips keep room for two; the chips narrow to 26px and their row gives up the room, scrolling sideways with a fade at a side that
   hides more.
 - Tab bars are 1.2 times the interface scale by default. The active tab has
@@ -192,16 +192,19 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   it). Its indigo icon or Expand tile, a press on the bar or a tab, or a tab dropped or opened into it opens it again, and
   Maximize tile fills the workspace with it at once. A lone tile offers neither; the last open tile of a split cannot collapse. A handle beside a collapsed tile moves the nearest open tiles,
   and the collapsed one keeps its share for when it opens. While a tile is maximized, a tab brought forward in
-  another (tab search, tile keys, a reopen) maximizes that tile instead, and a split shows every tile again. Both
+  another (commands, tile keys, a reopen) maximizes that tile instead, and a split shows every tile again. Both
   states are layout: saved, shared by browser tabs on the workspace, kept through a reload, cleared by a reset.
 - The tile that keys go to is marked; `Alt+Shift` chords move between tabs
   and tiles, reopen (the closed-tab list survives a reload) and open. `X`
-  closes the tab in front. `O` opens tab search at the bar's button: open tabs,
-  then what a new tab could be; Enter goes there. An empty query omits kinds already open in this tile.
+  closes the tab in front. `O` opens the command field at the bar's button: open tabs,
+  then what a new tab could be; Enter goes there. An empty query omits kinds already open in this tile and ends with the
+  New tab page. Typed words also find commands (`wm/commands.ts`): the current tile's menu, closing its tab, the theme,
+  the other accounts and workspaces. `>` first, or the button beside the field, lists commands alone; what cannot be done now
+  is left out, and a command's key shows at the right except on touch.
   Double-clicking or double-tapping the empty space after the last tab, or below the last tab in a column,
   opens New tab in that tile when its tabs fit. A single press leaves the current tab and focus in place.
   Keyboard activation of the unmarked space sends focus to the tile's active tab. (owner, 2026-12-05)
-  Tab search also finds the tabs of the other workspaces, marked with their number.
+  The field also finds the tabs of the other workspaces, marked with their number.
   People found while it is open, and other late results, join the list where the reader scrolled it; only typing
   and the arrows move the list (owner Post 258017, 2026-12-14).
   The New tab page lists each kind once, Documentation among them; a page of it
@@ -836,7 +839,7 @@ explains how built-in hints coexist with Vimium.
 
 ## Zaps tab
 
-- New tab and tab search offer Zaps (ザップ): confirmed zaps as relays deliver them, newest on top, in the ordinary feed, so
+- New tab and the command field offer Zaps (ザップ): confirmed zaps as relays deliver them, newest on top, in the ordinary feed, so
   arrivals above the reader only raise the pill and the row being read stays put (Lists). Owner, 2026-12-13, Post 245043.
 - The head is the hub header: Everyone, Following, Me as underline scope tabs on the left, and on the right the total
   of the listed zaps in muted tabular figures ("12 zaps · 123,401 sats"). A visitor sees only Everyone.
@@ -906,7 +909,7 @@ Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread
 
 ## Check tab
 
-- New tab and tab search offer Check (確認), owner Post 245043, utility tab 2: what a NIP-05 name, a Lightning
+- New tab and the command field offer Check (確認), owner Post 245043, utility tab 2: what a NIP-05 name, a Lightning
   address, a post or a key resolves to, in plain words. It is a tool the reader opens; nothing about it appears on
   posts or in menus (Post 196288). One centred column like the list hubs, up to 720px.
 - Under the hub's underline tabs (Name, Lightning, Post, Person) one 16px field and one filled button. A pasted
@@ -935,7 +938,7 @@ Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread
 
 ## Follow care
 
-- New tab and tab search offer Follow care (フォロー整理), owner Post 245043, utility tab 3: whether your relays still
+- New tab and the command field offer Follow care (フォロー整理), owner Post 245043, utility tab 3: whether your relays still
   hold older copies of your signed follow list, and who only those copies name. One centred column like Check, up to
   720px. A visitor sees one line and Sign in; a read-only account reads everything with its Follow buttons off.
 - Open reads this device's list once (no relay traffic): a faint label, then "412 people · signed 2026/12/03 14:02" in
@@ -975,7 +978,7 @@ Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread
 
 ## Trending tab
 
-- New tab and tab search offer Trending (トレンド): hashtags, terms and the most-reacted notes among the posts this
+- New tab and the command field offer Trending (トレンド): hashtags, terms and the most-reacted notes among the posts this
   device kept from the reader's relays, counted by the engine ([proposal](engine-proposals/2026-12-14-trending.md)).
   Owner, 2026-12-13, Post 245043; ranked fourth in the tab survey. It never claims all of Nostr.
 - The head is the hub header: All on your relays and Follows as underline scope tabs, then 1h, 6h and 24h as one
@@ -1004,7 +1007,7 @@ Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread
 - An empty sample says so once instead of three empty sections; what it rests on follows in the faint line.
 ## Calendars
 
-- New tab and tab search offer Calendars (カレンダー): NIP-52 events the reader's relays hold. The head is the hub
+- New tab and the command field offer Calendars (カレンダー): NIP-52 events the reader's relays hold. The head is the hub
   header: Upcoming and Past as underline tabs on the left; on the right, for a signed-in reader, Everyone and
   Following as a small segmented control. One faint line says these are only the events the relays hold, and while
   some relays have not answered it adds "· 2 of 5 relays answered".
@@ -1033,7 +1036,7 @@ Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread
 
 ## Live
 
-- New tab and tab search offer Live (ライブ): NIP-53 streams the reader's read relays carry. A faint first line says so:
+- New tab and the command field offer Live (ライブ): NIP-53 streams the reader's read relays carry. A faint first line says so:
   the list is never all of Nostr. Owner, 2026-12-13, Post 245043. Relay rules and states are in [live.md](live.md).
 - Rows are grouped under small heads in a fixed order: Live now, Planned, No recent update, Ended. Live now always shows;
   with nothing on air it says so in one muted line. No recent update carries a tooltip: the stream claims live or
@@ -1066,7 +1069,7 @@ Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread
   chat." and a read-only account a line that says why, each with the account button.
 ## Badges tab
 
-- New tab and tab search offer Badges (バッジ): NIP-58 badges as the read relays return them. Read-only: nothing is
+- New tab and the command field offer Badges (バッジ): NIP-58 badges as the read relays return them. Read-only: nothing is
   issued and no profile list is edited. Checks and limits are in [badges.md](badges.md).
 - The head is the hub header: Everyone, Following, Yours as underline scope tabs, no filled action (there is nothing to
   make), then one field that filters the badges shown by name, issuer or description; a pasted npub, nprofile, naddr
@@ -1097,7 +1100,7 @@ Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread
 
 ## Follow packs
 
-- New tab (under Tools) and tab search offer Follow packs (フォローパック): public NIP-51 follow packs (kind 39089) that
+- New tab (under Tools) and the command field offer Follow packs (フォローパック): public NIP-51 follow packs (kind 39089) that
   the reader's own relays return, newest first, at most 200. No indexer is asked; one faint line under the head says so
   and that other relays may have more. Owner, 2026-12-13, Post 245043.
 - The head is the hub header with Following (packs by people the reader follows, the default when signed in) and
@@ -1229,7 +1232,7 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
   A group of more than 12 entries (the guide to every feature) is folded to its name and count, so the first lines
   of what lava89 is stay in view under the contents on a desktop tile; it opens on a press, and opens itself when
   the reader comes back from one of its parts or a tab is restored on one.
-  The address bar never changes (no fragment). A part is found by its name in tab search and opens a Documentation
+  The address bar never changes (no fragment). A part is found by its name in the command field and opens a Documentation
   tab there; restoring a tab keeps its position.
   A `[[open:<kind>]]` block is a plain button, "Open {tab}", that brings that tab forward or opens it (owner Post
   258418): Keys and safety and the accounts guide open Login and Accounts. The public pages draw it as a link to the

@@ -1,18 +1,22 @@
-// Finding a tab. The composer key goes to the composer that is open (the one in the current tile first) unless
-// the reader asked for a new one each time. Tab search: one key opens a small field over the current tile. It filters the tabs that are open in this
-// workspace and, under them, everything a new tab could be (the same choices as the New tab page). The arrows walk
-// the list, Enter goes to the first or the chosen one: an open tab comes to the front, a kind opens beside it.
+// The composer key goes to the composer that is open (the one in the current tile first) unless the reader asked for
+// a new one each time.
+// The command field (owner Posts 437314 and 437356): one button and one key for going to a tab, opening one and doing
+// something. It lists the open tabs, everything a new tab could be (the New tab page's choices) and, once something is
+// typed, the commands that match; `>` lists commands alone. The arrows walk the list, Enter takes the chosen one.
 
 import type { Engine, Subscription } from '../engine/client.ts';
 import type { Author } from '../engine/protocol.ts';
 import { nappletChoices, watchSavedNapplets } from '../napplets/napplet-catalog.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
+import { icon } from '../shared/icons.ts';
+import { keyCaps } from '../shared/keys.ts';
 import type { NostrLink } from '../shared/nostr-link.ts';
 import { plainName } from '../views/parts.ts';
 import { kindOf, serves, viewOf } from '../views/registry.ts';
 import { homeTitle } from '../views/their-home.ts';
 import { CHOICES } from './choices.ts';
+import { type Command, commandText } from './commands.ts';
 import { type Choice, matchesWords, titleRank } from './launcher.ts';
 import { openPopover } from './menus.ts';
 
@@ -25,6 +29,10 @@ export type TabFinder = {
   show(tab: string, workspace?: number): void;
   /** A new tab in the current tile, in front. */
   open(kind: string, state?: object, link?: NostrLink): void;
+  /** What can be done now, besides opening a tab. */
+  commands?(): readonly Command[];
+  /** Opens the New tab page. */
+  newTab?(): void;
   /** The element of the tab in front of the current tile. */
   front(): HTMLElement | undefined;
 };
@@ -37,11 +45,28 @@ export function goCompose(api: TabFinder, fresh: boolean): void {
   else api.open('compose');
   api.front()?.querySelector<HTMLElement>('textarea')?.focus({ preventScroll: true });
 }
-type Hit = { title: string; hint: string; go(): void; open: boolean; workspace?: number };
+type Hit = {
+  title: string;
+  hint: string;
+  go(): void;
+  open: boolean;
+  workspace?: number;
+  key?: string;
+};
 
-/** What the typed text finds: open tabs first, then the kinds a tab can be. Exported for tests. */
-export function tabHits(api: Pick<TabFinder, 'tabs' | 'show' | 'open'>, typed: string): Hit[] {
-  const text = typed.trim();
+/** What the typed text finds: open tabs first, then the kinds a tab can be and the commands. Exported for tests. */
+export function tabHits(
+  api: Pick<TabFinder, 'tabs' | 'show' | 'open' | 'commands' | 'newTab'>,
+  typed: string,
+): Hit[] {
+  const only = commandText(typed);
+  const text = only ?? typed.trim();
+  const rank = (a: { title: string }, b: { title: string }): number =>
+    titleRank(b.title, text) - titleRank(a.title, text);
+  const commands = (api.commands?.() ?? [])
+    .filter((c) => matchesWords(c.search, text))
+    .map((c): Hit => ({ title: c.title, hint: c.hint, key: c.key, open: false, go: c.run }));
+  if (only !== undefined) return commands.sort(rank);
   const kind = (c: Choice): Hit => ({
     title: c.title,
     hint: c.hint,
@@ -72,14 +97,29 @@ export function tabHits(api: Pick<TabFinder, 'tabs' | 'show' | 'open'>, typed: s
       .filter((tab) => tab.here && !tab.workspace)
       .map((tab) => kindOf(tab.tab)),
   );
-  const kinds = [
-    ...(serves(24) ? nappletChoices().filter((c) => matchesWords(c.search, text)) : []),
+  const kinds: Hit[] = [
+    ...(serves(24) ? nappletChoices().filter((c) => matchesWords(c.search, text)) : []).map(kind),
     ...CHOICES.choices()
       .filter((c) => text || !here.has(c.kind))
-      .filter((c) => matchesWords(c.search, text)),
-    ...(text ? CHOICES.typed(text) : []),
-  ].sort((a, b) => titleRank(b.title, text) - titleRank(a.title, text));
-  return [...tabs, ...kinds.map(kind)];
+      .filter((c) => matchesWords(c.search, text))
+      .map(kind),
+    ...(text ? [...commands, ...CHOICES.typed(text).map(kind)] : []),
+  ].sort(rank);
+  const { newTab } = api;
+  // The page with everything on it, as cards, ends the list nothing was typed for.
+  const all: Hit[] =
+    text || !newTab
+      ? []
+      : [
+          {
+            title: t('commands.all'),
+            hint: '',
+            key: keyCaps('tabNew')[0],
+            open: false,
+            go: newTab,
+          },
+        ];
+  return [...tabs, ...kinds, ...all];
 }
 
 /** The bar's own button, where the key opens the search too: one place for one thing (owner Post 418843). */
@@ -87,6 +127,8 @@ export const searchButton = (bar: HTMLElement): HTMLElement | undefined =>
   bar.querySelector<HTMLElement>('[data-tab-search]') ?? undefined;
 
 let closeSearch: (() => void) | undefined;
+/** A new tab dragged out of the button leaves no list behind it. */
+export const closeTabSearch = (): void => closeSearch?.();
 export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLElement): void {
   if (closeSearch) return closeSearch();
   const list = h('div', { class: 'tlist', role: 'listbox' });
@@ -103,6 +145,7 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
   // list is open (people as relays answer, a napplet saved elsewhere) redraw it where the reader scrolled it.
   const draw = (follow = false): void => {
     const ordinary = tabHits(api, field.value);
+    only.setAttribute('aria-pressed', String(commandText(field.value) !== undefined));
     const homes: Hit[] = matches.map((author) => ({
       title: homeTitle(plainName(author)),
       hint: author.nip05 ?? t('view.their-home'),
@@ -133,37 +176,42 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
               h('span', { class: 'clip', title: hit.title }, hit.title),
               hit.workspace ? h('span', { class: 'tworkspace' }, String(hit.workspace)) : null,
               hit.hint ? h('span', { class: 'muted clip', title: hit.hint }, hit.hint) : null,
+              hit.key ? h('kbd', null, hit.key) : null,
             ),
           )
         : h('div', { class: 'empty' }, t('launcher.none')),
     );
     if (follow) list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
+  const typed = (): void => {
+    at = 0;
+    matches = [];
+    draw(true);
+    people?.close();
+    people = undefined;
+    const text = field.value.trim();
+    if (!text || commandText(text) !== undefined || (api.engine?.info.get()?.version ?? 0) < 5)
+      return;
+    people = api.engine?.open(
+      { source: 'people', text, account: api.engine.me() || undefined },
+      {
+        rows: (rows) => {
+          matches = rows.filter((row) => row.kind === 'person').map((row) => row.author);
+          draw();
+        },
+        patch: () => people?.window('top', 0, 6),
+      },
+    );
+    people?.window('top', 0, 6);
+    people?.visible(true);
+  };
   const field = h('input', {
     type: 'search',
-    placeholder: t('tabs.search'),
-    'aria-label': t('tabs.search'),
-    oninput: () => {
-      at = 0;
-      matches = [];
-      draw(true);
-      people?.close();
-      people = undefined;
-      const text = field.value.trim();
-      if (!text || (api.engine?.info.get()?.version ?? 0) < 5) return;
-      people = api.engine?.open(
-        { source: 'people', text, account: api.engine.me() || undefined },
-        {
-          rows: (rows) => {
-            matches = rows.filter((row) => row.kind === 'person').map((row) => row.author);
-            draw();
-          },
-          patch: () => people?.window('top', 0, 6),
-        },
-      );
-      people?.window('top', 0, 6);
-      people?.visible(true);
-    },
+    placeholder: t('commands.placeholder'),
+    'aria-label': t('commands.placeholder'),
+    autocapitalize: 'off',
+    spellcheck: 'false',
+    oninput: () => typed(),
     onkeydown: (e) => {
       const ev = e as KeyboardEvent;
       if (ev.isComposing || ev.keyCode === 229) return; // Enter that confirms Japanese input is not a choice
@@ -173,7 +221,25 @@ export function openTabSearch(layer: HTMLElement, api: TabFinder, button?: HTMLE
       if (ev.key === 'Enter') ev.preventDefault(), pick(hits[at]);
     },
   });
-  const el = h('div', { class: 'tsearch' }, field, list);
+  // The same `>` for a thumb: it puts the sign before what is typed, or takes it away.
+  const only = h(
+    'button',
+    {
+      type: 'button',
+      class: 'icon tcommands',
+      title: t('commands.only'),
+      'aria-label': t('commands.only'),
+      onpointerdown: (e) => e.preventDefault(),
+      onclick: () => {
+        const text = commandText(field.value);
+        field.value = text === undefined ? `>${field.value.trim()}` : text;
+        typed();
+        field.focus({ preventScroll: true });
+      },
+    },
+    icon('command'),
+  );
+  const el = h('div', { class: 'tsearch' }, h('div', { class: 'tfield' }, field, only), list);
   // It hangs from the bar's button, its right edge on the button's; without a button, over the tile.
   const offNapplets = watchSavedNapplets(() => draw());
   const close = openPopover(layer, button ?? api.anchor(), el, {
