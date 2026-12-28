@@ -6,9 +6,7 @@ import { asking } from './send-state.ts';
 export function draftHomeEntry(
   env: ViewEnv,
   item: ChannelDraft,
-  retry: () => void,
-  discard: () => void,
-  release: () => void,
+  acts: Pick<HomeDraft, 'retry' | 'discard' | 'sent' | 'release'>,
 ): HomeDraft | undefined {
   const account = draftAccount(env, item);
   if (item.draft.channel || !account) return;
@@ -19,9 +17,7 @@ export function draftHomeEntry(
     draft: item.draft,
     author: account.author,
     asks: asking(account.signer),
-    retry,
-    discard,
-    release,
+    ...acts,
   };
 }
 
@@ -33,9 +29,11 @@ export function showRetainedHomeDraft(
   const phase =
     item.notePhase === 'refused' || item.notePhase === 'retrying'
       ? item.notePhase
-      : !item.noteKey && !failure
-        ? 'failed'
-        : undefined;
+      : item.lost
+        ? 'unconfirmed'
+        : !item.noteKey && !failure
+          ? 'failed'
+          : undefined;
   const entry = homeEntry(item);
   if (entry) {
     showHomeDraft({

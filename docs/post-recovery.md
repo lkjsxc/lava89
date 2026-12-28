@@ -44,6 +44,15 @@ It does not attest which Worker originally requested the signature.
 A committed key wins. At most one minute of status polling follows handoff.
 The outbox still owns retries after a page stops waiting.
 
+A signed draft can outlive its outbox record: the first write failed, the
+record was pruned, or the browser dropped the database. Nobody is then sending
+it. Home and the composer say that no relay has confirmed it and offer Retry,
+Edit and Remove. The page keeps asking, since the record can turn up once its
+account is loaded. The draft leaves by itself only on proof: a relay's OK saved
+with it, or the post itself arriving confirmed in Home. Unsent text never
+expires. Retry signs a new event, so a first copy a relay did take can appear
+beside it.
+
 A note route gets a 15 second upgrade budget. A successful socket submission
 starts a new eight second acknowledgement wait, extended through thin-link
 probe grace. Each route can trigger one reconnect on post-write silence.

@@ -29,10 +29,12 @@ export type HomeDraft = {
   readonly asks?: Asking;
   retry(): void;
   discard(): void;
+  /** The post itself is here, confirmed by a relay: the draft has done its work. */
+  sent(): void;
   release(): void;
   signed?: string;
   failure?: Failure;
-  phase?: 'failed' | 'refused' | 'retrying';
+  phase?: 'failed' | 'refused' | 'retrying' | 'unconfirmed';
   attempts?: number;
   canRetry?: boolean;
   waiting?: boolean;
@@ -91,7 +93,7 @@ export function removeHomeDraft(key: string | undefined): void {
 export function homeDraftForEdit(key: string | undefined, account: string): HomeDraft | undefined {
   const draft = key ? entries.get(key) : undefined;
   return draft?.author.pubkey === account &&
-    (draft.failure || draft.phase === 'failed' || draft.phase === 'refused')
+    (draft.failure || (draft.phase && draft.phase !== 'retrying'))
     ? draft
     : undefined;
 }
@@ -114,7 +116,7 @@ function recovery(entry: HomeDraft, env: ViewEnv): HTMLElement | null {
             if (able(env)) entry.retry();
           }
         : undefined,
-      failure || phase === 'failed' || phase === 'refused'
+      failure || (phase && phase !== 'retrying')
         ? () => env.open('compose', { fromHomeDraft: entry.key })
         : undefined,
       entry.discard,
@@ -208,6 +210,15 @@ export function mountHomeDrafts(env: ViewEnv) {
         }
         if (!row) {
           next.push(entry);
+          continue;
+        }
+        if (
+          entry.phase === 'unconfirmed' &&
+          row.kind === 'note' &&
+          !row.pending &&
+          !row.unconfirmed
+        ) {
+          queueMicrotask(entry.sent); // it redraws this list
           continue;
         }
         if (!entry.phase && !entry.failure) continue;
