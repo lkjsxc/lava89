@@ -46,6 +46,8 @@ export function actionWhat(action: Action): Key | undefined {
         case 'reaction':
         case 'nappletReaction':
           return 'fail.what.reaction';
+        case 'vote':
+          return 'fail.what.vote';
         case 'nappletUnreact':
           return 'fail.what.unreact';
         case 'delete':

@@ -90,6 +90,9 @@ impl Engine {
                                 ]);
                             }
                         }
+                        "poll-vote" => {
+                            crate::engine::poll_vote::prepare(&self.store, &parent, &mut e)?;
+                        }
                         "delete" => {
                             if parent.pubkey != account {
                                 return Err("not-author");

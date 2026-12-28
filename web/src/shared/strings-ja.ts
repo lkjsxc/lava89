@@ -449,6 +449,7 @@ export const ja: Record<keyof typeof en, string> = {
   'fail.relaySaid': 'リレーに拒否されました（「{said}」）。',
   'fail.what.post': '投稿を送れませんでした',
   'fail.what.repost': 'リポストを送れませんでした',
+  'fail.what.vote': '投票を送れませんでした',
   'fail.what.reaction': 'リアクションを送れませんでした',
   'fail.what.unreact': 'リアクションを取り消せませんでした',
   'fail.what.unrepost': 'リポストを取り消せませんでした',
@@ -471,6 +472,7 @@ export const ja: Record<keyof typeof en, string> = {
     'この端末に保存できませんでした。空き容量が足りない可能性があります。空きを作ってから、もう一度お試しください。',
   'reason.action-limit-or-duplicate':
     '処理待ちの操作が多すぎるか、同じ操作がすでに進んでいます。少し待ってから、もう一度お試しください。',
+  'reason.poll-ended': 'このアンケートは終了しています。',
   'reason.publication-limit':
     '送信中の投稿が多すぎます。終わるのを待ってから、もう一度お試しください。',
   'reason.subscription-limit':
@@ -1872,6 +1874,9 @@ export const ja: Record<keyof typeof en, string> = {
   'poll.ends': '{when}まで',
   'poll.ended': '{when}に終了',
   'poll.mine': 'あなたの投票',
+  'poll.vote': '投票する',
+  'poll.change': '投票を変更',
+  'poll.public': '投票の内容は公開されます',
   'kind.1111': 'コメント',
   'kind.9735': 'ザップ',
   'kind.10000': 'ミュート',

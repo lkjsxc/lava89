@@ -17,6 +17,7 @@ import { createMockNoteOutbox } from './note-outbox.ts';
 import { byHandle, byPubkey, type Person, SELF, saveProfile } from './people.ts';
 import { changeContact } from './petnames.ts';
 import { pin } from './pins.ts';
+import { mockVote } from './poll-vote.ts';
 import { retryLists } from './private-lists.ts';
 import { createDelivery } from './publication.ts';
 import { addReaction, removeReaction } from './reactions.ts';
@@ -136,6 +137,12 @@ export function createActions(core: Core) {
         if (w.k === 'rsvp') {
           if (!mockRsvp(world, w.address, w.status)) return fail(req, 'not-found');
           core.resync((query) => query.source === 'calendar');
+          return deliver(req);
+        }
+        if (w.k === 'vote') {
+          const error = mockVote(world, w.id, w.options);
+          if (error) return fail(req, 'rejected', error);
+          core.changed(w.id);
           return deliver(req);
         }
         if (w.k === 'nappletReaction' || w.k === 'nappletUnreact')

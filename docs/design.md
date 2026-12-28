@@ -538,7 +538,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   many people chose it and their share, with a bar of that share in `--wash` behind. The reader's own vote has a check
   and an `--accent` border. The line below says how many voted, whether several choices are allowed, and when it ends or
   ended. Until a relay has answered for the votes nothing is said about them; "No votes yet" is said only after one has.
-  A new vote moves the numbers and bars without redrawing the post. The boxes are not buttons: voting is not offered.
+  A new vote moves the numbers and bars without redrawing the post.
+- Voting (2026-12-28): on its own row an open poll's boxes are buttons, led by a circle for one choice or a square for
+  several. A vote is public and cannot be taken back, only changed, so pressing a box only picks it: the line below then
+  says that votes are public and offers "Vote" or "Change vote", in room kept for it so nothing moves. Pressing the pick
+  again leaves the vote as it stood. The numbers move once a relay has accepted the vote; if none does, the pick stays
+  marked to try again. Inside a quote, and once it has ended, a poll is only read (`web/src/views/poll-vote.ts`).
 ## Lists
 - New notes are always loaded into the feed as they arrive, after a reload too. At the top they slide in from above (0.22s, none under reduced motion) and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
 - A list in use at its top holds still (owner Post 435262, 2026-12-28): while a cursor moves over it or for 3s after, a

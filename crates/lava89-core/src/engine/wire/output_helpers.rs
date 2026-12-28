@@ -109,7 +109,8 @@ impl Session {
             | "follow-list-newer"
             | "follow-list-smaller"
             | "rsvp-pending"
-            | "stale-rsvp" => "rejected",
+            | "stale-rsvp"
+            | "poll-ended" => "rejected",
             "signed-out"
             | "account-replacement"
             | "read-only"

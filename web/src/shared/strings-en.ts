@@ -444,6 +444,7 @@ export const en = {
   'fail.relaySaid': 'A relay refused it: “{said}”.',
   'fail.what.post': 'Your post was not sent',
   'fail.what.repost': 'Your repost was not sent',
+  'fail.what.vote': 'Your vote was not sent',
   'fail.what.reaction': 'Your reaction was not sent',
   'fail.what.unreact': 'Your reaction was not removed',
   'fail.what.unrepost': 'Your repost was not undone',
@@ -466,6 +467,7 @@ export const en = {
     'This device could not save it; its storage may be full. Free some space, then try again.',
   'reason.action-limit-or-duplicate':
     'Too many actions are still waiting, or this one is already on its way. Wait a moment, then try again.',
+  'reason.poll-ended': 'This poll has ended.',
   'reason.publication-limit':
     'Too many posts are still being sent. Wait for them to finish, then try again.',
   'reason.subscription-limit': 'Too many views are open at once. Close some tabs, then try again.',
@@ -1844,6 +1846,9 @@ export const en = {
   'poll.ends': 'Ends {when}',
   'poll.ended': 'Ended {when}',
   'poll.mine': 'Your vote',
+  'poll.vote': 'Vote',
+  'poll.change': 'Change vote',
+  'poll.public': 'Votes are public',
   'kind.1111': 'Comment',
   'kind.9735': 'Zap',
   'kind.10000': 'Mutes',

@@ -1,11 +1,31 @@
 /* A poll under its question (docs/design.md, Polls). Each option's bar is its share of the people who voted. */
 .poll { max-width: 560px; margin: 8px 0 4px; }
 .popts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.popts > li { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(var(--wash), var(--wash)) 0 0 / var(--share, 0%) 100% no-repeat; }
-.popts > .mine { border-color: var(--accent); }
+.popts > li { min-width: 0; }
+.popts > li > * { display: flex; align-items: baseline; gap: 8px; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(var(--wash), var(--wash)) 0 0 / var(--share, 0%) 100% no-repeat; color: inherit; font: inherit; text-align: start; }
+.popts .mine { border-color: var(--accent); }
+.popts > li > button { cursor: pointer; }
+.popts > li > button:hover:not(:disabled, .mine) { border-color: var(--muted); }
+.popts > li > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.popts > li > button:disabled { cursor: default; color: inherit; opacity: 1; }
+.pbox { flex: none; align-self: center; display: grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--muted); border-radius: 50%; }
+.pbox.many { border-radius: 4px; }
+.pbox > .i { width: 12px; height: 12px; visibility: hidden; }
+.mine > .pbox { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+.mine > .pbox > .i { visibility: visible; }
+.off > .pbox { border-color: var(--line); }
 .plabel { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pmine { flex: none; align-self: center; display: grid; color: var(--accent); }
 .pmine .i { width: 14px; height: 14px; }
 .pnum { flex: none; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .pnum > span { margin-inline-end: 4px; color: var(--muted); }
-.pfoot { margin-top: 5px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pfoot { display: flex; align-items: center; gap: 8px; margin-top: 5px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.pfoot[hidden], .pfoot > .btn[hidden] { display: none; }
+/* Room for the button before it is there, so a pick moves nothing below. */
+.pfoot.open { min-height: 30px; }
+.psaid { flex: 1; min-width: 0; }
+.pfoot > .btn { flex: none; min-height: 30px; }
+@media (pointer: coarse) {
+  .popts > li > button { min-height: 44px; align-items: center; }
+  .pfoot.open, .pfoot > .btn { min-height: 40px; }
+}

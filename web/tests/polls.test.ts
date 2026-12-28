@@ -31,8 +31,8 @@ it('draws a poll as a post with its options, results and end, and can be answere
   expect(el.querySelector('.ctx')).toBeNull();
   expect(el.querySelector('.generic-face')).toBeNull();
   expect(numbers(el)).toEqual(['7 58%', '4 33%', '1 8%', '0 0%']);
-  expect(el.querySelectorAll('.pmine')).toHaveLength(1);
-  expect(el.querySelector('.pfoot')?.textContent).toMatch(/^12 voted · Ends /);
+  expect(el.querySelectorAll('.popts .mine')).toHaveLength(1);
+  expect(el.querySelector('.psaid')?.textContent).toMatch(/^12 voted · Ends /);
   expect(el.querySelector('button.a-reply')).not.toBeNull();
 });
 
@@ -47,9 +47,9 @@ it('says nothing about votes no relay has answered for, and that there are none 
   };
   const el = renderNote({ ...base, poll: unread }, env());
   expect(numbers(el)).toEqual([undefined, undefined, undefined, undefined]);
-  expect(el.querySelector<HTMLElement>('.pfoot')?.hidden).toBe(true);
+  expect(el.querySelector('.psaid')?.textContent).toBe('');
   const none = renderNote({ ...base, poll: { ...unread, read: 'yes', multiple: true } }, env());
-  expect(none.querySelector('.pfoot')?.textContent).toBe('No votes yet · Several choices allowed');
+  expect(none.querySelector('.psaid')?.textContent).toBe('No votes yet · Several choices allowed');
 });
 
 it('moves the numbers in place when a vote arrives', () => {
@@ -63,6 +63,6 @@ it('moves the numbers in place when a vote arrives', () => {
   patchNote(el, after, view);
   expect(el.querySelector('.plabel')).toBe(kept);
   expect(numbers(el)).toEqual(['0+ 0%', '0+ 0%', '0+ 0%', '12+ 100%']);
-  const last = el.querySelector<HTMLElement>('.popts > :last-child');
+  const last = el.querySelector<HTMLElement>('.popts > :last-child > *');
   expect(last?.style.getPropertyValue('--share')).toBe('100%');
 });

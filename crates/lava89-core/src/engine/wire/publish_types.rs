@@ -48,6 +48,11 @@ pub enum Publish {
         address: String,
         status: String,
     },
+    /// The reader's NIP-88 vote: ids of the poll's options.
+    Vote {
+        id: String,
+        options: Vec<String>,
+    },
     Delete {
         id: String,
         of: Option<String>,
