@@ -83,6 +83,9 @@ pub struct Row {
     pub counts: Counts,
     pub reactions: Vec<Reaction>,
     pub own: Own,
+    /// The votes on a poll. A feed sends a row again only when its Row differs, so they belong here.
+    #[serde(skip)]
+    pub(in crate::engine) tally: Option<super::polls::Tally>,
     pub hidden_reason: Option<super::visibility::Reason>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

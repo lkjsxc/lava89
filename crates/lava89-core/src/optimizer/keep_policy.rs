@@ -46,7 +46,7 @@ impl KeepScorer {
 pub(crate) fn class(kind: u64) -> &'static str {
     match kind {
         0 => "profile",
-        1 | 42 | 1111 => "note",
+        1 | 42 | 1068 | 1111 => "note",
         6 | 16 => "repost",
         7 => "reaction",
         30023 => "article",

@@ -72,6 +72,7 @@ pub(super) fn covered_row(store: &Store, event: &NostrEvent, reason: Reason) -> 
             pinned: false,
             muted: false,
         },
+        tally: None,
         hidden_reason: Some(reason),
     }
 }

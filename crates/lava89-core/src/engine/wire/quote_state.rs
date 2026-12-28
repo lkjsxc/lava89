@@ -52,6 +52,7 @@ pub(super) fn settle_inner(
         row["replyTo"] = super::reply_parent::project(e, &id, account, scope, embed);
     }
     super::counts::settle(row, e, account);
+    super::note::poll::settle(row, e);
     super::acts::settle(row, e, account);
     if row["kind"] == "profile"
         && let Some(p) = row["author"]["pubkey"].as_str().map(str::to_owned)

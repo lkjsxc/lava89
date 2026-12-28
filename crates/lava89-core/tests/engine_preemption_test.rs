@@ -31,7 +31,7 @@ fn setup(until: Option<u64>) -> (Network, NostrFilter, Value) {
         r#"{"limitation":{"max_subscriptions":1,"max_limit":3}}"#,
     );
     let filter = NostrFilter {
-        kinds: Some(vec![1, 6, 1111, 30023]),
+        kinds: Some(vec![1, 6, 1068, 1111, 30023]),
         since: Some(5),
         until,
         limit: Some(200),

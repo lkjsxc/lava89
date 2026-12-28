@@ -46,7 +46,7 @@ fn missing_feed_eose_releases_counts_at_deadline_in_backoff_and_during_retry() {
             n.plan(vec![feed.clone()], &store, 0);
             n.connected(R, 0);
             let first = reqs(&mut n).remove(0);
-            assert_eq!(first[2]["kinds"], json!([1, 6, 1111, 30023]));
+            assert_eq!(first[2]["kinds"], json!([1, 6, 1068, 1111, 30023]));
             let received = n
                 .message(R, &json!(["EVENT", first[1], note]).to_string(), 25)
                 .expect("visible note");

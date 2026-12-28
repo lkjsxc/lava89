@@ -14,15 +14,15 @@ emoji under one shortcode both usable. This file holds N1 to N7. The emoji parts
   Nothing says "unsupported", and no event is dropped because of its kind. Private kinds (4, 13, 14, 1059) and
   ephemeral kinds (20000 to 29999) stay out, as they do today.
 - One face per kind, the same wherever it is drawn: a row, the focus of a Thread tab, an embedded card (N3) and a
-  list item (N5). The faces are note (1, 42), act (6, 7, 16, 9735), comment (1111, drawn as a note), article (30023),
+  list item (N5). The faces are note (1, 42), act (6, 7, 16, 9735), comment (1111, drawn as a note), poll (1068), article (30023),
   list (N5) and generic (everything else).
-- Home, Global and search list notes, reposts, articles and, as replies, comments (1111; Post 433960). Other kinds reach
+- Home, Global and search list notes, polls, reposts, articles and, as replies, comments (1111; Post 433960). Other kinds reach
   the reader through what points at them, deep links, notifications and the profile's new tabs.
 - Cards are never nested: an event inside another is in the quoted-note surface; what it points to sits behind a 2px
   `--line` rule, dotted with a plain "..." (named by `embed.deep`) where the view's depth ends (owner, 2026-12-03).
 - Every face, card and link line opens its event in a Thread tab by the usual rules (Shift splits, middle click behind).
 - Naming kinds: the context line above a header (where "reposted by" goes) names every face except note. It uses
-  `kind.<n>` when the table has one, otherwise `kind.other` ("Kind {n}"). Names exist for 3, 6, 7, 16, 1111, 9735,
+  `kind.<n>` when the table has one, otherwise `kind.other` ("Kind {n}"). Names exist for 3, 6, 7, 16, 1068, 1111, 9735,
   10000 to 10003, 10015, 10030, 30000, 30002 to 30005, 30015, 30023, 30030 and 39089.
 - Reply is offered only where lava89 writes replies today: notes, channel messages and articles. Elsewhere the reply
   slot stays empty but keeps its width, so the rest of the action row stays on its rhythm.

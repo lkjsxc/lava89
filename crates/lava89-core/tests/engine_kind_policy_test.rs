@@ -140,10 +140,10 @@ fn feed_filters_and_selected_kinds_match_their_sources() {
     }
     // Articles (kind 30023) join the timeline and profile Posts feeds since 2026-11-29.
     for (source, expected) in [
-        (Source::Global, vec![1, 1111, 6, 30023]),
-        (Source::Home, vec![1, 1111, 6, 30023]),
-        (Source::Search, vec![1, 1111, 6, 30023]),
-        (Source::Profile, vec![1, 6, 16, 30023]),
+        (Source::Global, vec![1, 1068, 1111, 6, 30023]),
+        (Source::Home, vec![1, 1068, 1111, 6, 30023]),
+        (Source::Search, vec![1, 1068, 1111, 6, 30023]),
+        (Source::Profile, vec![1, 1068, 6, 16, 30023]),
         (Source::Thread, vec![1, 42]),
         (Source::Notifications, vec![1, 42, 1111, 6, 16, 7, 9735]),
         (Source::Following, vec![0, 3]),

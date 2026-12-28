@@ -533,6 +533,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   only the host's own success reads "Deleted from {host}" with a check; not found, refused, unsupported, asked to
   wait, not signed, not sent (account), account changed and no answer each say what is known and that nothing (or
   perhaps nothing) was deleted, with the HTTP code when there is one.
+- Polls (owner Post 438020, 2026-12-28): a kind 1068 is a post like any other, in the same lists and with the same
+  actions, a reply included. Its options stand under the words in the author's order, one box each: the label, then how
+  many people chose it and their share, with a bar of that share in `--wash` behind. The reader's own vote has a check
+  and an `--accent` border. The line below says how many voted, whether several choices are allowed, and when it ends or
+  ended. Until a relay has answered for the votes nothing is said about them; "No votes yet" is said only after one has.
+  A new vote moves the numbers and bars without redrawing the post. The boxes are not buttons: voting is not offered.
 ## Lists
 - New notes are always loaded into the feed as they arrive, after a reload too. At the top they slide in from above (0.22s, none under reduced motion) and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
 - A list in use at its top holds still (owner Post 435262, 2026-12-28): while a cursor moves over it or for 3s after, a

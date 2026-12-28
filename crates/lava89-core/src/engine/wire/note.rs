@@ -5,6 +5,8 @@ use crate::{
 use serde_json::{Value, json};
 
 pub(super) use super::covered_note::covered;
+#[path = "poll.rs"]
+pub(super) mod poll;
 
 pub(crate) fn link(url: &str) -> Value {
     json!({"k":"link","url":url,"text":crate::content::link_label(url)})
@@ -197,6 +199,9 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
         if let Some(article) = super::article::project(&event, store, account) {
             v["article"] = article;
             v["segments"] = json!([]);
+        }
+        if let Some(poll) = poll::project(&event, row) {
+            v["poll"] = poll;
         }
         if let Some(id) = lava89_protocol::channel_id(&event) {
             v["channel"] = json!({"id":id,"name":crate::engine::channels::metadata(store,&id).0["name"].as_str().unwrap_or("")});

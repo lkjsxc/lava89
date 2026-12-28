@@ -65,13 +65,17 @@ fn profile_posts_uses_authored_events_and_the_profiles_own_repost_placements() -
     for (fields, kinds, expected) in [
         (
             json!({}),
-            vec![1, 6, 16, 30023],
+            vec![1, 1068, 6, 16, 30023],
             vec![&original.id, &own.id, &article.id],
         ),
-        (json!({"reposts":false}), vec![1, 30023], vec![&own.id]),
+        (
+            json!({"reposts":false}),
+            vec![1, 1068, 30023],
+            vec![&own.id],
+        ),
         (
             json!({"since":20_000,"until":55_000}),
-            vec![1, 6, 16, 30023],
+            vec![1, 1068, 6, 16, 30023],
             vec![&original.id, &own.id, &article.id],
         ),
     ] {

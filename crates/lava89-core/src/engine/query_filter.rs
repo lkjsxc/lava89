@@ -92,7 +92,7 @@ fn planned_filter(store: &Store, q: &Query, local: bool) -> NostrFilter {
                 _ if profile_posts(q) && q.filters.reposts != Some(false) => {
                     feed_kinds(Feed::ProfilePosts)
                 }
-                _ => vec![1, 30023],
+                _ => vec![1, 1068, 30023],
             });
             if q.filters.show.as_deref() == Some("all") {
                 f.kinds = None;

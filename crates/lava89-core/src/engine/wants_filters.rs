@@ -1,5 +1,4 @@
 use super::super::{self as engine, event_context, protocol::Source, query};
-use crate::kinds;
 use lava89_nips::address::Coordinate;
 use lava89_protocol::NostrFilter;
 #[path = "wants_act_ids.rs"]
@@ -9,6 +8,7 @@ pub(super) struct ViewWants {
     pub filters: Vec<NostrFilter>,
     pub addresses: Vec<(Coordinate, Vec<String>)>,
     pub hints: Vec<(String, Vec<String>)>,
+    pub polls: Vec<crate::store::Event>,
     pub following_authors: Option<engine::hydration::Authors>,
 }
 pub(super) fn requests(
@@ -110,9 +110,9 @@ pub(super) fn requests(
     for events in counted.chunks(120) {
         let messages = events.iter().filter(|e| e.kind == 42).count();
         let kinds = match messages {
-            0 => kinds::NOTE_COUNTS,
-            all if all == events.len() => kinds::CHANNEL_COUNTS,
-            _ => kinds::MIXED_COUNTS,
+            0 => crate::kinds::NOTE_COUNTS,
+            all if all == events.len() => crate::kinds::CHANNEL_COUNTS,
+            _ => crate::kinds::MIXED_COUNTS,
         };
         let mut f = NostrFilter {
             kinds: Some(kinds.to_vec()),
@@ -161,13 +161,12 @@ pub(super) fn requests(
         if query::profile_posts(q) {
             result.push(engine::pins::filter(p));
         }
-        let mut followers = NostrFilter {
+        result.push(NostrFilter {
             kinds: Some(vec![3]),
+            tags: [("p".into(), vec![p.clone()])].into(),
             limit: Some(200),
             ..Default::default()
-        };
-        followers.tags.insert("p".into(), vec![p.clone()]);
-        result.push(followers);
+        });
         result.push(NostrFilter {
             authors: Some(vec![p.clone()]),
             kinds: Some(vec![1]),
@@ -240,6 +239,7 @@ pub(super) fn requests(
         filters: result,
         addresses: prefetch.addresses,
         hints: prefetch.hints,
+        polls: engine::polls::among(&references),
         following_authors: engine::public_reads::following(store, private, q)
             .then(|| engine::hydration::view_authors(store, v, private, &visible)),
     }

@@ -142,6 +142,8 @@ impl Engine {
                 .network
                 .hint_wants(sub, &v.query, demand.hints, &mut hints, now);
             wants.extend(second);
+            self.network
+                .poll_wants(&mut wants, sub, &v.query, &demand.polls, now);
             for (coordinate, relay_hints) in demand.addresses {
                 let q = super::Query {
                     source: Source::Thread,
@@ -215,9 +217,7 @@ impl Engine {
         }
         let mut unique = std::collections::BTreeSet::new();
         urls.retain(|url| unique.insert(url.clone()));
-        // Compare what configuration would admit: normalized, unique, the first 24. A hint
-        // spelled differently, or past that bound, must not reconfigure on every plan,
-        // which drops the outbox readers and asks each relay for its information again.
+        // Only a relay that configuration would admit: a needless one drops readers and asks relays again.
         let mut admitted = std::collections::BTreeSet::new();
         let missing = urls
             .iter()

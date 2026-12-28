@@ -28,11 +28,11 @@ impl ResourceClass {
         Some(match kind {
             0 => Self::Profiles,
             5 => Self::Deletions,
-            7 | 9735 => Self::Counts,
+            7 | 1018 | 9735 => Self::Counts,
             10002 => Self::RelayLists,
             10063 => Self::ServerLists,
             3 | 10000..=19999 | 30000..=30099 if kind != 30023 => Self::Lists,
-            1 | 6 | 16 | 42 | 1111 | 30023 => Self::Notes,
+            1 | 6 | 16 | 42 | 1068 | 1111 | 30023 => Self::Notes,
             _ => Self::OtherPublic,
         })
     }

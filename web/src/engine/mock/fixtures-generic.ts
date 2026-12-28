@@ -1,5 +1,6 @@
 // N2/N7 public non-feed review fixtures; no real Nostr events or private data.
 
+import type { Poll } from '../protocol.ts';
 import { addArticleFixtures } from './fixtures-articles.ts';
 import type { NoteSpec } from './fixtures-notes.ts';
 import { byHandle } from './people.ts';
@@ -96,6 +97,38 @@ export function addGenericFixtures(
       form: 'text',
       tags: [{ name: 'd', text: 'developer-tools', meaning: 'id' }],
       moreTags: 0,
+    },
+  });
+  const poll = make(
+    { by: owner, ago: 0, text: 'Which client do you open first in the morning?' },
+    idOf(9704),
+    base - 40 * minute,
+  );
+  const option = (
+    id: string,
+    text: string,
+    votes: number,
+    mine = false,
+  ): Poll['options'][number] => ({
+    id,
+    segments: [{ k: 'text', text }],
+    votes,
+    mine,
+  });
+  add({
+    ...poll,
+    eventKind: 1068,
+    poll: {
+      options: [
+        option('a', 'lava89', 7, true),
+        option('b', 'A phone app that I will not name here because the list would never end', 4),
+        option('c', '決めていない', 1),
+        option('d', 'None', 0),
+      ],
+      multiple: false,
+      endsAt: base + 26 * 60 * minute,
+      voters: 12,
+      read: 'yes',
     },
   });
 }

@@ -93,7 +93,7 @@ impl Plan {
                 "since" => v.parse::<i128>().is_ok_and(|ms| i128::from(at) >= ms),
                 "until" => v.parse::<i128>().is_ok_and(|ms| i128::from(at) <= ms),
                 "is" => match v.as_str() {
-                    "post" => event.kind == 1 && !answers(event),
+                    "post" => matches!(event.kind, 1 | 1068) && !answers(event),
                     "reply" => matches!(event.kind, 1 | 1111) && answers(event),
                     "repost" => repost,
                     "article" => event.kind == 30023,
@@ -155,7 +155,7 @@ pub(super) fn narrow(store: &Store, q: &Query, f: &mut NostrFilter, local: bool)
             "is" => {
                 for v in &term.values {
                     match v.as_str() {
-                        "post" => kinds.push(1),
+                        "post" => kinds.extend([1, 1068]),
                         "reply" => kinds.extend([1, 1111]),
                         "article" => kinds.push(30023),
                         "repost" => kinds.push(6),
