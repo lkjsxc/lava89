@@ -4,6 +4,7 @@
 import type { Row } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
+import { keepReader } from '../shared/keep-reader.ts';
 import { activityRow } from './activity-row.ts';
 import { reuseAvatars } from './avatars.ts';
 import { onCountAction } from './count-actions.ts';
@@ -192,6 +193,7 @@ export function createRowList(
         if (now && row.kind === 'notification')
           now.body = JSON.stringify({ ...row, unread: undefined });
       }
+      const restore = keepReader(list);
       for (const update of updates) update();
       // Prune stale rows first so the ordering pass never moves retained rows around a removed cursor.
       const wanted = new Set<Node>(want);
@@ -226,6 +228,7 @@ export function createRowList(
           disposeNoteAudio(node.el);
           nodes.delete(key);
         }
+      restore();
       beforeFit?.();
       folds.fit(unfitted);
       fitXCards(unfitted);
