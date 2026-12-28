@@ -205,15 +205,24 @@ export function mountDocs(el: HTMLElement, env: ViewEnv): () => void {
     else box.append(...(p.body?.(env) ?? []).flatMap((key) => prose(t(key), openTab)));
     return box;
   };
-  const parts = DOC_PAGES.map((p) =>
-    h(
+  const parts = DOC_PAGES.map((p, i) => {
+    const next = DOC_PAGES[i + 1];
+    return h(
       'section',
       { class: 'dpart', 'data-page': p.id },
       h('h2', { class: 'dhead', tabIndex: -1 }, t(p.title)),
       body(p),
       h('button', { class: 'dback', onclick: () => back(p.id) }, `↑ ${t('docs.contents')}`),
-    ),
-  );
+      // Reading on: the part that follows, by its name, so nobody has to go back to the contents to continue.
+      next
+        ? h(
+            'button',
+            { class: 'dnext', onclick: () => go(next.id) },
+            `${t('docs.next', { title: t(next.title) })} →`,
+          )
+        : null,
+    );
+  });
   // What the filters part says depends on what the engine serves.
   const filters = parts.find((x) => x.dataset.page === 'filters');
   const redraw = (): void => {

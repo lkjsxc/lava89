@@ -152,14 +152,14 @@
 .dbody > ul { margin: 0 0 10px; padding-left: 20px; line-height: 1.7; }
 .dbody > .sgroup { font-size: 14.5px; }
 .dbody > .sgroup:first-child { margin-top: 0; }
-.dback { display: inline-block; margin: 6px 0 10px; padding: 4px 0; color: var(--accent); font-size: 12.5px; }
-.dback:hover { text-decoration: underline; }
+.dback, .dnext { display: inline-block; margin: 6px 18px 10px 0; padding: 4px 0; color: var(--accent); font-size: 12.5px; }
+.dback:hover, .dnext:hover { text-decoration: underline; }
 @container (max-width: 520px) {
   .dpage { padding: 10px 12px 32px; }
 }
 @media (pointer: coarse) {
   .ditem { min-height: 40px; }
-  .dback { min-height: 40px; padding: 0 2px; }
+  .dback, .dnext { min-height: 40px; padding: 0 2px; }
 }
 
 /* Protected-key boxes reuse the backup spacing, controls and existing surface tokens. */

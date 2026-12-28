@@ -1,5 +1,5 @@
 /* The Welcome tab (docs/design.md, Welcome): a card on what lava89 is, with the ways in and three timelines to read,
-   then two cards and a foot line, in one centred column that scrolls. Nothing on it moves (owner, Post 235504).
+   then three cards and a foot line, in one centred column that scrolls. Nothing on it moves (owner, Post 235504).
    Only existing tokens. Classes are `wl-`: Write owns `w`. */
 .welcome { container-type: inline-size; }
 .wl-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 28px max(16px, calc((100% - 600px) / 2)); word-break: auto-phrase; }
@@ -30,4 +30,5 @@
 .wl-docs { padding: 4px 0; color: var(--accent); }
 @container (min-width: 560px) {
   .wl-cards { grid-template-columns: 1fr 1fr; }
+  .wl-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

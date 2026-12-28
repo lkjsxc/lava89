@@ -6,6 +6,8 @@ import type { PaneNode, Zoom } from 'lava89-tiles';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { keyCaps } from '../shared/keys.ts';
+import { docsFor } from '../views/docs-for.ts';
+import { kindOf } from '../views/registry.ts';
 import type { MenuItem } from './menus.ts';
 
 export type PaneMenuOps = {
@@ -23,6 +25,16 @@ export type PaneMenuOps = {
   readonly reopen?: () => void;
   close(): void;
 };
+
+/** "About this tab": the Documentation at the part about this kind of tab (docs-for.ts). It joins the tab's own
+ * items, so it is in the command field as well. */
+export function aboutTab(
+  tab: string,
+  open: (kind: string, state: { page: string }) => void,
+): MenuItem[] {
+  const page = docsFor(kindOf(tab));
+  return page ? [{ label: t('pane.about'), run: () => open('docs', { page }) }] : [];
+}
 
 export function paneMenu(p: PaneNode, o: PaneMenuOps): MenuItem[] {
   const z = o.zoom;

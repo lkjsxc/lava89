@@ -18,7 +18,7 @@ import { openMenu } from './menus.ts';
 import { createNewTab } from './new-tab.ts';
 import { createOpener } from './open-tab.ts';
 import { type BaseEnv, createOwnViews, focusControl } from './own-views.ts';
-import { paneMenu } from './pane-menu.ts';
+import { aboutTab, paneMenu } from './pane-menu.ts';
 import { FAMILY, presetOf } from './presets.ts';
 import { type Rendered, renderLayout } from './render.ts';
 import { placeViews } from './render-views.ts';
@@ -187,7 +187,7 @@ export function createWmController(
         zoom: !L.lone(root) ? (to) => ctx.onZoom(p, to) : undefined,
         canFold: ctx.canFold(p),
         setVertical: (on) => set(L.setVerticalTabs(root, p.id, on)),
-        own: own.menu(p.active),
+        own: [...own.menu(p.active), ...aboutTab(p.active, opener.from(p.active))],
         reopen: closed.size() ? reopen : undefined,
         close: () => (p.tabs.forEach(retire), set(L.closePane(root, p.id))),
       }),

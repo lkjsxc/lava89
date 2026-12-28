@@ -2,7 +2,7 @@
 // starts with it alone in workspace 1 at every screen size (presets.ts; Posts 235477, 244309); anyone can open it again
 // from New tab or tab search. It is an ordinary tab: × closes it. What it says, and which things it holds, were chosen and
 // written by Gemini (Post 235477: 「内容もgeminiに考えさせてほしい」; Web Task, Neon, 2026-12-12): a plain tagline
-// (Post 235492), the two ways in, three timelines to read without an account, and two cards, on Nostr and on keys.
+// (Post 235492), the two ways in, three timelines to read without an account, and cards on Nostr and on keys; a third leads into the guide (Post 437190).
 // No notes move on it any more (Post 235504). Spec: docs/interface-welcome.md (WL1); look: docs/design.md, Welcome.
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
@@ -90,6 +90,7 @@ export function mountWelcome(el: HTMLElement, env: ViewEnv): () => void {
     { class: 'wl-cards' },
     card('nostr', 'nostr-what', env, el),
     card('keys', 'keys', env, el, login),
+    card('guide', 'guide-workspace', env, el),
   );
   // Documentation and Settings (language, theme) as plain links: a visitor starts on this tab alone (presets.ts).
   const link = (kind: 'docs' | 'settings', label: Key): HTMLButtonElement =>
