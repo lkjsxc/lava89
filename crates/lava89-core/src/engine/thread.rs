@@ -58,7 +58,7 @@ pub(super) fn comment_filters(store: &Store, query: &super::Query) -> Vec<NostrF
         return Vec::new();
     };
     let id = focus(store, target);
-    // An answer to a zap has the scope of what was zapped, or of the receipt itself (comment_publish.rs).
+    // A comment on a zap has the scope of what was zapped, or of the receipt itself.
     let receipt = id
         .as_deref()
         .and_then(|id| store.get(id))
@@ -145,6 +145,12 @@ fn classify(store: &Store, events: &[Event], focus: &str) -> (Positions, Vec<Str
     let mut children: HashMap<String, Vec<&str>> = HashMap::new();
     for event in events {
         if let Some(id) = parent(store, event) {
+            // A zap is no row under what was zapped, so the answers to it stand there in its place.
+            let zapped = by_id
+                .get(id.as_str())
+                .filter(|event| event.kind == 9735 && id != focus)
+                .and_then(|zap| super::zaps::Target::claimed(zap)?.reference(store));
+            let id = zapped.unwrap_or(id);
             children.entry(id).or_default().push(&event.id);
         }
     }
@@ -237,9 +243,7 @@ pub(super) fn napplet_reaction_filter(store: &Store, query: &super::Query) -> Op
         limit: Some(200),
         ..Default::default()
     };
-    filter.tags.insert(
-        "a".into(),
-        vec![format!("{}:{}:{}", m.kind, m.author, m.identifier)],
-    );
+    let address = format!("{}:{}:{}", m.kind, m.author, m.identifier);
+    filter.tags.insert("a".into(), vec![address]);
     Some(filter)
 }

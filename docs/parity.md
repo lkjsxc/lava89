@@ -145,7 +145,7 @@ inventory finding, not permission to add unplanned interface surfaces.
 
 | Capability | Status | Concrete scope or missing operation |
 | --- | --- | --- |
-| General comments (NIP-22) | partial | Comments show wherever a reply does: timelines, Activity, threads, Notifications and a profile's Replies; a zap or a comment can be answered with one. No comment on an article or another kind yet. |
+| General comments (NIP-22) | partial | Comments show wherever a reply does: timelines, Activity, threads, Notifications and a profile's Replies; a comment is answered with one. A zap is answered by a kind 1 reply (Post 434153). No comment on an article or another kind yet. |
 | Picture and short-video events (68/71) | missing | Inline files work; kinds 20/21/22 lack feed projection and authoring. |
 | Polls (88) | missing | No poll/vote actions or aggregate projection. Polls are not NIP-69. |
 | Live streams, spaces and live chat (53) | missing | No live-activity discovery/session/chat model. |

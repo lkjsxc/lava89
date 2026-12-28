@@ -101,13 +101,67 @@ fn a_zaps_thread_asks_the_relays_for_its_answers() {
         let (mut author, receipt) = zapped(&held, named);
         let first = answer(&mut author, 2, &receipt.id, 130);
         let second = answer(&mut author, 1, &first.id, 131);
-        for wanted in [first, second] {
+        // The second answer names the first, so it is asked for once the first is here.
+        for (wanted, here) in [(&first, None), (&second, Some(&first))] {
             let (mut reader, _) = zapped(&held, named);
+            for event in here {
+                reader.store.insert(event.clone(), None);
+            }
             assert!(
-                asks_for(&mut reader, &receipt.id, &wanted),
+                asks_for(&mut reader, &receipt.id, wanted),
                 "zapped: {named:?}, {:?}",
                 wanted.tags
             );
+        }
+    }
+}
+
+/// Other clients answer a zap with a NIP-22 comment in the zapped note's scope, as lava89 did until Post 434153.
+#[test]
+fn a_zaps_thread_asks_for_comments_too() {
+    let note = event(2, 1, vec![], "note", 5);
+    let named: &[&str] = &["e", &note.id];
+    let (mut reader, receipt) = zapped(std::slice::from_ref(&note), Some(named));
+    let scope = [
+        ["E", &note.id],
+        ["K", "1"],
+        ["e", &receipt.id],
+        ["k", "9735"],
+    ];
+    let wanted = event(2, 1111, scope.map(|t| tag(&t)).into(), "thanks", 130);
+    assert!(asks_for(&mut reader, &receipt.id, &wanted));
+}
+
+/// A zapped reply is named beside its conversation's root, so its own thread finds and lists the answer.
+#[test]
+fn an_answer_is_found_under_a_zapped_reply() {
+    let top = event(3, 1, vec![], "top", 4);
+    let note = event(2, 1, vec![tag(&["e", &top.id, "", "root"])], "note", 5);
+    let held = [top.clone(), note.clone()];
+    let named: &[&str] = &["e", &note.id];
+    let (mut author, receipt) = zapped(&held, Some(named));
+    let wanted = answer(&mut author, 2, &receipt.id, 130);
+    let ids: Vec<_> = wanted.tags.iter().filter(|t| t[0] == "e").collect();
+    let ids: Vec<_> = ids.iter().map(|t| t[1].as_str()).collect();
+    assert_eq!(ids, [&top.id, &note.id, &receipt.id]);
+    assert!(asks_for(
+        &mut zapped(&held, Some(named)).0,
+        &note.id,
+        &wanted
+    ));
+    // The zap between the two is no row in either thread, so the answer stands under what was zapped.
+    let next = answer(&mut author, 1, &wanted.id, 131);
+    for (thread, place) in [(&note, 1), (&top, 2)] {
+        let mut session = Session::default();
+        let query = json!({"source":"thread","id":thread.id,"account":key(2).public_key()});
+        let open = json!({"t":"open","sub":"t","query":query});
+        accept(&mut session, &mut author, open, 120_000);
+        let sent = output(&mut session, &mut author);
+        let shown = sent.iter().rfind(|m| m["t"] == "rows").unwrap();
+        for (answer, depth) in [(&wanted, place), (&next, place + 1)] {
+            let mut rows = shown["rows"].as_array().unwrap().iter();
+            let row = rows.find(|r| r["key"] == answer.id.as_str()).unwrap();
+            assert_eq!(row["thread"]["depth"], depth, "{:?}", answer.tags);
         }
     }
 }
