@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { toneUrl } from '../src/engine/mock/fixtures-media.ts';
 import { isNappletRunner } from './napplet-policy.ts';
+import { siteEn } from './site-words-en.ts';
 
 // The opaque srcdoc inherits this policy from the trusted runner.
 const nappletRunnerCsp = readFileSync(
@@ -17,6 +18,12 @@ const dist = resolve(
     join(new URL('..', import.meta.url).pathname, '..', 'dist'),
 );
 const port = Number(process.argv.find((a) => a.startsWith('--port='))?.slice(7) ?? 8417);
+// Use the same page IDs as the sitemap so a new translation pair is indexable.
+const publicPages = new Set([
+  '/',
+  '/privacy.html',
+  ...Object.keys(siteEn.pages).flatMap((id) => [`/en/${id}.html`, `/ja/${id}.html`]),
+]);
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -109,11 +116,7 @@ const server = createServer((req, res) => {
     file = join(dist, 'index.html');
   }
   const url = new URL(req.url ?? '/', 'http://x');
-  const indexable =
-    !url.search &&
-    (path === '/' ||
-      path === '/privacy.html' ||
-      /^\/(en|ja)\/(about|features|guide|shortcuts|faq|nips|changelog)\.html$/.test(path));
+  const indexable = !url.search && publicPages.has(path);
   const appOnly = extname(file) === '.html' && !indexable;
   const hashedName = /[.-][0-9a-f]{16,64}(?:_bg)?\.[^/]+$/.test(file);
   res.writeHead(200, {

@@ -22,6 +22,7 @@ pub fn check(root: &Path) -> Result<(), String> {
             "about",
             "features",
             "guide",
+            "nostr",
             "shortcuts",
             "faq",
             "nips",

@@ -237,7 +237,7 @@ async function build(): Promise<void> {
     .replace(
       '__SCHEMA__',
       appSchema(
-        'A browser-only, local-first Nostr client. Read and write in a tiled workspace, in English or Japanese.',
+        'lava89 is a browser-only, local-first Nostr client. Read and write in a tiled workspace, in English or Japanese.',
       ),
     )
     .replace('__CSS__', emit(hashed('app', 'css', css), css))

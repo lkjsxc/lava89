@@ -133,7 +133,8 @@ describe('release package preflight', () => {
   });
   it('accepts only the sitemap XML path, inert JSON-LD and public canonical metadata', () => {
     const meta =
-      '<link rel="canonical" href="https://lava89.lkjsxc.com/"><link rel="alternate" hreflang="x-default" href="https://lava89.lkjsxc.com/">';
+      '<link rel="canonical" href="https://lava89.lkjsxc.com/"><link rel="alternate" hreflang="x-default" href="https://lava89.lkjsxc.com/">' +
+      '<link rel="alternate" hreflang="ja" href="https://lava89.lkjsxc.com/ja/nostr.html">';
     const ld = '<script type="application/ld+json">{"@context":"https://schema.org"}</script>';
     expect(check(valid(shell + meta + ld, [['sitemap.xml', '<urlset/>']])).status).toBe(0);
     rejects(valid(shell, [['other.xml', '<xml/>']]), 'other.xml', 'suffix');

@@ -12,7 +12,7 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 ORIGIN = "https://lava89.lkjsxc.com"
-PAGES = ("about", "features", "guide", "shortcuts", "faq", "nips", "changelog")
+PAGES = ("about", "features", "guide", "nostr", "shortcuts", "faq", "nips", "changelog")
 S = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 X = "{http://www.w3.org/1999/xhtml}"
 paths = ["/", "/privacy.html"] + [f"/{lang}/{page}.html" for lang in ("en", "ja") for page in PAGES]
@@ -23,6 +23,7 @@ class Page(HTMLParser):
         super().__init__()
         self.links = []
         self.schemas = []
+        self.blocked = False
         self.ld = False
         self.feed(text)
         self.close()
@@ -31,6 +32,9 @@ class Page(HTMLParser):
         attrs = dict(attrs)
         if tag == "link":
             self.links.append(attrs)
+        if tag == "meta" and attrs.get("name", "").lower() in ("robots", "googlebot", "bingbot"):
+            if re.search(r"\b(noindex|none)\b", attrs.get("content", ""), re.I):
+                self.blocked = True
         if tag == "script" and attrs.get("type") == "application/ld+json":
             self.ld = True
 
@@ -58,6 +62,10 @@ assert xml.tag == S + "urlset"
 assert [entry.findtext(S + "loc") for entry in xml] == expected
 for path, entry in zip(paths, xml):
     html = Page((DIST / (path[1:] or "index.html")).read_text())
+    assert not html.blocked, path
+    if path == "/":  # Without scripts the front page still leads to every other public page of the app.
+        text = (DIST / "index.html").read_text()
+        assert not [p for p in paths[2:] if f'href="{p}"' not in text]
     assert [link["href"] for link in html.links if link.get("rel") == "canonical"] == [ORIGIN + path]
     assert {link["hreflang"]: link["href"] for link in html.links
             if link.get("rel") == "alternate"} == expected_alternates(path)
@@ -89,8 +97,9 @@ try:
     assert address.startswith("http://127.0.0.1:")
     for path in paths:
         with urlopen(address + path, timeout=5) as response:
-            assert response.status == 200 and not response.headers.get("X-Robots-Tag")
-    for path in ("/messages", "/post", "/n/crawl-test", "/?lava89-backup=1", "/move.html", "/index.html", "/share?text=fixture"):
+            assert response.status == 200 and not response.headers.get("X-Robots-Tag"), path
+    for path in ("/messages", "/post", "/n/crawl-test", "/?lava89-backup=1", "/move.html",
+                 "/index.html", "/share?text=fixture", "/en/nostr.html?source=test"):
         with urlopen(address + path, timeout=5) as response:
             assert response.status == 200 and response.headers["X-Robots-Tag"] == "noindex", path
     with urlopen(address + "/sitemap.xml", timeout=5) as response:
@@ -103,4 +112,4 @@ try:
 finally:
     server.terminate()
     server.wait(timeout=10)
-print("ok discoverability: 16 canonical URLs, XML alternates, schema, crawler policy, HTTP noindex")
+print(f"ok discoverability: {len(paths)} canonical URLs, XML alternates, schema, crawler policy, HTTP noindex")
