@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -41,6 +41,16 @@ test('recursive bisection drops one bad entry among four and leaves the unshippe
   assert.equal(next.status, 0, next.stdout + next.stderr);
   assert.equal(f.git(['rev-parse', 'origin/main^2']).trim(), last);
   assert.match(mail(f).at(-1).text, /Shipped last-good/);
+});
+
+test('the event log leaves out a line that is still being written', t => {
+  const f = base(t);
+  const log = join(f.root, 'tmp/actions.jsonl');
+  const before = f.events().length;
+  appendFileSync(log, '{"command":"served"}\n{"command":"mail","text":"half');
+  assert.deepEqual(f.events().slice(before), [{ command: 'served' }]);
+  appendFileSync(log, ' done"}\n');
+  assert.deepEqual(f.events().at(-1), { command: 'mail', text: 'half done' });
 });
 
 test('a paused train occupies only one functional lane and excludes another publisher', async t => {

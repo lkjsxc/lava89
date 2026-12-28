@@ -111,8 +111,12 @@ test('contract fixture', () => {
     // Keep the real lock through the driver invocation and shorten its wait in the fixture.
     writeFileSync(join(root, '.test-bin/flock'), '#!/bin/bash\nprintf "%s\\n" "$*"\nexec /usr/bin/flock -n "$3"\n', { mode: 0o755 });
   }
-  const events = () => existsSync(join(root, 'tmp/actions.jsonl'))
-    ? readFileSync(join(root, 'tmp/actions.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
+  const events = () => {
+    const log = join(root, 'tmp/actions.jsonl');
+    if (!existsSync(log)) return [];
+    // A background train may be halfway through its last line, so read finished lines only.
+    return readFileSync(log, 'utf8').split('\n').slice(0, -1).filter(Boolean).map(line => JSON.parse(line));
+  };
   const runCommand = (ship, env = {}, background = false) => {
     const parent = options.ignoreSigchld ? ['python3', '-I', '-c',
       'import os, signal, sys; signal.signal(signal.SIGCHLD, signal.SIG_IGN); os.execvp(sys.argv[1], sys.argv[1:])'] : [];
