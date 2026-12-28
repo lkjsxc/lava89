@@ -111,7 +111,7 @@ try {
         must(
           lang === 'en'
             ? title === 'Deleted from blossom.band'
-            : title === 'blossom.bandに断られました',
+            : title === 'blossom.bandに拒否されました',
           `${tag}: answer ${title}`,
         );
         await snap('4-result');

@@ -1287,7 +1287,10 @@ never a secret, proof or invoice.
 - Checked by `scripts/check-wallet-tab.sh`: 390 and 1440, light and dark, Tab reach, explicit setup and redemption interactions.
 
 ## Language, and checking the look
-Every visible string comes from the two tables in `web/src/shared/`. Japanese is written as Japanese; a name or `{placeholder}` runs
+Every visible string comes from the two tables in `web/src/shared/`. Japanese is written as Japanese, in the plain
+statements of ordinary software: no slogans, no clipped or teasing phrases, and kanji where kanji are usual (owner
+Post 437430). Nostr protocol terms stay as they are, untranslated: kind, nevent, npub,
+NIP names (owner Post 438020). A tab's one-line description is a short noun phrase without a full stop. A name or `{placeholder}` runs
 straight into the Japanese after it (「{name}をミュート」, 「{n}件」), held by `tests/words-ja.test.ts`. Searching views works in both languages. `pnpm shots` in `web/` writes every scene at 1440, 1024 and 390, in both themes and languages, to
 `tmp/screens/`: judge a visual change there (a host without Japanese fonts shows names in the wrong weight).
 

@@ -147,7 +147,7 @@ impl Notice {
                 body.push('\n');
             }
             body.push_str(&if ja {
-                format!("ほか{more}件")
+                format!("他{more}件")
             } else {
                 format!("and {more} more")
             });

@@ -198,7 +198,7 @@ describe('Posting rhythm tab', () => {
     const v = mount();
     setLang('ja');
     await v.feed(notes(30, habit), true);
-    expect(v.text('.rhythm-head')).toContain('いちばん多い曜日 日曜');
+    expect(v.text('.rhythm-head')).toContain('最も多い曜日 日曜');
     expect(v.text('.rhythm-basis')).toContain('最近の投稿30件');
   });
 });

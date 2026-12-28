@@ -20,7 +20,7 @@ export const imgeditJa: Record<keyof typeof imgeditEn, string> = {
   'imgedit.crop': '切り抜き範囲。矢印キーで移動、Shiftと矢印キーで大きさを変えます。',
   'imgedit.size': '{w} × {h}',
   'imgedit.openFailed': 'この画像は編集用に開けませんでした。選んだままアップロードします。',
-  'imgedit.saveFailed': '編集した画像を作れませんでした。元の画像はそのままです。',
+  'imgedit.saveFailed': '編集した画像を作成できませんでした。元の画像はそのままです。',
   'upload.placeLeft': '位置情報なし',
   'upload.placeLeftHint':
     'この写真の撮影場所はアップロードに含めません。この端末のファイルはそのままです。',
