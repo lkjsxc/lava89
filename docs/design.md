@@ -145,6 +145,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   window (owner, 2026-11-25).
 - The bar's right end holds New tab ("+"), tab search and Post, one size and rhythm, then the account. New tab opens
   New tab in the focused tile, as `Alt+Shift+N` does (lead/Claude, 2026-12-02).
+  A held tab or divider is let go by its button coming up, and the change then on screen stays. Losing the pointer's
+  capture, the window losing focus or a cancelled mouse is not a release; a release the page was never told of lands
+  what the last frame showed. Escape, a hidden page or the browser taking a touch over gives the change up
+  (`wm/pointer-grab.ts`; owner Post 435328, 2026-12-28).
   Dragging New tab from the bar or a tile's menu places a fresh tab in a strip, a tile or a split. Escape or
   releasing outside the tiles once its preview is gone cancels the grab. The pointer that grabbed first keeps it
   until the gesture ends.
