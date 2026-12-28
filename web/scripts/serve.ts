@@ -109,6 +109,12 @@ const server = createServer((req, res) => {
     }
   }
   const path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname));
+  // A language alone leads to its introduction, as on the host (docs/hosting-needs.md).
+  const language = /^\/(en|ja)(?:\/(?:index\.html)?)?$/.exec(path)?.[1];
+  if (language)
+    return void res
+      .writeHead(301, { Location: `/${language}/about.html`, 'Cache-Control': 'no-cache' })
+      .end();
   let file = join(dist, path);
   if (!file.startsWith(dist)) return void res.writeHead(400).end();
   if (!existsSync(file) || statSync(file).isDirectory()) {
