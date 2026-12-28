@@ -3,6 +3,7 @@
 import { createSignal, type Signal } from './signal.ts';
 import { kv } from './storage.ts';
 
+export type FilterRow = 'wide' | 'show' | 'hide';
 export const DEFAULT_SETTINGS = {
   language: 'auto' as 'auto' | 'ja' | 'en',
   theme: 'system' as 'system' | 'light' | 'dark',
@@ -21,7 +22,8 @@ export const DEFAULT_SETTINGS = {
   mediaHeight: 320, // px, the tallest a picture is drawn in a list
   foldLines: 16, // note line heights of body content shown before it folds (0 = never fold)
   relativeTime: false, // "3m" instead of the time of day
-  showFilters: true, // the filter row at the top of timelines and notifications
+  // The filter row at the top of timelines and notifications; `wide` hides it on a phone (owner Post 438297).
+  filterRow: 'wide' as FilterRow,
   showRelayCount: false, // connected relays in the top bar
   // The bar (name, workspaces, search, Post, account) at this edge; `device` is the bottom on a phone, else the top.
   barAt: 'device' as 'device' | 'bottom' | 'top',
@@ -87,7 +89,7 @@ export const SETTINGS_SCHEMA: readonly SettingField[] = [
   field('autoplayAnimatedImages', BOOL),
   field('foldLines', num(0, 200)),
   field('relativeTime', BOOL),
-  field('showFilters', BOOL),
+  field('filterRow', { type: 'enum', options: ['wide', 'show', 'hide'] }),
   field('showSensitive', BOOL),
   field('visitorFilter', BOOL),
   field('linkPreviews', BOOL),
@@ -119,6 +121,8 @@ export function parseSettings(value: unknown): Settings {
   if (typeof value !== 'object' || value === null) return out;
   const raw = value as Record<string, unknown>;
   if (typeof raw.relaySync === 'boolean') out.relaySync = raw.relaySync;
+  // A reader who had switched the row off keeps it off; the next change of a setting stores the new name only.
+  if (raw.showFilters === false) out.filterRow = 'hide';
   for (const f of SETTINGS_SCHEMA) {
     const v = raw[f.key];
     const ok =

@@ -15,7 +15,7 @@ import {
   snapshotViewState,
 } from '../shared/view-state.ts';
 import { eventJsonTitle } from '../views/event-json.ts';
-import { shareMenu } from '../views/feed-share.ts';
+import { menuItems, shareMenu } from '../views/feed-share.ts';
 import { freshTab, kindOf, type ViewEnv, viewOf } from '../views/registry.ts';
 import { type Launcher, type LauncherApi, mountLauncher, NEW_TAB } from './launcher.ts';
 import type { MenuItem } from './menus.ts';
@@ -27,7 +27,7 @@ type Mounted = {
   launcher?: Launcher;
   visible: Signal<boolean>;
   top: number;
-  menu?: () => readonly MenuItem[];
+  menus: Map<string, () => readonly MenuItem[]>; // bound: a view's few parts
 };
 export type OwnViews = {
   /** Element of a tab (mounted on first use). */
@@ -131,14 +131,14 @@ export function createOwnViews(
         const visible = createSignal(false);
         if (isNew) {
           const l = mountLauncher(el, launcher(tab), instance(tab), env.engine);
-          m = { el, dispose: l.dispose, launcher: l, visible, top: 0 };
+          m = { el, dispose: l.dispose, launcher: l, visible, top: 0, menus: new Map() };
         } else {
           const setTitle = (title: string): void => {
             if (titles.get(tab) === title) return;
             titles.set(tab, title);
             onTitle(tab, title);
           };
-          const made: Mounted = { el, dispose: () => undefined, visible, top: 0 };
+          const made: Mounted = { el, dispose: () => undefined, visible, top: 0, menus: new Map() };
           const dispose = def?.mount(el, {
             ...env,
             engine: {
@@ -157,7 +157,7 @@ export function createOwnViews(
             visible,
             open: open(tab),
             close: () => close(tab),
-            menu: (items) => void (made.menu = items),
+            menu: (items, part = '') => void made.menus.set(part, items),
           });
           if (dispose) made.dispose = dispose;
           m = made;
@@ -238,7 +238,7 @@ export function createOwnViews(
       return titleOf(tab);
     },
     title: titleOf,
-    menu: (tab) => shareMenu(env, viewOf(tab), instance(tab), mounts.get(tab)?.menu?.() ?? []),
+    menu: (tab) => shareMenu(env, viewOf(tab), instance(tab), menuItems(mounts.get(tab)?.menus)),
     fresh(kind, used, state) {
       const tab = freshTab(kind, new Set([...used, ...taken()]));
       revive(tab, state);

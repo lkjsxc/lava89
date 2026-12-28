@@ -1,7 +1,7 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h } from '../src/shared/h.ts';
 import { setLang } from '../src/shared/i18n.ts';
-import { createSettings } from '../src/shared/settings.ts';
+import { createSettings, parseSettings } from '../src/shared/settings.ts';
 import { createSignal } from '../src/shared/signal.ts';
 import { type BarState, mountFeedBar } from '../src/views/feed-bar.ts';
 import type { ViewEnv } from '../src/views/registry.ts';
@@ -18,6 +18,7 @@ it('keeps Clear clickable when an account redraw was deferred during typing', as
     settings: createSettings(),
     engine: { accounts, info: createSignal({ version: 5 }), me: () => '' },
     visible: createSignal(true),
+    menu: vi.fn(),
   } as unknown as ViewEnv;
   const slot = h('div');
   const el = h('div', {}, slot);
@@ -57,6 +58,7 @@ it('asks Home again with notifications once the engine says it understands them'
     settings: createSettings(),
     engine: { accounts: createSignal({ accounts: [] }), info, me: () => 'me' },
     visible: createSignal(true),
+    menu: vi.fn(),
   } as unknown as ViewEnv;
   const slot = h('div');
   const el = h('div', {}, slot);
@@ -81,6 +83,7 @@ it('does not ask an unfiltered Home again when the engine speaks', () => {
     settings: createSettings(),
     engine: { accounts: createSignal({ accounts: [] }), info, me: () => 'me' },
     visible: createSignal(true),
+    menu: vi.fn(),
   } as unknown as ViewEnv;
   const slot = h('div');
   const el = h('div', {}, slot);
@@ -93,4 +96,93 @@ it('does not ask an unfiltered Home again when the engine speaks', () => {
   } finally {
     off();
   }
+});
+
+describe('showing and hiding the row', () => {
+  const phone = (on: boolean) =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: on && query.includes('480px'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+  const mount = (kind: string, state: BarState) => {
+    let items: () => readonly { label: string; run(): void }[] = () => [];
+    const env = {
+      settings: createSettings(),
+      engine: {
+        accounts: createSignal({ accounts: [] }),
+        info: createSignal({ version: 5 }),
+        me: () => 'me',
+      },
+      visible: createSignal(true),
+      menu: (next: typeof items) => void (items = next),
+    } as unknown as ViewEnv;
+    const slot = h('div');
+    const el = h('div', {}, slot);
+    document.body.append(el);
+    const [save, reopen] = [vi.fn(), vi.fn()];
+    const off = mountFeedBar({ kind, el, slot, state, env, save, reopen });
+    return { env, slot, el, save, reopen, off, item: () => items()[0]! };
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(['home', 'notifications'])('hides and shows the row of %s from the menu', (kind) => {
+    phone(false);
+    const state: BarState = {};
+    const x = mount(kind, state);
+    expect(x.slot.childElementCount).toBe(1);
+    expect(x.item().label).toBe('Hide filter row');
+    x.item().run();
+    expect(x.slot.childElementCount).toBe(0);
+    expect(state.row).toBe(false);
+    expect(x.save).toHaveBeenCalled();
+    x.off();
+    // The tab remembers it, whatever the setting says.
+    const again = mount(kind, state);
+    again.env.settings.patch({ filterRow: 'show' });
+    expect(again.slot.childElementCount).toBe(0);
+    expect(again.item().label).toBe('Show filter row');
+    again.item().run();
+    expect(again.slot.childElementCount).toBe(1);
+    // Back at what the setting gives, the tab follows the setting again.
+    expect(state.row).toBeUndefined();
+    expect(again.reopen).not.toHaveBeenCalled();
+    again.off();
+  });
+
+  it('starts hidden on a phone, and a tab that shows it keeps it', () => {
+    phone(true);
+    const state: BarState = { filter: { news: true } };
+    const x = mount('home', state);
+    expect(x.slot.childElementCount).toBe(0);
+    x.item().run();
+    expect(x.slot.childElementCount).toBe(1);
+    expect(state.row).toBe(true);
+    x.off();
+    const again = mount('home', state);
+    expect(again.slot.childElementCount).toBe(1);
+    again.off();
+  });
+
+  it.each([
+    ['home', { filter: { text: 'cats', news: true } }, { filter: { news: true } }],
+    ['notifications', { only: ['zap'] }, { only: [] }],
+  ] as const)('never hides a filter in use: %s takes it back first', (kind, before, after) => {
+    phone(true);
+    const state = structuredClone(before) as BarState;
+    const x = mount(kind, state);
+    expect(x.slot.childElementCount).toBe(1);
+    expect(x.item().label).toBe('Clear filter and hide its row');
+    x.item().run();
+    expect(x.slot.childElementCount).toBe(0);
+    expect(state).toMatchObject(after);
+    expect(x.reopen).toHaveBeenCalledOnce();
+    x.off();
+  });
+
+  it('keeps the row off for a reader who had switched it off', () => {
+    expect(parseSettings({ showFilters: false }).filterRow).toBe('hide');
+    expect(parseSettings({ showFilters: true }).filterRow).toBe('wide');
+    expect(parseSettings({}).filterRow).toBe('wide');
+  });
 });

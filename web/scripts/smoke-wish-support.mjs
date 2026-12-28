@@ -73,7 +73,9 @@ export async function seedWishes(ctx) {
         JSON.stringify(pane(['global', 'notifications', 'compose', 'home', 'account', 'settings'])),
       );
       localStorage.setItem('lkjstr:layout:guest', JSON.stringify(pane(['global', 'account'])));
-      localStorage.setItem('lkjstr:settings', JSON.stringify({ theme: 'dark', language: 'en' }));
+      // The wishes are about the filter row too, which a phone hides at first (smoke-phone-fields.ts has that).
+      const settings = { theme: 'dark', language: 'en', filterRow: 'show' };
+      localStorage.setItem('lkjstr:settings', JSON.stringify(settings));
       localStorage.setItem('lkjstr:mock', JSON.stringify({ live: true }));
     }
     window.wish = { messages: [], sources: {}, windows: {}, rowsSeen: {}, send() {} };

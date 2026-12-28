@@ -627,7 +627,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   rail's grip or the pointer. The rail's marks say where the reader is ([interface-time.md](interface-time.md) C1).
 - Filters are saved with the tab. The filter row (like the notification
   toggles and the settings search) is the first row of the content: it
-  scrolls away, never floats; shown by default, a setting. One query field
+  scrolls away, never floats. "Show filter row" and "Hide filter row" in the tile's "…" menu are the tab's own choice, saved
+  with it (owner Post 438297). A tab without one follows the setting Reading: Filter row, which starts as hidden on a
+  phone (480px) and shown elsewhere: the row is used now and then, and a phone's first screen goes to notes. A row that
+  leaves something out is always drawn, so there the item reads "Clear filter and hide its row". One query field
   whose placeholder shows what can be typed (words, from:, has:image), a
   period with two optional edges, people to keep, notifications flowing in; own Clear. An unchanged query keeps results and reading position.
   Dates include the entire local day at either edge. An explicit time includes that second and is saved as a Unix second.

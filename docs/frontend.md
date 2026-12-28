@@ -41,7 +41,7 @@ Seams worth knowing inside `src/views/`:
   thread, profile, people, notifications). It decides which window of rows to
   ask for. `feed-draw.ts` stages new rows before fitting their bodies and keeps unchanged rows mounted. `feed-place.ts` keeps the
   reading position as an anchor row plus offset (`feed-pin.ts` the edge it holds while rows change), `feed-keys.ts` is the
-  keyboard, `feed-bar.ts` and `filter-bar.ts` are the filter row,
+  keyboard, `feed-bar.ts` and `filter-bar.ts` are the filter row (`bar-choice.ts`: whether it is shown),
   `row-time.ts` a row's time and the row at the top of a tile, `feed-moment.ts` a moment tab, `profile-kinds.ts` the
   profile kinds and records pending scroll before redraw. `docs.ts` is one Documentation page with contents first,
   shortcuts and release facts from `pages.ts`. `wm/tab-search.ts` finds a tab; `wm/tab-fit.ts` decides when a narrow tile's

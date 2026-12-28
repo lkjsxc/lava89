@@ -1253,11 +1253,11 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
   // The filter row is the first row of the content: there by default, and it scrolls away with the notes.
   fact('the filter row is there by default', (await count(page, `${feed} .rbar`)) === 1);
   await page.locator(`${home} .strip > .icon`).first().click();
-  fact(
-    'the tile menu has no filter switch',
-    !(await page.locator('.menu').innerText()).includes('ilter'),
-  );
-  await page.keyboard.press('Escape');
+  await page.getByRole('menuitem', { name: 'Hide filter row' }).click();
+  fact('the tile menu hides the filter row', (await count(page, `${feed} .rbar`)) === 0);
+  await page.locator(`${home} .strip > .icon`).first().click();
+  await page.getByRole('menuitem', { name: 'Show filter row' }).click();
+  fact('and shows it again', (await count(page, `${feed} .rbar`)) === 1);
   await page.locator(feed).evaluate((el) => el.scrollTo(0, 600));
   await page.waitForTimeout(150);
   fact(

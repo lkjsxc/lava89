@@ -74,7 +74,7 @@ async function seed(context, theme, initial = true, language = 'en') {
       const tab = initial ? 'global' : 'docs';
       put('migration', 'owner-audit-1');
       put('layout:guest', { type: 'pane', id: 'period-fixture', tabs: [tab], active: tab });
-      put('settings', { language, theme, showFilters: true, relaySync: false });
+      put('settings', { language, theme, filterRow: 'show', relaySync: false });
       put('relays:', [{ url: relay, read: true, write: false, search: true }]);
       if (initial)
         put('view:guest1:global', {

@@ -119,7 +119,7 @@ export function tabShareBrowser({
         put('migration', 'owner-audit-1');
         put('layout:guest', guest);
         put('layout:main', main);
-        put('settings', { language: 'en', theme, relaySync: false, showFilters: true });
+        put('settings', { language: 'en', theme, relaySync: false, filterRow: 'show' });
         const relays = [{ url: `${relay}/`, read: true, write: false, search: true }];
         put('relays:', relays);
         if (account) put(`relays:${account}`, relays);
