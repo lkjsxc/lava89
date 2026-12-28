@@ -87,7 +87,15 @@ impl Engine {
         } else {
             64
         };
-        if matches!(event.kind, 1 | 5 | 6 | 7 | 16 | 41 | 42 | 1111) {
+        if event.kind == super::polls::VOTE
+            && let Some(poll) = lava89_protocol::tags::tag_values(event, "e")
+                .first()
+                .and_then(|id| self.store.get(id))
+        {
+            // Where the poll asks for its votes comes before where it was seen.
+            input.context.extend(super::polls::named(&poll));
+        }
+        if matches!(event.kind, 1 | 5 | 6 | 7 | 16 | 41 | 42 | 1018 | 1111) {
             for tag in event
                 .tags
                 .iter()

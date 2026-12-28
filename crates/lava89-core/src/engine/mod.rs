@@ -66,6 +66,7 @@ mod note_routes;
 mod outbox_discovery;
 mod petnames;
 mod pins;
+mod poll_vote;
 mod polls;
 pub mod preview;
 mod private_cache;

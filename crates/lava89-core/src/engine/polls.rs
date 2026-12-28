@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 /// Reads for a view that never keep it loading. Unlike a prefetch, they may open a connection.
 pub(super) const OWNER: &str = "~votes:";
 const KIND: u64 = 1068;
-const VOTE: u64 = 1018;
+pub(super) const VOTE: u64 = 1018;
 const OPTIONS: usize = 100;
 const POLLS: usize = 8;
 const RELAYS: usize = 4;
@@ -133,7 +133,7 @@ fn votes_filter(id: &str) -> NostrFilter {
 }
 
 /// The relays a poll asks its voters to answer on.
-fn named(poll: &NostrEvent) -> Vec<String> {
+pub(super) fn named(poll: &NostrEvent) -> Vec<String> {
     let mut relays: Vec<String> = Vec::new();
     for tag in &poll.tags {
         if let [name, url, ..] = tag.as_slice()

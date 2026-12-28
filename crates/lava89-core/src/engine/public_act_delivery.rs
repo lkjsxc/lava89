@@ -1,4 +1,4 @@
-//! A local reaction or repost joins the read model once a relay accepts it.
+//! A local reaction, repost or poll vote joins the read model once a relay accepts it.
 use super::*;
 use crate::engine::publication_plan::Destination;
 use crate::store::Inserted;

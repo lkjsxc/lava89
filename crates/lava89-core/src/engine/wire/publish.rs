@@ -170,6 +170,7 @@ pub(in crate::engine) fn publish(
             None,
             vec![vec!["a".into(), address], vec!["status".into(), status]],
         ),
+        P::Vote { id, options } => return Ok(crate::engine::poll_vote::action(id, options)),
         P::Delete { id, of, emoji, url } => {
             let mut ids =
                 super::napplet_post::deletion_targets(engine, account, id, of, emoji, url);

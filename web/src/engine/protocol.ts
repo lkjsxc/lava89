@@ -1391,6 +1391,8 @@ export type Publish =
     }
   | { readonly k: 'nappletUnreact'; readonly ids: readonly string[] }
   | CalendarRsvpPublish
+  /** The reader's vote on the poll `id`: ids of its options, one unless `multiple`. A later vote replaces it. */
+  | { readonly k: 'vote'; readonly id: string; readonly options: readonly string[] }
   /** Deletes the reader's own event: a note, their repost of `id` (`of: 'repost'`) or their reaction to it. */
   | {
       readonly k: 'delete';

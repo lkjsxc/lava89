@@ -73,7 +73,7 @@ impl Engine {
         {
             return self.error(Some(req), "storage-write-failed");
         }
-        if (matches!(event.kind, 1 | 6 | 7 | 16 | 1311)
+        if (matches!(event.kind, 1 | 6 | 7 | 16 | 1018 | 1311)
             && !self.network.can_stage_publication(&event.id))
             || (event.kind == 1
                 && (self.network.note_outbox.contains_id(&event.id)
@@ -88,7 +88,7 @@ impl Engine {
         if event.kind == crate::engine::calendar_events::rsvp::KIND {
             return self.publish_rsvp(req, event, pending.replaceable_base_id, routes, now);
         }
-        if matches!(event.kind, 6 | 7 | 16) {
+        if matches!(event.kind, 6 | 7 | 16 | 1018) {
             return self.publish_public_act(req, event, routes, now);
         }
         if event.kind == 10002 {

@@ -1,4 +1,4 @@
-//! A sent reaction or repost has one bounded readback phase after its send deadline.
+//! A sent reaction, repost or poll vote has one bounded readback phase after its send deadline.
 use super::{delivery::Receipt, *};
 use crate::engine::protocol::Delivery;
 use crate::engine::publication_plan::Destination;

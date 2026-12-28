@@ -177,7 +177,7 @@ export function renderNote(
       [
         flow.slice(0, after),
         mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
-        row.poll ? pollBlock(row.poll, env) : null,
+        row.poll ? pollBlock(row.poll, env, false, row.id) : null,
         flow.slice(after),
         linkCards(row.previews, env.settings.get(), 'links'),
       ],
