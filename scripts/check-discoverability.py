@@ -63,6 +63,9 @@ assert [entry.findtext(S + "loc") for entry in xml] == expected
 for path, entry in zip(paths, xml):
     html = Page((DIST / (path[1:] or "index.html")).read_text())
     assert not html.blocked, path
+    if path == "/":  # Without scripts the front page still leads to every other public page of the app.
+        text = (DIST / "index.html").read_text()
+        assert not [p for p in paths[2:] if f'href="{p}"' not in text]
     assert [link["href"] for link in html.links if link.get("rel") == "canonical"] == [ORIGIN + path]
     assert {link["hreflang"]: link["href"] for link in html.links
             if link.get("rel") == "alternate"} == expected_alternates(path)
