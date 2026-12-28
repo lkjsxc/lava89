@@ -14,6 +14,7 @@ export type Problem = {
 };
 export type Search = { terms: readonly Term[]; problems: readonly Problem[]; askable: boolean };
 const keys: Key[] = ['from', 'to', 'tag', 'is', 'has', 'lang', 'since', 'until'];
+const quoteMark = /["“”„＂]/;
 const choices: Partial<Record<Key, readonly string[]>> = {
   is: ['post', 'reply', 'repost', 'article'],
   has: ['image', 'video', 'media', 'link'],
@@ -60,10 +61,14 @@ function* pieces(line: string) {
     for (; i < line.length; i++) {
       const c = line.charAt(i);
       if (!open && /\s/.test(c)) break;
-      if (c === '"') {
+      if (quoteMark.test(c)) {
         open = !open;
         phrase = true;
-      } else if (open && c === '\\' && /["\\]/.test(line.charAt(i + 1))) {
+      } else if (
+        open &&
+        c === '\\' &&
+        (line[i + 1] === '\\' || quoteMark.test(line.charAt(i + 1)))
+      ) {
         value += line.charAt(++i);
       } else if (!open && key && /[,，]/.test(c)) {
         cuts.push(i);
@@ -114,8 +119,10 @@ export function parseSearch(line: string): Search {
 
 function encode(key: Key, value: string): string {
   const quote =
-    /[\s,"，]/.test(value) || (key === 'text' && /^([-－#＃]|[a-z]+[:：])/i.test(value));
-  const literal = quote ? `"${value.replace(/["\\]/g, '\\$&')}"` : value;
+    quoteMark.test(value) ||
+    /[\s,，]/.test(value) ||
+    (key === 'text' && /^([-－#＃]|[a-z]+[:：])/i.test(value));
+  const literal = quote ? `"${value.replace(/["“”„＂\\]/g, '\\$&')}"` : value;
   return key === 'text' ? literal : `${key}:${literal}`;
 }
 
@@ -170,7 +177,9 @@ export function completeAt(line: string, caret: number) {
   for (const p of pieces(line)) {
     if (caret < p.at[0] || caret > p.at[1]) continue;
     const key = caret >= p.offset ? (p.key ?? null) : null;
-    const typed = line.slice(key ? p.offset : p.body, caret).replace(/^"|"$/g, '');
+    let typed = line.slice(key ? p.offset : p.body, caret);
+    if (quoteMark.test(typed.charAt(0))) typed = typed.slice(1);
+    if (quoteMark.test(typed.slice(-1))) typed = typed.slice(0, -1);
     if (!key && !/^[a-z]*$/i.test(typed)) return null;
     return { at: p.at, key, typed, not: p.not };
   }

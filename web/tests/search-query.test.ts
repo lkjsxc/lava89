@@ -22,6 +22,12 @@ const summary = (line: string) => {
 describe('query grammar', () => {
   it.each([
     ['sky "blue moon" -"red sky"', ['text:sky', 'text:blue moon', '-text:red sky'], [], true],
+    ['“blue moon“', ['text:blue moon'], [], true],
+    ['”blue moon”', ['text:blue moon'], [], true],
+    ['„blue moon„', ['text:blue moon'], [], true],
+    ['＂青い 月＂', ['text:青い 月'], [], true],
+    ['from:“two words”', ['from:two words'], [], true],
+    ['-„blue moon“', ['-text:blue moon'], [], false],
     ['－FROM：Bob　-has:image', ['-from:Bob', '-has:image'], [], false],
     ['＃猫 #Cat TAG：Dog，bird', ['tag:猫', 'tag:cat', 'tag:dog|bird'], [], true],
     ['to:"Blue Bird",@bob is:POST,reply', ['to:Blue Bird|bob', 'is:post|reply'], [], true],
@@ -56,6 +62,7 @@ describe('query grammar', () => {
 describe('editing', () => {
   it.each([
     ['from', 'a "quoted" name'],
+    ['from', 'a “quoted” name'],
     ['to', 'two, people'],
     ['text', '-from:bob'],
     ['text', '#cat'],
@@ -79,6 +86,14 @@ describe('editing', () => {
     expect(setTerm(line, 'has', 'image', 'not')).toBe('a  HAS：video -has:image　"雪  空"');
     expect(setTerm(line, 'has', 'video', 'any')).toBe('a  HAS：image　"雪  空"');
     expect(setTerm('-＃猫   dog', 'tag', '猫', 'only')).toBe('＃猫   dog');
+  });
+  it('keeps smart quotes and original offsets while inserting plain quotes', () => {
+    const line = '😺　from:“two words”  ＂青い 月＂';
+    const { terms } = parseSearch(line);
+    expect(terms[1]).toMatchObject({ at: [3, 19], phrase: true });
+    expect(completeAt(line, 19)).toMatchObject({ at: [3, 19], typed: 'two words' });
+    expect(setTerm(line, 'from', 'two words', 'not')).toBe('😺　-from:“two words”  ＂青い 月＂');
+    expect(setTerm(line, 'to', 'Blue Bird', 'only')).toBe(`${line} to:"Blue Bird"`);
   });
   it('completes a key or quoted value under the caret', () => {
     expect(completeAt('a  -fr', 6)).toEqual({ at: [3, 6], key: null, typed: 'fr', not: true });
