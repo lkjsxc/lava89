@@ -370,8 +370,8 @@ export const ja: Record<keyof typeof en, string> = {
   'feed.unshown.unavailable-repostSome': 'いくつかのリポストは、元のノートを取得できません。',
   'list.sep': '、',
   'list.dot': ' · ',
-  'ctx.others': ' ほか{n}人',
-  'ctx.other': ' ほか1人',
+  'ctx.others': ' ら{n}人',
+  'ctx.other': ' ら2人',
   'ctx.reposted': 'がリポスト',
   'error.signed-out': 'ログインすると使えます。',
   'error.read-only':

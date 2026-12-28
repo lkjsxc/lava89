@@ -1,7 +1,7 @@
 import * as L from 'lava89-tiles';
 import { describe, expect, it, vi } from 'vitest';
 import { createLayoutGesture } from '../src/wm/layout-gesture.ts';
-import { startResize } from '../src/wm/resize.ts';
+import { resized, startResize } from '../src/wm/resize.ts';
 
 const a = L.pane(['a', 'b', 'c']);
 const b = L.pane(['d']);
@@ -61,4 +61,46 @@ describe('split size weights', () => {
       vi.unstubAllGlobals();
     }
   });
+});
+
+it.each(['lostpointercapture', 'pointercancel', 'blur', 'detached'] as const)(
+  'commits a divider released after %s',
+  (reason) => {
+    const handle = document.createElement('div');
+    const [left, right] = [document.createElement('div'), document.createElement('div')];
+    left.getBoundingClientRect = () => new DOMRect(0, 0, 200, 300);
+    right.getBoundingClientRect = () => new DOMRect(205, 0, 300, 300);
+    handle.setPointerCapture = vi.fn();
+    const commit = vi.fn();
+    const split = L.split('row', [a, b], [0.4, 0.6]);
+    const send = (target: EventTarget, type: string, clientX: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', buttons: 1, clientX }),
+      );
+    handle.addEventListener('pointerdown', (event) =>
+      startResize(event, split, 0, [left, right], createLayoutGesture(), commit),
+    );
+    document.body.append(handle);
+    send(handle, 'pointerdown', 200);
+    send(handle, 'pointermove', 250);
+    if (reason === 'detached') handle.remove();
+    else send(reason === 'blur' ? window : handle, reason, 0);
+    expect(commit).not.toHaveBeenCalled();
+    send(window, 'pointerup', 250);
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0]?.[0][0]).toBeCloseTo(0.5, 12);
+    handle.remove();
+  },
+);
+
+it('puts the weights of a drag on the split as it stands after a redraw, and only on the same tiles', () => {
+  const drawn = L.split('row', [a, b], [0.4, 0.6]);
+  const now = { ...drawn, children: [L.pane(['a', 'new']), b] };
+  now.children[0] = { ...a, tabs: [...a.tabs, 'new'] };
+  expect(resized(now, drawn, [0.5, 0.5])).toMatchObject({
+    sizes: [0.5, 0.5],
+    children: now.children,
+  });
+  const other = { ...drawn, children: [b, a] };
+  expect(resized(other, drawn, [0.5, 0.5])).toBe(other);
 });

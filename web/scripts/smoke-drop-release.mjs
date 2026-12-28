@@ -1,6 +1,9 @@
 // A release commits the drop target or divider position on screen when the pointer comes up. A finger
 // lifting (or a mouse moving in the release frame) can report a point a few pixels back across the boundary
 // it just crossed: back in the source tile or on a divider. That unseen point must not undo the move.
+// The browser can also take the capture, the window's focus or the release itself away while the button is down
+// (owner Post 435328): the change on screen still lands. A run of quick changes stays, on screen and as saved.
+// node scripts/smoke-drop-release.mjs [--only=TEXT]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -70,7 +73,7 @@ function input(cdp, kind) {
 
 /** Walks in realistic frame-sized steps, lets the end point show for two frames, then sends `slip`
  * and the release together while the page is busy, so no frame can show the slipped point. */
-async function gesture(page, io, from, to, slip) {
+async function gesture(page, io, from, to, slip, upset) {
   await io.down(from);
   for (let i = 1; i <= 12; i++) {
     await io.move({
@@ -87,6 +90,7 @@ async function gesture(page, io, from, to, slip) {
     }),
   );
   await pause(20);
+  if (upset) await page.evaluate(upset);
   await Promise.all([slip ? io.move(slip) : undefined, io.up()]);
   await pause(250);
 }
@@ -218,6 +222,106 @@ async function stacking(page, cdp, kind) {
   assert.deepEqual(seen, { crosses: true, top: 'ghost', inside: true });
 }
 
+// What a browser can do to a held button before it tells of the release. Mouse only: a finger's cancel means that the
+// browser took the gesture for a scroll, and no release follows.
+const upsets = {
+  'the capture is lost': () => document.querySelector('.layer').releasePointerCapture(1),
+  'the window loses focus': () => window.dispatchEvent(new Event('blur')),
+  'the mouse is cancelled': () =>
+    document
+      .querySelector('.layer')
+      .dispatchEvent(
+        new PointerEvent('pointercancel', { bubbles: true, pointerId: 1, pointerType: 'mouse' }),
+      ),
+  'the release is never told': () =>
+    window.addEventListener('pointerup', (e) => e.stopImmediatePropagation(), {
+      capture: true,
+      once: true,
+    }),
+};
+
+/** The owner's recording: a tab dropped in the free part of another tile's strip, where the caret showed. */
+async function upsetDrop(page, cdp, upset) {
+  const from = at(await box(page, '.tab[data-view="settings"]'), 0.3, 0.5);
+  const to = at(await box(page, '.pane[data-pane="b"] .strip'), 0.85, 0.5);
+  // The missing release has to be taken in front of the grab's own listener, so that is set before the press.
+  const early = upset === upsets['the release is never told'];
+  if (early) await page.evaluate(upset);
+  await gesture(page, input(cdp, 'mouse'), from, to, undefined, early ? undefined : upset);
+  if (early)
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: to.x, y: to.y + 60 });
+  await pause(50);
+  assert.deepEqual(await state(page), [
+    ['docs', 'account'],
+    ['stats', 'home', 'settings'],
+  ]);
+  assert.equal(await page.locator('.layer :is(.ghost,.drop)').count(), 0);
+}
+
+const weights = (page) =>
+  page.locator('.wm .split.row > .cell').evaluateAll((c) => c.map((x) => x.style.flexGrow));
+
+async function upsetResize(page, cdp, upset) {
+  const from = at(await box(page, '.wm .split.row > .handle'), 0.5, 0.5);
+  const io = input(cdp, 'mouse');
+  await io.down(from);
+  for (let i = 1; i <= 6; i++) await io.move({ x: from.x - i * 8, y: from.y });
+  await frames(page, 2);
+  const [shown] = await weights(page);
+  assert.notEqual(shown, '0.5');
+  await page.evaluate(upset);
+  await io.up();
+  await pause(60);
+  assert.equal((await weights(page))[0], shown);
+}
+
+/** Seven changes in about a second: a tab thrown back and forth and the divider moved between the throws. */
+async function rapid(page, cdp) {
+  const io = input(cdp, 'mouse');
+  const throwTo = async (pane, steps) => {
+    const from = at(await box(page, '.tab[data-view="settings"]'), 0.3, 0.5);
+    const to = at(await box(page, `.pane[data-pane="${pane}"] .strip`), 0.9, 0.5);
+    await io.down(from);
+    for (let i = 1; i <= steps; i++)
+      await io.move({
+        x: from.x + ((to.x - from.x) * i) / steps,
+        y: from.y + ((to.y - from.y) * i) / steps,
+      });
+    await io.up();
+    const s = await state(page);
+    assert.ok(s[pane === 'a' ? 0 : 1].includes('settings'), `${pane}: ${JSON.stringify(s)}`);
+  };
+  const started = Date.now();
+  for (const [i, pane] of ['b', 'a', 'b', 'a', 'b'].entries()) {
+    await throwTo(pane, 2 + (i % 3));
+    if (i % 2 === 0) continue;
+    const from = at(await box(page, '.wm .split.row > .handle'), 0.5, 0.5);
+    const [before] = await weights(page);
+    await io.down(from);
+    await io.move({ x: from.x + 40, y: from.y });
+    await io.up();
+    assert.notEqual((await weights(page))[0], before, 'the divider went back');
+  }
+  console.log(`  7 changes in ${Date.now() - started} ms`);
+  const now = async () => [
+    await state(page),
+    (await weights(page)).map((w) => Number(w).toFixed(4)),
+  ];
+  const last = await now();
+  await pause(300);
+  assert.deepEqual(await now(), last, 'changed after the last release');
+  // The page's own start layout is set again on load by this check, so the saved one is compared where it is kept.
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), stored);
+  assert.deepEqual(
+    saved.children.map((c) => c.tabs),
+    last[0],
+  );
+  assert.deepEqual(
+    saved.sizes.map((w) => w.toFixed(4)),
+    last[1],
+  );
+}
+
 async function drop(page, cdp, kind, c) {
   const [view, to, slip, want = c.want] = await c.run(page);
   if (slip && !c.far)
@@ -287,10 +391,33 @@ try {
     ['divider, slip back', resize],
     ['drag marks above the divider', stacking],
   ];
+  const mouseOnly = [
+    ...Object.entries(upsets).map(([name, upset]) => [
+      `tab: ${name}`,
+      (page, cdp) => upsetDrop(page, cdp, upset),
+    ]),
+    [
+      'divider: the window loses focus',
+      (page, cdp) => upsetResize(page, cdp, upsets['the window loses focus']),
+    ],
+    [
+      'divider: the capture is lost',
+      (page, cdp) =>
+        upsetResize(page, cdp, () =>
+          document.querySelector('.handle.active').releasePointerCapture(1),
+        ),
+    ],
+    ['quick changes in a row stay', rapid],
+  ];
+  const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '';
   let failures = 0;
-  for (const width of [1440, 390])
+  // Each width in its own lane, two at a time: a gesture needs its frames on a busy host.
+  const lane = async (width) => {
     for (const kind of ['mouse', 'touch'])
-      for (const [name, check] of checks) {
+      for (const [name, check] of [
+        ...checks,
+        ...(kind === 'mouse' && width === 1440 ? mouseOnly : []),
+      ].filter(([name]) => name.includes(only))) {
         const context = await browser.newContext({
           viewport: { width, height: width === 390 ? 844 : 900 },
           locale: 'en-US',
@@ -325,7 +452,10 @@ try {
           await page.goto(base);
           await page.locator('.pane[data-pane="b"]').waitFor({ timeout: 30000 });
           // The phone strip scrolls; bring the grabbed tab fully into its tile.
-          await page.locator('.tab[data-view="settings"]').scrollIntoViewIfNeeded();
+          // Still loading: the first page of a cold start can go without frames for seconds.
+          await page
+            .locator('.tab[data-view="settings"]')
+            .scrollIntoViewIfNeeded({ timeout: 30000 });
           const cdp = await context.newCDPSession(page);
           await check(page, cdp, kind);
           assert.deepEqual(errors, []);
@@ -337,6 +467,8 @@ try {
           await context.close();
         }
       }
+  };
+  await Promise.all([lane(1440), lane(390)]);
   assert.equal(failures, 0);
   console.log('ok drop release');
 } finally {

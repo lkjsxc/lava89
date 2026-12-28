@@ -22,7 +22,7 @@ import { FAMILY, presetOf } from './presets.ts';
 import { type Rendered, renderLayout } from './render.ts';
 import { placeViews } from './render-views.ts';
 import { createResets } from './reset.ts';
-import { startResize } from './resize.ts';
+import { resized, startResize } from './resize.ts';
 import type { Space } from './spaces.ts';
 import { createTabDrag } from './tab-drag.ts';
 import { tabMove } from './tab-move.ts';
@@ -201,7 +201,7 @@ export function createWmController(
     canFold: (p: L.PaneNode) => L.canFold(root, p.id),
     onHandleDown(s: L.SplitNode, index: number, e: PointerEvent, cells: HTMLElement[]) {
       startResize(e, s, index, cells, gesture, (sizes) => {
-        const next = L.resize(root, s, sizes);
+        const next = resized(root, s, sizes);
         if (next !== root) set(next);
       });
     },

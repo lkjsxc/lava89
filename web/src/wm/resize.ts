@@ -1,8 +1,28 @@
 // Pointer-driven split resize. Mutate only the two open cells live, then commit their model weights
 // on release. CSSOM serializes flex-grow with limited precision; it is not the layout's source of truth.
 
-import { resizePair, type SplitNode } from 'lava89-tiles';
+import { type LayoutNode, resize, resizePair, type SplitNode } from 'lava89-tiles';
 import { type LayoutGesture, SLIP_PX } from './layout-gesture.ts';
+import { followPointer } from './pointer-grab.ts';
+
+/** The tree with the weights of a drag, on the split as it stands now: a redraw while the divider was held (a tab
+ * opened, a title arrived) makes new nodes, and the release must still land. A split with other tiles by then keeps its own. */
+export function resized(root: LayoutNode, drawn: SplitNode, sizes: readonly number[]): LayoutNode {
+  const find = (n: LayoutNode): SplitNode | undefined => {
+    if (n.type === 'pane') return;
+    if (n.id === drawn.id) return n;
+    for (const child of n.children) {
+      const found = find(child);
+      if (found) return found;
+    }
+    return;
+  };
+  const now = find(root);
+  const same =
+    now?.children.length === drawn.children.length &&
+    now.children.every((c, i) => c.id === drawn.children[i]?.id);
+  return now && same ? resize(root, now, sizes) : root;
+}
 
 export function startResize(
   e: PointerEvent,
@@ -32,6 +52,7 @@ export function startResize(
   let next = start;
   let painted = start;
   let shown = false;
+  let unfollow: (() => void) | undefined;
   const paint = (): void => {
     if (next === painted || !share) return;
     painted = next;
@@ -40,7 +61,6 @@ export function startResize(
     b.style.flexGrow = sizes === split.sizes ? styleB : String((sizes[bi] ?? 0) / share);
   };
   const move = (ev: PointerEvent): void => {
-    if (ev.pointerId !== e.pointerId) return;
     next = coord(ev);
     frame ??= requestAnimationFrame(() => {
       frame = undefined;
@@ -48,10 +68,9 @@ export function startResize(
       shown = true;
     });
   };
-  const events = new AbortController();
   const stop = (): void => {
     if (frame !== undefined) cancelAnimationFrame(frame);
-    events.abort();
+    unfollow?.();
     handle.classList.remove('active');
     release?.();
   };
@@ -63,26 +82,23 @@ export function startResize(
   const release = gesture.begin('resize', cancel);
   if (!release) return;
   e.preventDefault();
-  handle.setPointerCapture(e.pointerId);
   handle.classList.add('active');
-  const finish = (ev: PointerEvent): void => {
-    if (ev.pointerId !== e.pointerId) return;
-    if (ev.type !== 'pointerup' || !handle.isConnected) return cancel();
-    const at = coord(ev);
-    // A release that only slipped (SLIP_PX) commits the sizes on screen.
-    if (!shown || Math.abs(at - painted) > SLIP_PX) {
-      next = at;
-      paint();
-    }
+  const finish = (): void => {
     stop();
     if (sizes !== split.sizes) commit(sizes);
   };
-  const listen = { signal: events.signal };
-  handle.addEventListener('pointermove', move, listen);
-  // Capture loss may target the document when a local redraw detached the handle.
-  const capture = { ...listen, capture: true };
-  window.addEventListener('pointerup', finish, capture);
-  window.addEventListener('pointercancel', finish, capture);
-  window.addEventListener('lostpointercapture', finish, capture);
-  window.addEventListener('blur', cancel, listen);
+  unfollow = followPointer(e, handle, {
+    move,
+    release(ev) {
+      const at = coord(ev);
+      // A release that only slipped (SLIP_PX) commits the sizes on screen.
+      if (!shown || Math.abs(at - painted) > SLIP_PX) {
+        next = at;
+        paint();
+      }
+      finish();
+    },
+    missed: finish,
+    cancel,
+  });
 }

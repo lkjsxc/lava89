@@ -145,6 +145,10 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   window (owner, 2026-11-25).
 - The bar's right end holds New tab ("+"), tab search and Post, one size and rhythm, then the account. New tab opens
   New tab in the focused tile, as `Alt+Shift+N` does (lead/Claude, 2026-12-02).
+  A held tab or divider is let go by its button coming up, and the change then on screen stays. Losing the pointer's
+  capture, the window losing focus or a cancelled mouse is not a release; a release the page was never told of lands
+  what the last frame showed. Escape, a hidden page or the browser taking a touch over gives the change up
+  (`wm/pointer-grab.ts`; owner Post 435328, 2026-12-28).
   Dragging New tab from the bar or a tile's menu places a fresh tab in a strip, a tile or a split. Escape or
   releasing outside the tiles once its preview is gone cancels the grab. The pointer that grabbed first keeps it
   until the gesture ends.
@@ -376,7 +380,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   pending on that note at once, as on a note's own line, so the opposite press undoes it; it is held per account.
 - Attribution with two or more actors (reposts, reactions, zaps, notifications, "followed by"; owner brief, lead,
   2026-12-02; owner Claude) never joins names: one name and a count. English "Alice and 1 other" / "Alice and 3
-  others"; Japanese 「alice ほか1人」 / 「alice ほか3人」. The name is the most recent actor the reader follows
+  others"; Japanese counts everyone, 「alice ら2人」 / 「alice ら4人」: 「ほか3人」 can mean three in all or three more, and
+  beside all three faces it read as wrong (owner Post 435328); the short "+3" is the same in both. The name is the most recent actor the reader follows
   (`Author.followed`), else the most recent. One actor reads as before. The count includes actors not sent (`others`).
 - Text with each quote and address card where it was written (Embedded posts below), media after the last words
   (one picture keeps its ratio up to the media height; two to four share a grid). Article cards show two lines each
@@ -632,7 +637,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Activity (「アクティビティ」, owner Claude, 2026-12-02): an ordinary tab kind on the New tab page, listing what the
   people you follow did, newest activity first. One row per target note, with distinct actors and the latest kind of act: a type mark at the row's edge ([act-rows.md](act-rows.md))
   (heart or the reaction's emoji, repost, zap, reply, quote), the sentence "Alice and 2 others reposted" /
-  「alice ほか2人がリポスト」 (one name, `ctx.other(s)`, a verb: reacted, reposted, zapped, replied, quoted /
+  「alice ら3人がリポスト」 (one name, `ctx.other(s)`, a verb: reacted, reposted, zapped, replied, quoted /
   がリアクション, がリポスト, がザップ, が返信, が引用), the time at the right. The row is a notification's act row
   (owner Post 258132, 2026-12-14: Activity follows the newer Notifications drawing; `act-frame.ts`): up to three faces,
   the newest act's controls, and under it what the act is about as the timeline draws it, edge to edge. A reaction,

@@ -4,6 +4,7 @@
 import { insertAt, insertAtColumn, previewRect, type Zone, zoneAt } from 'lava89-tiles';
 import { h } from '../shared/h.ts';
 import { actOnRelease, createLayoutGesture, createShown } from './layout-gesture.ts';
+import { followPointer } from './pointer-grab.ts';
 import { scrollAtEdge, tabScrollPort } from './strip.ts';
 
 const DRAG_PX = 5;
@@ -64,7 +65,6 @@ export function createTabDrag(
       const release = gesture.begin('tab', cancel);
       if (!release) return;
       if (!isTouchTab(e, opts)) e.preventDefault();
-      layer.setPointerCapture(e.pointerId);
       held = {
         pointerId: e.pointerId,
         ...trackDrag(e, layer, panes, label, opts, () => {
@@ -93,7 +93,6 @@ function trackDrag(
   release: () => void,
 ) {
   const touchTab = isTouchTab(e, o);
-  const ownPointer = (ev: PointerEvent): boolean => ev.pointerId === e.pointerId;
   let pickedUp = false;
   let swiping = false;
   let restingPoint = e;
@@ -192,7 +191,7 @@ function trackDrag(
     if (lastPoint) paint(lastPoint);
   };
   const move = (ev: PointerEvent): void => {
-    if (!ownPointer(ev) || swiping) return;
+    if (swiping) return;
     const from = pickedUp ? restingPoint : e;
     const distance = Math.hypot(ev.clientX - from.clientX, ev.clientY - from.clientY);
     if (touchTab && !pickedUp) {
@@ -209,6 +208,7 @@ function trackDrag(
   };
   const events = new AbortController();
   const cancel = (): void => {
+    unfollow();
     events.abort();
     clearTimeout(hold);
     cancelAnimationFrame(frame);
@@ -218,11 +218,10 @@ function trackDrag(
     // The browser releases capture on up/cancel. A cancelled press still ends on the overlay.
     release();
   };
+  const moving = (d: typeof target) => (d && (o.moves?.(...d) ?? true) ? d : undefined);
   const end = (ev: PointerEvent): void => {
-    if (!ownPointer(ev)) return;
     const near = shown.at(ev.clientX, ev.clientY)?.value;
     move(ev);
-    const moving = (d: typeof target) => (d && (o.moves?.(...d) ?? true) ? d : undefined);
     // Within SLIP_PX the last painted frame decides, unless it showed a drop that changes nothing (the move into a
     // target can come in the release frame). A release on no tile (a flick past an edge) keeps the last frame's.
     const drop = moving(near) ?? target ?? moving(shown.last());
@@ -230,20 +229,15 @@ function trackDrag(
     if (!pickedUp && !swiping) actOnRelease(ev, o.onClick);
     else if (drop) o.onDrop(...drop);
   };
-  const interrupted = (ev: PointerEvent): void => {
-    if (ownPointer(ev)) cancel();
+  const missed = (): void => {
+    const drop = moving(shown.last());
+    cancel();
+    if (drop) o.onDrop(...drop);
   };
-  const listen = { signal: events.signal };
-  // WebKit can send a touch pointerup to the source even with explicit capture.
-  const capture = { ...listen, capture: true };
-  window.addEventListener('pointermove', move, capture);
-  window.addEventListener('pointerup', end, capture);
-  window.addEventListener('pointercancel', interrupted, capture);
-  layer.addEventListener('lostpointercapture', interrupted, listen);
-  window.addEventListener('blur', cancel, listen);
+  const unfollow = followPointer(e, layer, { move, release: end, missed, cancel });
   if (touchTab) {
     const blockPan = (ev: Event): void => void (pickedUp && ev.cancelable && ev.preventDefault());
-    const blocking = { ...capture, passive: false };
+    const blocking = { capture: true, passive: false, signal: events.signal };
     // A second finger must not start a pan during a grab. An original target detached by redraw still gets touchmove.
     window.addEventListener('touchmove', blockPan, blocking);
     e.target?.addEventListener('touchmove', blockPan, blocking);

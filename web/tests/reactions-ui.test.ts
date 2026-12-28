@@ -110,6 +110,46 @@ it('a collapsed note starts no watch; opening watches with fetch:true, closing r
   expect(watch).toHaveBeenCalledTimes(4);
 });
 
+it('finishes a read the list was hidden during, so no "Loading" stays under everyone who reacted', () => {
+  const seen: IntersectionObserverCallback[] = [];
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(fn: IntersectionObserverCallback) {
+        seen.push(fn);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  try {
+    const { world, env, queries, active, settle } = engineWith({ hold: true });
+    const chips = reactionChips(tiles(world), env)!;
+    document.body.append(chips);
+    chips.querySelector<HTMLButtonElement>('.reactors-toggle')!.click();
+    const panel = chips.querySelector('.rpanel')!;
+    const show = (isIntersecting: boolean) => {
+      for (const fn of seen)
+        fn([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+    };
+    expect(panel.textContent).toContain('Loading');
+    show(false); // the tab moved to another tile, or the row was scrolled away
+    expect(active()).toBe(0);
+    const asked = queries.length;
+    show(true);
+    expect(queries.slice(asked).map((q) => q.fetch)).toEqual(Array(asked).fill(true));
+    settle();
+    expect(
+      queries
+        .slice(asked)
+        .map((q) => q.kind)
+        .sort(),
+    ).toEqual(['reactors', 'reposters']);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('More pages the retained list with fetch:false', () => {
   const { world, env, queries } = engineWith({ page: 4 });
   const chips = reactionChips(tiles(world), env)!;
@@ -152,9 +192,9 @@ it('names the actors as "A and N others" in both languages, one icon per type', 
   expect(line(row(1, 'zap'))).toBe('Alice and 1 other zapped');
   expect(line(row(0, 'quote'))).toBe('Alice quoted');
   setLang('ja');
-  expect(line(row(2, 'repost'))).toBe('Alice ほか2人');
+  expect(line(row(2, 'repost'))).toBe('Alice ら3人');
   expect(activityRow(row(2, 'repost'), env).querySelector('.nwho')?.getAttribute('title')).toBe(
-    'Alice ほか2人がリポスト',
+    'Alice ら3人がリポスト',
   );
   expect(line(row(0, 'quote'))).toBe('Aliceが引用');
 });

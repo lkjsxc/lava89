@@ -17,7 +17,7 @@ import { how, nameButton, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { bindRowPointer } from './row-pointer.ts';
 
-/** "Alice and 2 others reposted" / 「alice ほか2人がリポスト」 (shared/attribution.ts names the one person). */
+/** "Alice and 2 others reposted" / 「alice ら3人がリポスト」 (shared/attribution.ts names the one person). */
 function attribution(row: FollowingActivityRow, env: ViewEnv): Child[] {
   const who = attribute([row.actor], row.others);
   return [

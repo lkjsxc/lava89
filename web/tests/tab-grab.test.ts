@@ -93,7 +93,61 @@ it('preserves pointer clicks and keyboard or programmatic activation', () => {
   expect(s.set).toHaveBeenCalledTimes(2);
 });
 
-it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'dispose'] as const)(
+// Post 435328: on the owner's Mac a tab released over the place its preview showed went back. Losing the capture, the
+// window's focus or a mouse "cancel" ended the grab, and the release that followed found nothing to drop.
+const mousePress = (s: ReturnType<typeof setup>, x = 200, y = 25) =>
+  s.button.dispatchEvent(
+    new PointerEvent('pointerdown', {
+      bubbles: true,
+      button: 0,
+      buttons: 1,
+      clientX: x,
+      clientY: y,
+      pointerId: 1,
+      pointerType: 'mouse',
+    }),
+  );
+const mouseMove = (s: ReturnType<typeof setup>, buttons: number, y = 250) =>
+  s.layer.dispatchEvent(
+    new PointerEvent('pointermove', {
+      bubbles: true,
+      buttons,
+      clientX: 200,
+      clientY: y,
+      pointerId: 1,
+      pointerType: 'mouse',
+    }),
+  );
+it.each(['lostpointercapture', 'pointercancel', 'blur'] as const)(
+  'keeps a mouse grab through %s and drops where the button comes up',
+  (reason) => {
+    const s = setup();
+    mousePress(s);
+    mouseMove(s, 1);
+    if (reason === 'blur') window.dispatchEvent(new Event('blur'));
+    else s.end(reason);
+    expect(s.layer.querySelector('.ghost')).not.toBeNull();
+    if (reason !== 'blur') expect(s.capture).toHaveBeenCalledTimes(2); // it takes the pointer back
+    s.end();
+    expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
+    expect(s.layer.children).toHaveLength(0);
+    s.end();
+    expect(s.set).toHaveBeenCalledOnce();
+  },
+);
+
+it('lands what the last frame showed when the release itself was never told', () => {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+  const s = setup();
+  mousePress(s);
+  mouseMove(s, 1);
+  vi.advanceTimersToNextFrame();
+  mouseMove(s, 0, 20); // back over the bar with no button down
+  expect(s.set).toHaveBeenCalledExactlyOnceWith(added);
+  expect(s.layer.children).toHaveLength(0);
+});
+
+it.each(['Escape', 'pointercancel', 'hidden', 'outside', 'dispose'] as const)(
   'cancels on %s without making a tab',
   (reason) => {
     const s = setup();
@@ -105,7 +159,11 @@ it.each(['Escape', 'pointercancel', 'lostpointercapture', 'outside', 'dispose'] 
       expect(key.defaultPrevented).toBe(true);
     } else if (reason === 'outside') s.end('pointerup', 200, 20);
     else if (reason === 'dispose') s.drag.dispose();
-    else s.end(reason);
+    else if (reason === 'hidden') {
+      const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      state.mockRestore();
+    } else s.end(reason);
     // A release over a valid target after a cancellation cannot turn it into a drop.
     s.end();
     expect(s.fresh).not.toHaveBeenCalled();
