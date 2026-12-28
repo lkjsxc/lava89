@@ -26,7 +26,7 @@ The prescribed words remain in the existing bilingual string tables.
 ## Private state
 
 Private snapshots bypass the ordinary public row cache. Tabs persist only public
-participants and an opaque message anchor. Private text is absent from tab search,
+participants and an opaque message anchor. Private text is absent from the command field,
 public drafts, toasts and browser preference storage. The consent preference stores
 one boolean under the public account key.
 

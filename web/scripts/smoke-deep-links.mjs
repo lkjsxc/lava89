@@ -1,5 +1,6 @@
 // Direct navigation through the production bundle on the loopback app and relay.
 import assert from 'node:assert/strict';
+import { pressNewTab } from './new-tab.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
 import { bech32 } from './smoke-visitors.mjs';
 
@@ -231,7 +232,7 @@ export async function deepLinkChecks({
     assert.deepEqual(JSON.parse(await code.textContent()), fixture.note);
     check('Open as JSON shows the exact signed event');
 
-    const newTab = () => page.locator('.bar').getByTitle(/^New tab/);
+    const newTab = () => pressNewTab(page);
     const input = page.locator('.view.launcher:visible > input');
     for (const [text, target] of [
       [`https://lava89.lkjsxc.com/${nevent(id, 1)}`, noteRow(id)],
@@ -240,7 +241,7 @@ export async function deepLinkChecks({
       [`nostr:${note}`, noteRow(id)],
     ]) {
       const tabs = await page.locator('.tab').count();
-      await newTab().click();
+      await newTab();
       await input.fill(text);
       await input.press('Enter');
       await page.locator(target).waitFor();
@@ -248,7 +249,7 @@ export async function deepLinkChecks({
       assert.equal(await page.locator('.view.launcher').count(), 0);
     }
     check('New tab accepts a lava89 share, an njump address and a nostter profile');
-    await newTab().click();
+    await newTab();
     await input.fill(`https://njump.me/${badChecksum}`);
     await input.press('Enter');
     await page.locator(toast).filter({ hasText: 'That link is not a note' }).waitFor();

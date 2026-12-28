@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { chromium, firefox } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { browserTmp } from './browser-tmp.ts';
+import { pressNewTab } from './new-tab.mjs';
 import { buildShellCache } from './shell-cache.ts';
 import { checkIdlePeer } from './smoke-idle-peer.mjs';
 import { checkLaunchNewTab } from './smoke-launch-new-tab.mjs';
@@ -619,7 +620,7 @@ try {
     );
     assert.equal(writes.length, 1, 'remote apply echoed a write');
     // a still shows the tree from before b's new tab. Its next edit joins that tab instead of undoing it.
-    await b.locator('button[aria-label="New tab"]:visible').first().click();
+    await pressNewTab(b);
     await b.locator('.tab[data-view^="new"]').waitFor();
     await b.clock.fastForward(60_100);
     await wait(() => writes.length === 2, 'the second device did not publish');

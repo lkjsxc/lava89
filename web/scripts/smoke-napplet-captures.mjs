@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { pressNewTab } from './new-tab.mjs';
 
 const dimensions = [
   ['clock', 390],
@@ -50,10 +51,7 @@ async function capturePolish({ base, context, child, capture, fixtureRef }) {
       try {
         const page = await ctx.newPage();
         await page.goto(base);
-        await page
-          .locator('.bar')
-          .getByTitle(lang === 'ja' ? /^新しいタブ/ : /^New tab/)
-          .click();
+        await pressNewTab(page);
         await page
           .locator('.launcher:visible')
           .getByRole('button', { name: lang === 'ja' ? /^ナプレット/ : /^Napplets/ })
@@ -110,10 +108,7 @@ async function captureLauncher({ base, context, child, capture }) {
       try {
         const page = await ctx.newPage();
         await page.goto(base);
-        await page
-          .locator('.bar')
-          .getByTitle(/^New tab/)
-          .click();
+        await pressNewTab(page);
         await page.screenshot({ path: join(capture, `new-tab-${width}-${theme}.png`) });
         await page
           .locator('.launcher:visible')

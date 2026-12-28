@@ -206,17 +206,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .menu button.off { color: var(--faint); }
 .menu .empty { padding: 6px 10px; opacity: 0.6; }
 /* Tab search: a small field over the tile, its results under it. */
-.tsearch { position: absolute; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; width: min(340px, calc(100vw - 8px)); padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
-.tsearch input { box-sizing: border-box; width: 100%; height: 30px; padding: 0 8px; border-radius: 6px; background: var(--bg); }
-.tlist { display: flex; flex-direction: column; max-height: 320px; margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--sep) transparent; }
-.tlist .empty { padding: 6px 8px; color: var(--muted); font-size: 12.5px; }
-.titem { display: flex; align-items: baseline; gap: 10px; flex: none; min-width: 0; padding: 5px 8px; border-radius: 4px; text-align: left; }
-.titem > .clip:first-child { flex: 0 1 auto; }
-.titem > .muted { flex: 1 1 0; min-width: 0; font-size: 12px; }
-.titem.open > .clip { font-weight: 600; }
-.titem.first { margin-top: 5px; position: relative; }
-.titem.first::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 1px; background: var(--line); }
-.titem:hover, .titem.on { background: var(--hover); }
 .menu .msep { height: 1px; margin: 4px 0; background: var(--line); }
 .menu button > .av { margin-right: 8px; }
 /* A person in a menu (the account menu's rows) is a roomy row: all of it, padding included, is the press. */
@@ -276,7 +265,6 @@ input[type="number"] { width: 70px; }
 .ncard .badge { margin: 4px 0 0; }
 .ngroup { margin: 2px 0 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
 
-.tworkspace { margin-left: auto; color: var(--faint); font-variant-numeric: tabular-nums; }
 /* Safari can zoom on focus below 16px. Keep the text floor independent of the primary pointer. */
 :where(input, textarea, select, [contenteditable]):not([type="checkbox"], [type="radio"], [type="range"], [contenteditable="false"]) { font-size: max(16px, var(--field-text, 1em)) !important; }
 

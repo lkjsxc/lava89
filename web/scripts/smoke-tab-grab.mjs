@@ -26,7 +26,7 @@ const layout = (width, vertical) => ({
 });
 
 const at = (page, id) => page.locator(`.pane[data-pane="${id}"]`);
-const globalNew = (page) => page.locator('.bar').getByRole('button', { name: 'New tab' });
+const globalNew = (page) => page.locator('.bar').getByRole('button', { name: 'Commands' });
 async function tileNew(page, id = 'a') {
   await at(page, id).getByTitle('Tile menu', { exact: true }).click();
   return page.getByRole('menuitem', { name: /^New tab/ });
@@ -116,12 +116,24 @@ async function dropNew(page, cdp, width, source, target) {
 }
 
 async function clicks(page, cdp) {
+  // A press opens the command field and changes no tab; its last row opens New tab.
   const from = await point(globalNew(page));
+  const field = page.locator('.tsearch input');
   await mouse(cdp, 'mousePressed', from);
   await mouse(cdp, 'mouseReleased', from);
+  await field.waitFor();
+  assert.deepEqual(await state(page), before);
+  await mouse(cdp, 'mousePressed', from);
+  await mouse(cdp, 'mouseReleased', from);
+  await field.waitFor({ state: 'detached' });
+  await globalNew(page).press('Enter');
+  await field.waitFor();
+  const lastRow = page.getByRole('option', { name: /^See everything/ });
+  await lastRow.click();
   const inA = { id: 'a', tabs: [...a.tabs, 'new'], active: 'new' };
   assert.deepEqual(await state(page), [inA, before[1]]);
   await globalNew(page).press('Enter');
+  await lastRow.click();
   assert.deepEqual(await state(page), [inA, before[1]]);
   const item = await tileNew(page, 'b');
   await item.tap();

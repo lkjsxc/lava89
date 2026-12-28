@@ -8,7 +8,7 @@ const layoutKey = 'lkjstr:layout:guest';
 const pane = (tabs) => ({ type: 'pane', id: 'test', tabs, active: tabs[0] });
 const filterSelector = '.view.launcher > input';
 const filter = (page) => page.locator(filterSelector);
-const plus = (page) => page.locator('.bar').getByRole('button', { name: 'New tab' });
+const commands = (page) => page.locator('.bar').getByRole('button', { name: 'Commands' });
 const tileMenu = (page) => page.getByTitle('Tile menu', { exact: true });
 const newTabItem = (page) => page.getByRole('menuitem', { name: /^New tab/ });
 // A phone closes the tab in front at the bar's end; wider, each tab has its own.
@@ -59,8 +59,11 @@ async function drag(page, from, to, nativeTouch) {
 
 const entries = [
   {
-    name: 'bar plus',
-    open: (page, touch) => press(plus(page), touch),
+    name: 'command field, last row',
+    async open(page, touch) {
+      await press(commands(page), touch);
+      await press(page.getByRole('option', { name: /^See everything/ }), touch);
+    },
   },
   {
     name: 'tile menu',
@@ -73,7 +76,7 @@ const entries = [
     name: 'bar drag to split',
     async open(page, _touch, nativeTouch) {
       const to = await point(page.locator('.pane .body'), 0.5, 0.9);
-      await drag(page, await point(plus(page)), to, nativeTouch);
+      await drag(page, await point(commands(page)), to, nativeTouch);
       assert.equal(await page.locator('.pane').count(), 2);
     },
   },

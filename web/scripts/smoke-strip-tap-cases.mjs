@@ -158,7 +158,8 @@ export async function controls(page, { touch }) {
   await press(tab(page, 'docs').locator('.tab-pick'), touch);
   await page.locator(`${target} .tile-focus`).press('Enter');
   assert.deepEqual(await state(page), expected(['docs']));
-  await press(page.locator('.bar').getByRole('button', { name: 'New tab', exact: true }), touch);
+  await press(page.locator('.bar').getByRole('button', { name: 'Commands', exact: true }), touch);
+  await press(page.getByRole('option', { name: /^See everything/ }), touch);
   await focus(page, touch);
   assert.deepEqual(await state(page), expected(['docs', 'new'], 'new'));
   await press(tab(page, 'docs').locator('.tab-pick'), touch);

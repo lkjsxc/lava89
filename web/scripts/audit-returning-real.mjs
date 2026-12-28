@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import bundle from 'playwright-core/lib/utilsBundle';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { auditCsp, historicalCacheHit } from './audit-browser.ts';
+import { pressNewTab } from './new-tab.mjs';
 import { installExtension } from './smoke-visitors.mjs';
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -108,10 +109,7 @@ try {
       page.setDefaultTimeout(20000);
       const name = `${ref}-${width}`;
       const launch = async (word) => {
-        await page
-          .locator('.bar')
-          .getByTitle(/^New tab/)
-          .click();
+        await pressNewTab(page);
         await page.keyboard.type(word);
         await page.locator('.ncard > b').getByText(word, { exact: true }).click();
       };

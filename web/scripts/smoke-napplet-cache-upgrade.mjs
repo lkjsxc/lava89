@@ -11,6 +11,7 @@ import { chromium } from 'playwright-core';
 import { WebSocketServer } from 'ws';
 import { fakeRelay } from '../../scripts/browser-relay.mjs';
 import { signed } from '../../scripts/nostr/test-fixture.mjs';
+import { pressNewTab } from './new-tab.mjs';
 import { commitRailHistory, verifiedRecord } from './smoke-rail-history.mjs';
 import { seedLayouts } from './smoke-seed.mjs';
 import { installExtension } from './smoke-visitors.mjs';
@@ -172,10 +173,7 @@ try {
       .frameLocator('iframe.napplet-frame:visible')
       .frameLocator('iframe[sandbox="allow-scripts"]');
   const open = async (page, address) => {
-    await page
-      .locator('.bar')
-      .getByTitle(/^New tab/)
-      .click();
+    await pressNewTab(page);
     await pasteNapplet(page, address);
   };
   const page = await ctx.newPage();

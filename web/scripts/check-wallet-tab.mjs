@@ -11,6 +11,7 @@ import { walletAddressJourneys } from './check-wallet-address-journeys.mjs';
 import { walletJourneys } from './check-wallet-journeys.mjs';
 import { walletPayJourneys } from './check-wallet-pay-journeys.mjs';
 import { walletWithdrawJourneys } from './check-wallet-withdraw-journeys.mjs';
+import { pressNewTab } from './new-tab.mjs';
 
 const here = new URL('..', import.meta.url).pathname;
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -119,8 +120,7 @@ async function open(c, width, theme, lang) {
   await page.goto(base);
   if (c.launch) {
     // As a reader opens it: the New tab page, found by its name.
-    const newTab = lang === 'ja' ? '新しいタブ' : 'New tab';
-    await page.getByRole('button', { name: newTab, exact: true }).first().click();
+    await pressNewTab(page);
     const name = lang === 'ja' ? 'ウォレット' : 'Wallet';
     const launcher = page.locator('.launcher:visible');
     await launcher.getByRole('searchbox').fill(name);

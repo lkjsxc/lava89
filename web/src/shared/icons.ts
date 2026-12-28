@@ -42,6 +42,7 @@ const PATHS = {
   book: ['M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z', 'M20 4h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z'],
   hash: ['M5 9h15', 'M4 15h15', 'M10 4L8 20', 'M16 4l-2 16'],
   /** The global New tab button in the bar. */
+  command: ['M4 6l6 6-6 6', 'M12 18h8'],
   plus: ['M12 5v14', 'M5 12h14'],
   pen: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
   check: ['M5 12l5 5L20 7'],

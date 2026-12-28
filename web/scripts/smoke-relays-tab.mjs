@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { pressNewTab } from './new-tab.mjs';
 import { receivedRelayEvents } from './smoke-channels.mjs';
 
 const widths = [390, 1440];
@@ -84,9 +85,7 @@ async function context(browser, base, width, theme, seed = {}) {
 
 async function fresh(page, base, width, theme) {
   await page.goto(base);
-  await titleBar(page)
-    .getByTitle(/^New tab/)
-    .click();
+  await pressNewTab(page);
   const titles = view(page, 'new').locator('.ncard > b');
   await titles.getByText('Stats', { exact: true }).waitFor();
   assert.ok(!(await titles.allTextContents()).includes('Relays'));

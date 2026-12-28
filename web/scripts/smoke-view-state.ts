@@ -1,4 +1,5 @@
 import type { Page } from 'playwright-core';
+import { pressNewTab } from './new-tab.mjs';
 
 type Check = (name: string, ok: boolean) => void;
 
@@ -83,10 +84,7 @@ export async function prepareViewChecks(page: Page, check: Check): Promise<() =>
     .getByLabel('Relay address', { exact: true });
   await relay.fill('wss://unfinished.example');
   const settingsTab = await page.locator('.pane.cur .tab.active').getAttribute('data-view');
-  await page
-    .locator('.bar')
-    .getByTitle(/^New tab/)
-    .click();
+  await pressNewTab(page);
   await page.locator('.launcher > input').fill('unfinished search');
   const newTab = await page.locator('.pane.cur .tab.active').getAttribute('data-view');
   await go('Global');

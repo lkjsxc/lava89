@@ -33,6 +33,7 @@ import { installQuickReactions } from './views/quick-reaction-owner.ts';
 import { setServed } from './views/registry.ts';
 import { installNoteClock } from './views/stamp-time.ts';
 import { takeVisitorDraft } from './views/visitor-draft.ts';
+import { appCommands } from './wm/commands.ts';
 import { createWmController, type Wm } from './wm/controller.ts';
 import { createHost } from './wm/host.ts';
 import { layoutScope } from './wm/layout-scope.ts';
@@ -167,6 +168,7 @@ function update(): void {
   if (ctl && (shown !== n || family !== f)) ctl.dispose(), (ctl = undefined);
   if (!ctl)
     ctl = createWmController(env, host, store.space((family = f), (shown = n)), f, {
+      commands: () => appCommands({ engine, settings, layer: host.layer, workspace: shown, pick }),
       tabs: () => otherTabs(store, family, shown),
       show: (tab, workspace) => {
         if (workspace) {
@@ -189,8 +191,7 @@ const top = createTopBar(host.bar, {
   settings,
   spaces: bar.el,
   search: (at) => ctl?.search(at),
-  newTab: () => ctl?.newTab(),
-  grabNewTab: (e, activate) => ctl?.grabNewTab(e, activate),
+  grabNewTab: (e, activate, onDrag) => ctl?.grabNewTab(e, activate, onDrag),
   layer: host.layer,
   open: (kind, state) =>
     (kind === 'account' || kind === 'login' || kind === 'messages') && !state

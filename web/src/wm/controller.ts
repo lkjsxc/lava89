@@ -4,6 +4,7 @@ import { resolveNappletOpen } from '../napplets/napplet-open-target.ts';
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
 import { type ClosedTab, createClosed } from './closed.ts';
+import { tileCommands } from './commands.ts';
 import { createComposeNavigation } from './compose-navigation.ts';
 import type { Wm } from './controller-api.ts';
 import { mountControllerKeys } from './controller-keys.ts';
@@ -36,7 +37,7 @@ export function createWmController(
   host: Host,
   at: Space,
   family = FAMILY,
-  other?: Pick<TabFinder, 'tabs' | 'show'>,
+  other?: Pick<TabFinder, 'tabs' | 'show' | 'commands'>,
 ): Wm {
   const preset = (): L.LayoutNode => presetOf(at.index, undefined, family);
   const known = { has: (tab: string): boolean => kindOf(tab) === NEW_TAB || Boolean(viewOf(tab)) };
@@ -179,8 +180,8 @@ export function createWmController(
       touch.mark(p.id);
       newTab.open(p);
     },
-    onPaneMenu(p: L.PaneNode, button: HTMLElement) {
-      const menu = paneMenu(p, {
+    tileMenu: (p: L.PaneNode) =>
+      paneMenu(p, {
         add: () => newTab.open(p),
         grabTab: newTab.grab,
         zoom: !L.lone(root) ? (to) => ctx.onZoom(p, to) : undefined,
@@ -189,9 +190,9 @@ export function createWmController(
         own: own.menu(p.active),
         reopen: closed.size() ? reopen : undefined,
         close: () => (p.tabs.forEach(retire), set(L.closePane(root, p.id))),
-      });
-      openMenu(host.layer, button, menu);
-    },
+      }),
+    onPaneMenu: (p: L.PaneNode, button: HTMLElement) =>
+      openMenu(host.layer, button, ctx.tileMenu(p)),
     onZoom(p: L.PaneNode, zoom?: L.Zoom) {
       if (!zoom && post.press(p.active)) return;
       set(L.zoomPane(root, p.id, zoom));
@@ -240,6 +241,8 @@ export function createWmController(
     report: reportLink,
     live: () => !disposed,
     front: () => own.el(cur()?.active ?? ''),
+    commands: (p = cur()) => (p ? tileCommands(ctx.tileMenu(p), () => close(p.active)) : []),
+    newTab: () => newTab.open(),
   });
   const compose = (): void => post.compose(finder, env.settings.get().composeNew);
   const offKeys = mountControllerKeys({
@@ -272,7 +275,6 @@ export function createWmController(
       if (focus) focusControl(() => own.el(there ?? cur()?.active ?? ''), focus);
     },
     compose,
-    newTab: newTab.open,
     grabNewTab: newTab.grab,
     reset: (undoable) => resets.reset(preset(), undoable),
     search: (at) => openTabSearch(host.layer, finder, at),

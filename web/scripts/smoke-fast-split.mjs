@@ -12,7 +12,7 @@ const tile = (id, tabs) => ({ type: 'pane', id, tabs, active: tabs[0] });
 const initial = tile('a', tabs);
 const pane = (page, id) => page.locator(`.pane[data-pane="${id}"]`);
 const button = (page, id) => pane(page, id).getByTitle('Tile menu', { exact: true });
-const newTab = (page) => page.locator('.bar').getByRole('button', { name: 'New tab' });
+const newTab = (page) => page.locator('.bar').getByRole('button', { name: 'Commands' });
 const tab = (page, id) => page.locator(`.tab[data-view="${id}"]`);
 const state = (page) =>
   page.locator('.wm .pane').evaluateAll((panes) =>

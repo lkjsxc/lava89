@@ -57,7 +57,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 
 ## The Articles home
 
-- `articles` is a tab of its own, offered on the New tab page and found by tab search (article, write, long form,
+- `articles` is a tab of its own, offered on the New tab page and found by the command field (article, write, long form,
   and the Japanese words). It is the main page for long-form. Its body is the articles of the people the reader
   follows, as the same cards every list draws, newest first, paged as the reader scrolls (the window grows by a page
   near the end, like any feed). A bar leads the page: a quiet two-part switch, Following (the default) and Yours, and
