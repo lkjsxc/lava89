@@ -62,8 +62,7 @@ export function createKeeper(o: {
   let fraction = 0;
   // Any write to scrollTop stops a fling's momentum on a phone. While the reader moves the list, the place read at
   // `readAt` is behind the screen by however far it has scrolled since: a put allows for that, and when rows above
-  // really changed height it shifts the content instead of writing; the shift goes
-  // into the scroll once the list comes to rest (`rest`).
+  // really changed height it shifts the content instead of writing; at rest the shift goes into the scroll (`rest`).
   let readAt = el.scrollTop;
   let coasting = false; // a move made while the reader moves the list
   let touching = false;

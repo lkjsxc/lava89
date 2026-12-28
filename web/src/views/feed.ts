@@ -292,8 +292,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     generation.next();
     nav.dispose(), images.dispose(), offDrafts?.(), offAccountState?.();
     for (const off of [offVisible, offAccounts, offSettings, offOwnPost, bar]) off();
-    kinds?.dispose();
-    previews.dispose(), drawn.dispose(), thread?.dispose();
+    kinds?.dispose(), previews.dispose(), drawn.dispose(), thread?.dispose();
     keys.dispose(), flow.dispose(), keeper.dispose(), sub?.close();
     owner?.(), fresh.dispose();
   };
