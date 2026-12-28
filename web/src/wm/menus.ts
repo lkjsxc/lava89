@@ -17,6 +17,8 @@ export type MenuItem = {
   readonly danger?: boolean;
   /** The key that does the same, shown quietly at the right. */
   readonly key?: string;
+  /** A number shown quietly at the right. */
+  readonly count?: string;
   /** Drawn before the label (a face). */
   readonly lead?: HTMLElement;
   /** A second, quieter line under the label. */
@@ -110,6 +112,7 @@ export function openPopover(
     const a = anchorRect;
     // The popover is zoomed by the UI scale, which also scales its own offsets: undo that.
     const zoom = Number(getComputedStyle(el).zoom) || 1;
+    if (el.classList.contains('menu')) el.style.maxHeight = `${(innerHeight - 8) / zoom}px`;
     const m = el.getBoundingClientRect();
     const start = opts.end ? a.right - m.width : a.left;
     const left = Math.max(4, Math.min(start, innerWidth - 4 - m.width));
@@ -185,6 +188,7 @@ export function openMenu(
           ? h('span', { class: 'mtext' }, it.label, h('span', { class: 'msub' }, it.sub))
           : it.label,
         it.key ? h('kbd', null, it.key) : null,
+        it.count ? h('span', { class: 'mcount' }, it.count) : null,
       );
       const run = (): void => (close(), it.run());
       if (it.grabTab) bindTabGrab(button, (e, activate) => it.grabTab?.(e, activate, close), run);

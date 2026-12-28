@@ -200,6 +200,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .layer { position: absolute; inset: 0; pointer-events: none; }
 .layer > * { pointer-events: auto; }
 .menu { position: absolute; z-index: 10; display: flex; flex-direction: column; min-width: 180px; padding: 4px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); }
+/* A menu taller than the screen (a packed note's, on a short phone) scrolls: menus.ts sets the height it may have. */
+.menu { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
+.menu > * { flex: none; }
 .menu button { text-align: left; padding: 6px 10px; border-radius: 4px; }
 .menu button:hover:not(:disabled) { background: var(--hover); }
 .menu button:disabled { opacity: 0.4; cursor: default; }

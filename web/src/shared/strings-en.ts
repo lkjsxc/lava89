@@ -432,6 +432,7 @@ export const en = {
   'act.repost': 'Repost',
   'act.unrepost': 'Undo repost',
   'act.quote': 'Quote',
+  'act.unreact': 'Undo reaction',
   'act.react': 'React',
   'act.zap': 'Zap',
   'error.wallet-unavailable':
@@ -873,6 +874,12 @@ export const en = {
   'set.filterRow': 'Reading: Filter row',
   'set.filterRow.d':
     'Whether timelines and notifications start with the filter row. Each tab can show or hide its own from its tile’s “…” menu. “/” shows it as well, and it stays while a filter is in use.',
+  'set.noteButtons': 'Notes: Buttons under notes',
+  'set.noteButtons.d':
+    'Reply, repost, react, zap and the others. When off, they move into the “…” menu, also on repost and notification lines, and notes sit closer together. A note opened as a thread still shows them.',
+  'set.noteReactions': 'Notes: Reactions on notes',
+  'set.noteReactions.d':
+    'The emoji and counts under a note. When off, only a note opened as a thread shows them.',
   'set.linkPreviews': 'Notes: Link previews',
   'set.linkPreviews.d':
     "Show a card with the title and picture of a linked page. To fetch it, the link's address is sent to lava89's preview service.",

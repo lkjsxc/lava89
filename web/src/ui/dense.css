@@ -1,0 +1,29 @@
+/* Buttons under notes switched off (Settings, Notes; owner Post 438365). The row of buttons leaves the flow and only its
+   "…" stays, at the end of the name's line; its menu then holds every button that is not drawn (note-actions.ts). The
+   note a thread was opened on keeps its row. Loaded last: it takes back room that other files give. */
+:root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain:has(> .acts) { position: relative; }
+:root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain:has(> .acts) > .nhead { padding-right: 24px; }
+:root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain > .acts { position: absolute; top: -5px; right: -5px; height: auto; margin: 0; }
+:root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain > .acts > .act { flex: none; justify-content: center; width: 28px; min-width: 0; padding: 0; }
+:root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain > .acts > .act:not(.a-more),
+:root[data-buttons="off"] .ref-acts > .act:not(.a-more),
+:root[data-buttons="off"] .actx:not(.th-focus > .nrow > .nmain > .acts > .actx) > .actx-btn:not(.actx-more) { display: none; }
+:root[data-buttons="off"] .note:not(.th-focus) .bmark:not([hidden]) { display: block; }
+/* Without the row the gaps between notes close up; a reply still stands nearer to what it answers than to the next note. */
+:root[data-buttons="off"] .view:not([data-kind="thread"]) .list > .note:not(.hid),
+:root[data-buttons="off"] .view[data-kind="home"] .home-draft { padding: 8px 12px; }
+/* In a thread only the bottom moves (lines and steps count on the rest), and the room of a note above loses its buttons too. */
+:root[data-buttons="off"] .view[data-kind="thread"] .list > .note:not(.hid, .th-focus), :root[data-buttons="off"] .tslot { padding-bottom: 8px; }
+:root[data-buttons="off"] .tslot .tlines { grid-template-rows: 19px 21px 21px; }
+/* Reactions left on stand clear of the card above them, not of the line below. */
+:root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain > .chips { margin: 5px 0 0; }
+:root[data-buttons="off"] .nsrc > .note { padding-block: 3px 8px; }
+:root[data-buttons="off"] :is(.list, .nsrc) > .note > .rparent { padding-bottom: 12px; }
+@media (pointer: coarse) {
+  :root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain:has(> .acts) > .nhead { padding-right: 30px; }
+  :root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain > .acts { top: -10px; right: -9px; }
+  :root[data-buttons="off"] .note:not(.th-focus) > .nrow > .nmain > .acts > .act { width: 40px; }
+  /* Under a line with a "…" of its own the note's keeps to its line, so a press lands on the one it was aimed at. */
+  :root[data-buttons="off"] .note:not(.th-focus):has(> .ctx > .actx) > .nrow > .nmain > .acts { top: -2px; }
+  :root[data-buttons="off"] .note:not(.th-focus):has(> .ctx > .actx) > .nrow > .nmain > .acts > .act { height: 26px; }
+}

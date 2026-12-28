@@ -102,7 +102,7 @@
 .ntype:hover { background: var(--hover); color: var(--fg); }
 .ntype.on { background: var(--wash); color: var(--accent); }
 .menu button { display: flex; align-items: center; }
-.menu kbd { margin-left: auto; padding-left: 18px; color: var(--faint); font: inherit; font-size: 12px; }
+.menu :is(kbd, .mcount) { margin-left: auto; padding-left: 18px; color: var(--faint); font: inherit; font-size: 12px; }
 /* The media tab: the picture fills the stage and is moved with a transform, so nothing reflows while zooming. */
 .view.mview { display: flex; flex-direction: column; overflow: hidden; background: var(--paper); }
 .mstage { position: relative; flex: 1; min-height: 0; overflow: hidden; user-select: none; }

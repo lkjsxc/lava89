@@ -72,6 +72,7 @@ const CSS = [
   'wallet.css',
   'welcome.css',
   'login.css',
+  'dense.css',
 ];
 const STATIC = [
   'icon.svg',

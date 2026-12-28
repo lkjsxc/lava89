@@ -60,6 +60,8 @@ export function createHost(): Host {
       st.setProperty('--avatar', `${s.avatarSize}px`);
       st.setProperty('--media-h', `${s.mediaHeight}px`);
       st.setProperty('--fold', String(s.foldLines));
+      if (s.noteButtons) delete document.documentElement.dataset.buttons;
+      else document.documentElement.dataset.buttons = 'off';
       if (s.theme === 'system') delete document.documentElement.dataset.theme;
       else document.documentElement.dataset.theme = s.theme;
     },
