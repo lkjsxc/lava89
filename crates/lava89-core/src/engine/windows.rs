@@ -187,7 +187,8 @@ impl Engine {
             invalid_deliveries: v.invalid_deliveries,
             unavailable_reposts: unavailable,
         });
-        if query::signed_out(&v.query) {
+        // Neither asks a relay anything, so no answer would ever settle the view.
+        if query::signed_out(&v.query) || super::search_terms::nobody(&self.store, &v.query) {
             self.outgoing.push(Output::Status {
                 sub: sub.into(),
                 state: "not-found".into(),

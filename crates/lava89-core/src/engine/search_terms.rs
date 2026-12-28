@@ -1,7 +1,7 @@
 //! A search plan lives for one store scan. Resolve names once, before visiting any notes.
 use super::{
     acts,
-    protocol::{Query, SearchTerm},
+    protocol::{Query, SearchTerm, Source},
     rich,
     thread::answers,
 };
@@ -206,6 +206,16 @@ pub(super) fn narrow(store: &Store, q: &Query, f: &mut NostrFilter, local: bool)
         }
         f.authors = Some(authors);
     }
+}
+
+/// A search for the notes of people of whom none is known. `wants_filters` drops its request.
+pub(super) fn nobody(store: &Store, q: &Query) -> bool {
+    if q.source != Source::Search {
+        return false;
+    }
+    let mut f = NostrFilter::default();
+    narrow(store, q, &mut f, false);
+    f.authors.is_some_and(|authors| authors.is_empty())
 }
 
 #[cfg(test)]
