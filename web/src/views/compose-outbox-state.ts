@@ -5,7 +5,6 @@ import { t } from '../shared/i18n.ts';
 import { renamedKey } from '../shared/renamed-key.ts';
 import { draftButtons, draftMedia, draftText } from './draft-row.ts';
 import { hasHomeDraft } from './home-drafts.ts';
-import { ownPublished } from './own-published.ts';
 import { toast } from './parts.ts';
 import { type PostTiming, postStatus, rememberSend } from './post-timing.ts';
 import type { ViewEnv } from './registry.ts';
@@ -29,6 +28,8 @@ export type ChannelDraft = {
   notePhase?: NoteOutboxStatus['phase'];
   retryReady?: boolean;
   attempts?: number;
+  /** Signed, but the engine has no record of it: nobody is sending it, and nobody knows whether a relay has it. */
+  lost?: boolean;
   discarding?: boolean;
   homeKey?: string;
   homeAt?: number;
@@ -94,7 +95,7 @@ export function announceDefaults(env: ViewEnv): void {
 }
 
 export const canRetryDraft = (item: ChannelDraft): boolean =>
-  !item.noteKey || item.retryReady === true || item.notePhase === 'refused';
+  !item.noteKey || item.lost || item.retryReady === true || item.notePhase === 'refused';
 
 export function retryOutboxDraft(
   item: ChannelDraft,
@@ -109,7 +110,8 @@ export function retryOutboxDraft(
     env.engine.noteOutbox?.retry(item.as, item.noteKey);
     update(item);
   } else {
-    item.noteKey = item.notePhase = item.retryReady = undefined;
+    unwatch(item, box);
+    item.noteKey = item.notePhase = item.retryReady = item.lost = undefined;
     void send(item);
   }
 }
@@ -135,10 +137,9 @@ export function outboxRow(
     signed,
     item.delivery,
   );
-  const phase =
-    delivery !== 'sent' && (item.notePhase === 'retrying' || item.notePhase === 'refused')
-      ? item.notePhase
-      : delivery;
+  const settled =
+    item.notePhase === 'retrying' || item.notePhase === 'refused' ? item.notePhase : delivery;
+  const phase = delivery === 'sent' ? delivery : item.lost ? 'unconfirmed' : settled;
   const canEdit = !durable || item.notePhase === 'refused' || item.notePhase === undefined;
   return h(
     'div',
@@ -186,91 +187,11 @@ export function outboxRow(
   );
 }
 
-export function followSignedNote(
-  item: ChannelDraft,
-  box: Box,
-  env: ViewEnv,
-  callbacks: {
-    remove(item: ChannelDraft): void;
-    update(item: ChannelDraft): void;
-    delivered: Watch['delivery'];
-  },
-): void {
-  const { remove, update, delivered } = callbacks;
-  const noteKey = item.noteKey;
-  box.drawn.delete(item); // A new send draws a new row.
-  if (!noteKey || box.noteWatches.has(item)) return;
-  const drawn = (id: string): void => {
-    if (item.signed || box.drawn.get(item) === id) return;
-    box.drawn.set(item, id), update(item);
-  };
-  const off = env.engine.noteOutbox?.watch(
-    item.as,
-    noteKey,
-    (state) => {
-      if (!state) {
-        if (item.discarding) return remove(item);
-        if (box.busy.has(item)) return;
-        item.notePhase = item.retryReady = undefined;
-        if (!item.signed) item.noteKey = undefined; // A reload can interrupt an unsigned draft.
-        box.noteWatches.get(item)?.();
-        box.noteWatches.delete(item);
-        update(item);
-        return;
-      }
-      item.signed = state.id;
-      postStatus(item.timing, state.phase, state.id);
-      if (state.phase === 'discarded') return remove(item);
-      if (state.phase === 'sent') {
-        ownPublished(item.as);
-        if (box.latest === item || !box.latest)
-          delivered(
-            item.draft,
-            state.delivery,
-            true,
-            undefined,
-            state.id,
-            undefined,
-            undefined,
-            item.timing,
-          );
-        return remove(item);
-      }
-      if (
-        item.notePhase === state.phase &&
-        item.retryReady === state.retryReady &&
-        item.attempts === state.attempts &&
-        (state.phase === 'sending' ||
-          JSON.stringify(item.delivery) === JSON.stringify(state.delivery))
-      )
-        return;
-      item.notePhase = state.phase;
-      item.retryReady = state.retryReady;
-      if (state.phase === 'refused' && !state.retryReady) {
-        box.noteWatches.get(item)?.();
-        box.noteWatches.delete(item);
-      }
-      item.attempts = state.attempts;
-      if (state.phase !== 'sending') {
-        item.delivery = state.delivery;
-        if (box.latest === item || !box.latest)
-          delivered(
-            item.draft,
-            state.delivery,
-            true,
-            undefined,
-            state.id,
-            undefined,
-            state.phase === 'retrying' && !state.retryReady ? state.attempts : undefined,
-            item.timing,
-          );
-      }
-      update(item);
-    },
-    drawn,
-  );
-  if (off) box.noteWatches.set(item, off);
+export function unwatch(item: ChannelDraft, box: Box): void {
+  box.noteWatches.get(item)?.();
+  box.noteWatches.delete(item);
 }
+
 export const draftAccount = (env: ViewEnv, item: ChannelDraft) =>
   env.engine.accounts.get().accounts.find((a) => a.author.pubkey === item.as);
 

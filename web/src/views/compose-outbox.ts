@@ -8,12 +8,12 @@ import {
   announceDefaults,
   type ChannelDraft,
   draftAccount,
-  followSignedNote,
   outboxRow,
   releaseOutbox,
   retryOutboxDraft,
   retryTiming,
   startPostTiming,
+  unwatch,
   type Watch,
 } from './compose-outbox-state.ts';
 import {
@@ -23,6 +23,7 @@ import {
   openOutbox,
   writeOutbox,
 } from './compose-outbox-storage.ts';
+import { followSignedNote } from './compose-outbox-watch.ts';
 import {
   homeOwnsDraft,
   removeHomeDraft,
@@ -61,8 +62,7 @@ export function createChannelOutbox(
     signers.delete(item);
     const index = drafts.indexOf(item);
     if (index >= 0) drafts.splice(index, 1);
-    currentBox.noteWatches.get(item)?.();
-    currentBox.noteWatches.delete(item);
+    unwatch(item, currentBox);
     removeHomeDraft(item.homeKey);
     notify(persist ? item : undefined, true);
   };
@@ -70,7 +70,9 @@ export function createChannelOutbox(
     if (item.noteKey && item.notePhase !== 'refused' && currentBox.noteWatches.has(item)) {
       item.discarding = true;
       env.engine.noteOutbox?.discard(item.as, item.noteKey);
-    } else remove(item);
+      if (!item.lost) return; // The engine answers for the rest.
+    }
+    remove(item);
   };
   const draw = (): void => {
     el.replaceChildren(
@@ -90,13 +92,12 @@ export function createChannelOutbox(
   };
   const signerOf = (item: ChannelDraft) => draftAccount(env, item)?.signer;
   const homeEntry = (item: ChannelDraft) =>
-    draftHomeEntry(
-      env,
-      item,
-      () => retry(item),
-      () => discard(item),
+    draftHomeEntry(env, item, {
+      retry: () => retry(item),
+      discard: () => discard(item),
+      sent: () => remove(item),
       release,
-    );
+    });
   const update = (item: ChannelDraft): void => {
     showRetainedHomeDraft(item, homeEntry);
     notify(item);
@@ -221,8 +222,7 @@ export function createChannelOutbox(
       return;
     }
     if (item.noteKey && !durable && r.error?.code !== 'offline') {
-      currentBox.noteWatches.get(item)?.();
-      currentBox.noteWatches.delete(item);
+      unwatch(item, currentBox);
       item.noteKey = undefined;
     }
     if (!item.draft.channel && (r.ok || r.delivery?.some((route) => route.state === 'ok')))
