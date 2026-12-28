@@ -257,7 +257,7 @@ export async function hiddenChecks(open: Open, fact: Check): Promise<void> {
         (await cover.locator('.acts').count()) === 1,
     );
     await capture(page, `${size.width}-ja-warning`);
-    const person = lineOf(page, 'ほかの言語のノートです。');
+    const person = lineOf(page, '他の言語のノートです。');
     const ja = await reach(page, person);
     const why = person.getByRole('button', { name: '理由' });
     if (phone) await why.tap();

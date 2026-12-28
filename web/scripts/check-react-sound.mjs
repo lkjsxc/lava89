@@ -91,7 +91,7 @@ async function previews(browser, name) {
         'リポスト',
       ]);
       await settings('soundMine')
-        .getByText('投稿・リアクション・リポスト・ザップの送信が終わったときの、軽い音。', {
+        .getByText('投稿・リアクション・リポスト・ザップの送信が完了したときに音を鳴らします。', {
           exact: true,
         })
         .waitFor();

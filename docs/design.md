@@ -288,8 +288,8 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - A visitor's layout is their own and starts as one tile holding only Welcome, at every size (owner, Posts 235477
   and 244309); a reader's starts on Home, Documentation and Accounts. Welcome, whose
   content and words Gemini chose (Post 235477), says lava89 is a decentralized social network, with Create account,
-  Sign in (both open Login), three timelines to read without an account (lkjsxc's, fiatjaf's, Global) and two cards,
-  on Nostr and on keys, the keys card with Open Login beside its Documentation button; nothing on it moves (Post 235504; [interface-welcome.md](interface-welcome.md)). Its foot opens
+  Sign in (both open Login), three timelines to read without an account (lkjsxc's, fiatjaf's, Global) and three cards,
+  on Nostr, on keys and on using lava89, the keys card with Open Login beside its Documentation button; nothing on it moves (Post 235504; [interface-welcome.md](interface-welcome.md)). Its foot opens
   Documentation, which says the rest, and Settings. Signing in shows the reader's own layout and closes the tab that signed in; signing out shows the
   visitor's again.
 - Login and Accounts are separate tabs (owner Post 258300, 2026-12-14). Login ([interface-login.md](interface-login.md))
@@ -1239,7 +1239,10 @@ NIP-23 long-form ([articles.md](articles.md)), read and written with care (owner
 - Documentation is one tab and one page (owner, 2026-11-22): its contents come first, groups side by side where
   there is room, then every part in order: what lava89 is, release and licence, keys and safety, messages, relays,
   filters, shortcuts, the privacy policy, the terms. An entry slides the tab to its part (at once with reduced
-  motion); each part ends with a small "↑ Contents" that slides back to the contents, on that part's entry, marked.
+  motion); each part ends with a small "↑ Contents" that slides back to the contents, on that part's entry, marked,
+  and beside it "Next: <name> →" that slides on to the part after it. "About this tab", last of the tab's own items
+  in the tile menu and so a command too, opens Documentation at the part for that kind of tab (`views/docs-for.ts`);
+  a kind without a part does not have it (owner Post 437190).
   A group of more than 12 entries (the guide to every feature) is folded to its name and count, so the first lines
   of what lava89 is stay in view under the contents on a desktop tile; it opens on a press, and opens itself when
   the reader comes back from one of its parts or a tab is restored on one.
@@ -1284,7 +1287,10 @@ never a secret, proof or invoice.
 - Checked by `scripts/check-wallet-tab.sh`: 390 and 1440, light and dark, Tab reach, explicit setup and redemption interactions.
 
 ## Language, and checking the look
-Every visible string comes from the two tables in `web/src/shared/`. Japanese is written as Japanese; a name or `{placeholder}` runs
+Every visible string comes from the two tables in `web/src/shared/`. Japanese is written as Japanese, in the plain
+statements of ordinary software: no slogans, no clipped or teasing phrases, and kanji where kanji are usual (owner
+Post 437430). Nostr protocol terms stay as they are, untranslated: kind, nevent, npub,
+NIP names (owner Post 438020). A tab's one-line description is a short noun phrase without a full stop. A name or `{placeholder}` runs
 straight into the Japanese after it (「{name}をミュート」, 「{n}件」), held by `tests/words-ja.test.ts`. Searching views works in both languages. `pnpm shots` in `web/` writes every scene at 1440, 1024 and 390, in both themes and languages, to
 `tmp/screens/`: judge a visual change there (a host without Japanese fonts shows names in the wrong weight).
 

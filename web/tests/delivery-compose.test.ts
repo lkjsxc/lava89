@@ -83,7 +83,7 @@ it.each([false, true])(
     );
     const status = x.el.querySelector('[role="status"]')!;
     expect(!!status.querySelector('.error')).toBe(!unanswered);
-    if (unanswered) expect(status.textContent).toContain('まだ返事がありません');
+    if (unanswered) expect(status.textContent).toContain('まだ応答がありません');
     expect(status.textContent).not.toContain('timeout');
     if (unanswered) {
       x.late([

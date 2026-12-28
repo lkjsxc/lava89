@@ -90,7 +90,7 @@ describe('words', () => {
   });
   it('Japanese is written as Japanese (no English sentence left in it)', () => {
     const allowed =
-      /^(English|opt\.en|\{what\}。\{why\}|\{why\}（\{said\}）|\{amount\} sats|yyyy\/mm\/dd hh:mm|\{min\}〜\{max\}|\{w\} × \{h\})$/;
+      /^(English|kind|\{label\}（kind \{kind\}）|opt\.en|\{what\}。\{why\}|\{why\}（\{said\}）|\{amount\} sats|yyyy\/mm\/dd hh:mm|\{min\}〜\{max\}|\{w\} × \{h\})$/;
     for (const [key, text] of Object.entries(ja)) {
       // The JSON tab uses the protocol acronym and hex identifier in both languages.
       if (key === 'view.event-json' && text === 'JSON') continue;
@@ -99,6 +99,8 @@ describe('words', () => {
       if (key === 'pkind.zaps' && text === 'Zap') continue;
       if (!allowed.test(text) && !key.startsWith('list.'))
         expect(/[぀-ヿ一-鿿]/.test(text), key).toBe(true);
+      // A protocol term keeps its name: "kind 1", never 種類1 (owner Post 438020).
+      expect(/種類 ?\{(n|kind)\}/.test(text), key).toBe(false);
     }
   });
   it('every view and setting has its words', () => {

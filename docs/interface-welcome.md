@@ -34,8 +34,9 @@ fact sheet; Claude built the page from that answer and corrected only what did n
    open that person's Home (Their Home: the notes of the people they follow), `welcome.tl.global` opens Global. Each
    opens a new tab right after Welcome in the same tile, as any tab opened from another. fiatjaf's key is the one
    behind `_@fiatjaf.com`, read on 2026-12-12 (`FIATJAF` in welcome.ts).
-3. Two cards, each a name, a sentence or two and one button that opens Documentation at its page: `welcome.nostr.*`
-   (What Nostr is, `nostr-what`) and `welcome.keys.*` (Keys and signing in, `keys`). The keys card also has
+3. Three cards, each a name, a sentence or two and one button that opens Documentation at its page: `welcome.nostr.*`
+   (What Nostr is, `nostr-what`), `welcome.keys.*` (Keys and signing in, `keys`) and `welcome.guide.*` (Using lava89,
+   `guide-workspace`; owner Post 437190). The keys card also has
    `welcome.keys.login`, Open Login, beside its Documentation button (owner Post 258418).
 4. A foot line: `welcome.docs` opens Documentation and `view.settings` opens Settings, as plain links, since a
    visitor starts on this tab alone; `welcome.licence`.
@@ -47,7 +48,7 @@ account) stay.
 ## Layout
 
 - One centred column at most 600 px wide that scrolls with the tab; the cards are one column, two side by side from
-  560 px of tile.
+  560 px of tile with the third across both.
 - Tokens only (`--bg`, `--line`, `--sep`, `--accent`, `--muted`); radius 10 px for the card and cards; no shadow
   and no motion. Classes are `wl-`, since Write owns `w`.
 
