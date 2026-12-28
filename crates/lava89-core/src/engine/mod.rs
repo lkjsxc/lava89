@@ -80,6 +80,7 @@ mod query_filter;
 mod query_hidden;
 mod query_predicates;
 mod query_store;
+pub(crate) mod reference_hints;
 mod reference_lookup;
 pub mod relay_browse;
 mod rich;

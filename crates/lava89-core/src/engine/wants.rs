@@ -66,6 +66,7 @@ impl Engine {
         wants.extend(self.activity_wants());
         wants.extend(self.emoji_edit_wants());
         let mut policies = super::weights::PlanWeights::new(&self.store, &self.private_lists);
+        let mut hints = super::reference_hints::Hints::new();
         for (sub, v) in self.views.iter_mut().filter(|(_, v)| v.visible) {
             v.dirty |= v.time_window.is_some();
             if matches!(v.query.source, Source::Relays | Source::Diagnostics) {
@@ -137,6 +138,10 @@ impl Engine {
             if let Some(authors) = demand.following_authors {
                 following.insert(sub.clone(), authors);
             }
+            let second = self
+                .network
+                .hint_wants(sub, &v.query, demand.hints, &mut hints, now);
+            wants.extend(second);
             for (coordinate, relay_hints) in demand.addresses {
                 let q = super::Query {
                     source: Source::Thread,
@@ -239,6 +244,7 @@ impl Engine {
             self.network.relay_order = order;
         }
         self.network.plan_weighted(wants, &mut policies, now);
+        self.network.reference_hints = hints;
         self.refresh_history_horizons();
     }
 }

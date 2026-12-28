@@ -204,6 +204,7 @@ pub struct Network {
     // Up to eight detached public selectors per active immutable envelope.
     detached_selectors: BTreeMap<(String, String), BTreeSet<String>>,
     pub(super) reference_results: BTreeMap<String, (u64, super::reference_lookup::State)>,
+    pub(super) reference_hints: super::reference_hints::Hints, // Replaced by each plan; bounds in its module.
     pub(super) effects: Vec<Effect>,
     pub(super) output: Vec<Output>,
     pub note_outbox: note_outbox::NoteOutbox,

@@ -73,7 +73,7 @@ fn advertised(
 }
 
 impl Network {
-    fn advertised_read_allowed(&self, url: &str) -> bool {
+    pub(in crate::engine) fn advertised_read_allowed(&self, url: &str) -> bool {
         // Explicit denials survive eviction/reinsertion of remembered transport data.
         self.configured_reads
             .get(url)

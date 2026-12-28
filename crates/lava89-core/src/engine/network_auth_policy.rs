@@ -80,7 +80,9 @@ impl Network {
             .iter()
             .filter_map(|id| self.requests.get(id))
             .filter(|q| {
-                !q.complete
+                // Whoever wrote a quote chose its relays: a stranger's relay never learns who is reading.
+                !(q.hinted() && !self.configured_reads.contains_key(relay))
+                    && !q.complete
                     && now < q.deadline
                     && request_needs(&q.filter, account, self.auth_active.as_deref())
             })
