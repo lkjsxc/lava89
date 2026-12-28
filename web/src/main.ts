@@ -92,8 +92,7 @@ const configure = (): void =>
   });
 configure();
 engine.info.subscribe((i) => setServed(i?.version ?? 0));
-// The last account is remembered (its key, and its face and kind of signer) so the first frame already shows who
-// is reading and asks for the first lists as that person, before the engine has spoken.
+// The remembered account: the first frame shows who is reading and asks for lists as them, before the engine speaks.
 if (typeof cached === 'string')
   engine.accounts.set({
     accounts: rememberedAccounts(cached).map((a) => ({ ...a, author: learnPerson(a.author) })),

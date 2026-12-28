@@ -776,6 +776,9 @@ explains how built-in hints coexist with Vimium.
   the composer if no Home tile is visible. During an active retry the row shows the
   attempt number. A hard relay refusal stays stopped until the reader retries. Retry uses the retained signed event
   when available. Edit and Remove remain available.
+- A draft's files stand in one row of 64px pictures under the text, scrolling sideways (at most eight), so the field keeps
+  its room however many there are (owner Post 442473, 2026-12-28; `compose-media.css`). One line under a picture says how
+  its upload goes, then where it is or that its place was left out. A failure is a wider card in the same row.
 - Pressing Post leaves the caret in the field. On a touch screen a tap puts the keyboard away; the send key keeps the caret (owner, 2026-11-25).
   With uploads underway, the draft stays in the composer with a wait line and Cancel until every attachment is ready (owner, 2026-11-27).
   Editing cancels the wait. An upload failure or removal stops the post and keeps the draft. Otherwise posting empties the field and shows the pending draft.

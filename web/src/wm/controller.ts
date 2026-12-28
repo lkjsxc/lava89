@@ -53,8 +53,7 @@ export function createWmController(
   const paneEls = () => rendered?.panes;
   const tabDrag = createTabDrag(host.layer, paneEls, gesture);
   const touchChanged = (): void => {
-    host.hints.close();
-    post.check(), showClose();
+    host.hints.close(), post.check(), showClose();
   };
   const showClose = () => aimClose(host.closeTab, closingTile(root, cur()), own.title, close);
   const touch = createTouch(() => root, host.root, paneEls, touchChanged, at.focus, at.saveFocus);
