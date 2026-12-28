@@ -6,6 +6,7 @@ export const isNappletPost = (row: NoteRow): boolean =>
 export const canReplyTo = (row: NoteRow): boolean =>
   row.eventKind === undefined ||
   row.eventKind === 30023 ||
+  row.eventKind === 1068 ||
   row.eventKind === 1111 ||
   // Only a confirmed zap with a named zapper carries its act.
   row.selfAct?.type === 'zap' ||

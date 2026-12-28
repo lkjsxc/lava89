@@ -4,6 +4,7 @@ pub enum Face {
     Note,
     Act,
     Comment,
+    Poll,
     Article,
     List,
     Generic,
@@ -169,6 +170,11 @@ pub const fn policy(kind: u64) -> KindPolicy {
             // A comment is a reply to something other than a note, so it goes where replies go.
             p.feeds = Feed::Timeline as u16 | Feed::Notifications as u16;
         }
+        1068 => {
+            p.face = Face::Poll;
+            p.deletion_context = true;
+            p.feeds = Feed::Timeline as u16 | Feed::ProfilePosts as u16;
+        }
         10000..=19999 => {
             // Existing account/list metadata does not acquire wall-clock expiry.
             p.expires = false;
@@ -215,7 +221,7 @@ pub const fn policy(kind: u64) -> KindPolicy {
 /// Stable filter order preserves the existing relay request shapes.
 pub fn feed_kinds(feed: Feed) -> Vec<u64> {
     [
-        0, 3, 1, 42, 1111, 6, 16, 7, 9735, 40, 10000, 10003, 10030, 10063, 30000, 30023,
+        0, 3, 1, 42, 1068, 1111, 6, 16, 7, 9735, 40, 10000, 10003, 10030, 10063, 30000, 30023,
     ]
     .into_iter()
     .filter(|kind| policy(*kind).lists(feed))

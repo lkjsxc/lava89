@@ -218,6 +218,8 @@ pub(super) fn row_with_query(
             partial: false,
         },
         reactions,
+        tally: super::polls::poll(event)
+            .map(|poll| super::polls::tally(store, &event.id, &poll, account)),
         hidden_reason: None,
         own,
     }

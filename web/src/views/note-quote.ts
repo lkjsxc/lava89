@@ -8,6 +8,7 @@ import { linkCards } from './link-cards.ts';
 import { addressQuote } from './note-address.ts';
 import { hiddenText } from './note-hidden.ts';
 import { mediaGrid } from './note-media.ts';
+import { pollBlock } from './note-poll.ts';
 import { faceButton, how, nameButton, plainName, segments } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
 import { createPress } from './row-pointer.ts';
@@ -64,6 +65,7 @@ export function quoteCard(
         ? h('div', { class: 'qtext' }, h('div', null, segments(words, env, true)))
         : null,
       mediaGrid(q.media, env, title, q.id),
+      context?.state === 'ok' && context.note.poll ? pollBlock(context.note.poll, env, true) : null,
       linkCards(q.previews, settings),
       context?.state === 'ok'
         ? (context.note.eventContext ?? []).map((edge) => contextCard(edge, env, undefined, true))

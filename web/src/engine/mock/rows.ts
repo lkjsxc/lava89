@@ -133,6 +133,7 @@ export function noteRow(w: World, n: MNote, o: RowOpts): NoteRow {
     eventKind: n.eventKind,
     napplet: manifestOf(n),
     face: n.face,
+    poll: n.poll,
     article: n.article && {
       ...n.article,
       source: n.by.author.pubkey === o.me ? n.article.source : undefined,

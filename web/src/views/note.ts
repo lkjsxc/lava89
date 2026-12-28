@@ -19,6 +19,7 @@ import { hiddenRow, shownLine, warned } from './note-hidden.ts';
 import type { NoteImageQueue } from './note-image-queue.ts';
 import { mediaGrid } from './note-media.ts';
 import { replyParent } from './note-parent.ts';
+import { patchPoll, pollBlock, pollShape } from './note-poll.ts';
 import { noteQuoteParts, quoteCard } from './note-quote.ts';
 import { compactBody, lookOf, threadClass, threadMark } from './note-thread.ts';
 import { deliveryMark, timeOf } from './note-time.ts';
@@ -85,7 +86,7 @@ export function renderNote(
   const article = row.article;
   const page = row.thread?.role === 'focus' ? article : undefined;
   const context: Child[] =
-    row.eventKind === undefined || article || row.napplet || customBody
+    row.eventKind === undefined || article || row.poll || row.napplet || customBody
       ? []
       : [
           h(
@@ -176,6 +177,7 @@ export function renderNote(
       [
         flow.slice(0, after),
         mediaGrid(row.media, env, plainName(row.author), row.id, options?.queueImage),
+        row.poll ? pollBlock(row.poll, env) : null,
         flow.slice(after),
         linkCards(row.previews, env.settings.get(), 'links'),
       ],
@@ -259,6 +261,7 @@ export const bodySig = (row: NoteRow): string =>
     counts: 0,
     reactions: 0,
     mine: 0,
+    poll: pollShape(row.poll),
     // Its counts are drawn by its controls, not its body.
     selfAct: row.selfAct && { ...row.selfAct, counts: 0, reactions: 0, mine: 0 },
     act: !!row.act,
@@ -283,6 +286,7 @@ export function patchNote(el: HTMLElement, row: NoteRow, env: ViewEnv, dated = f
     const face = noteFace(row.author, env, el);
     if (main.previousElementSibling !== face) main.previousElementSibling?.replaceWith(face);
   }
+  patchPoll(main, row.poll);
   const compact = el.classList.contains('th-compact');
   const oldActions = main.querySelector<HTMLElement>(':scope > .acts') ?? undefined;
   const oldChips = main.querySelector<HTMLElement>(':scope > .chips') ?? undefined;

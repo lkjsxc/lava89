@@ -690,6 +690,22 @@ export type GenericFace = {
   readonly tags: readonly GenericTagLine[];
   readonly moreTags: number;
 };
+/** A NIP-88 poll (kind 1068) and the votes held for it: each person's latest, cast before `endsAt`. */
+export type Poll = {
+  /** In the author's order. `votes`: how many people chose it; `mine`: the reader did. */
+  readonly options: readonly {
+    readonly id: string;
+    readonly segments: readonly Segment[];
+    readonly votes: number;
+    readonly mine: boolean;
+  }[];
+  readonly multiple: boolean;
+  readonly endsAt?: Millis;
+  /** People with a valid vote. With several choices the options add up to more. */
+  readonly voters: number;
+  /** Whether a relay has answered for the votes; `partial`: it held more than it sends at once. */
+  readonly read: 'no' | 'yes' | 'partial';
+};
 export type PublishedCustomFeed = {
   readonly title: string;
   readonly json: string;
@@ -754,6 +770,8 @@ export type NoteRow = {
   readonly selfAct?: ActRef;
   readonly customFeed?: PublishedCustomFeed;
   readonly face?: GenericFace;
+  /** Kind 1068: drawn under the words. A poll without options has none and is only its words. */
+  readonly poll?: Poll;
   readonly napplet?: NappletManifest & { readonly version?: string };
   /** Kind 30023 (and own 30024): the parsed article; the interface draws a card or the article view. */
   readonly article?: Article;

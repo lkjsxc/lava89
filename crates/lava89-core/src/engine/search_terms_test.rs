@@ -104,6 +104,31 @@ fn each_predicate_and_its_complement() {
 }
 
 #[test]
+fn a_poll_is_a_post() {
+    let mut store = fixture();
+    store.insert(
+        NostrEvent {
+            id: id(7),
+            pubkey: id(10),
+            kind: 1068,
+            content: "Which sky?".into(),
+            created_at: 7,
+            tags: vec![vec!["option".into(), "a".into(), "Blue".into()]],
+            sig: "0".repeat(128),
+        },
+        None,
+    );
+    for (value, not, want) in [
+        ("post", false, vec![7, 4]),
+        ("post", true, vec![6, 5]),
+        ("reply", false, vec![5]),
+    ] {
+        let q = search(json!([{"key":"is","values":[value],"not":not}]));
+        assert_eq!(ids(&store, &q), want, "{value} {not}");
+    }
+}
+
+#[test]
 fn relay_uses_all_positive_text_and_only_safe_narrowing() {
     let store = fixture();
     let npub = lava89_protocol::encode_npub(&id(10)).expect("npub");
@@ -123,7 +148,7 @@ fn relay_uses_all_positive_text_and_only_safe_narrowing() {
     assert_eq!(f.authors, Some(vec![id(10)]));
     assert_eq!(f.tags["p"], [id(10), id(20)]);
     assert_eq!(f.tags["t"], ["cat", "dog"]);
-    assert_eq!(f.kinds, Some(vec![1]));
+    assert_eq!(f.kinds, Some(vec![1, 1068]));
     assert_eq!((f.since, f.until), (Some(4), Some(4)));
     assert_eq!(ids(&store, &q), [4]);
     let mut old = search(json!([]));

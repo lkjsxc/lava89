@@ -11,6 +11,7 @@ Browse the [directory](./) for all entries. The links below cover the entries
 moved from the original ledger.
 
 - [Zaps as acts, and answers to them (2026-12-27)](2026-12-27-zap-acts.md)
+- [Polls (2026-12-28)](2026-12-28-polls.md)
 - [Zap notification context (2026-12-22)](2026-12-22-zap-context.md)
 - [Site cards (2026-12-22)](2026-12-22-site-cards.md)
 - [Pending note key (2026-12-09)](2026-12-09-pending-note-key.md)

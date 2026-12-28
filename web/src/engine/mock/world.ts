@@ -1,12 +1,4 @@
-import type {
-  Article,
-  GenericFace,
-  Media,
-  MuteTarget,
-  Quote,
-  ReplyParent,
-  Segment,
-} from '../protocol.ts';
+import type { Media, MuteTarget, NoteRow, Quote, ReplyParent, Segment } from '../protocol.ts';
 import type { NappletFixture } from './applet.ts';
 import { avatar, hueColor, photo } from './art.ts';
 import type { MChannel } from './channels.ts';
@@ -30,8 +22,9 @@ export type MNote = {
     target: import('../protocol.ts').NappletReactionTarget;
   };
   napplet?: NappletFixture;
-  article?: Article;
-  face?: GenericFace;
+  article?: NoteRow['article'];
+  face?: NoteRow['face'];
+  poll?: NoteRow['poll'];
   copyLink?: string;
   readonly id: string;
   readonly by: Person;

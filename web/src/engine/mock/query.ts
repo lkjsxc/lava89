@@ -65,7 +65,7 @@ function ofProfile(w: World, q: Query, n: MNote, who: string | undefined, me: st
     );
   if (q.show === 'all') return n.by.author.pubkey === who;
   // Articles are posts too (docs/articles.md); other kinds have tabs of their own.
-  if (n.eventKind !== undefined && n.eventKind !== 30023) return false;
+  if (n.eventKind !== undefined && n.eventKind !== 30023 && !n.poll) return false;
   if (profileAct(w, q, n)) return true;
   const pk = n.by.author.pubkey;
   if (q.show === 'reposts') return n.reposts.some((r) => r.by.author.pubkey === who);
@@ -91,7 +91,7 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
   )
     return false;
   if ((n.napplet || n.nappletReaction) && q.source !== 'custom') return false;
-  const listed = n.eventKind === undefined || n.eventKind === 30023;
+  const listed = n.eventKind === undefined || n.eventKind === 30023 || n.poll;
   if (!listed && q.source !== 'profile' && q.source !== 'bookmarks' && q.source !== 'custom')
     return false;
   if (w.isMuted(n) && q.source !== 'profile' && !followedArticles(q)) return false;

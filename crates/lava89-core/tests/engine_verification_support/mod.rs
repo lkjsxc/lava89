@@ -28,7 +28,7 @@ pub fn requests(engine: &mut Engine) -> Vec<Value> {
             items
                 .iter()
                 .skip(2)
-                .any(|f| f["kinds"] == json!([1, 6, 1111, 30023]))
+                .any(|f| f["kinds"] == json!([1, 6, 1068, 1111, 30023]))
         }) {
             requests.push(frame);
         } else {

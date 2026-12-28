@@ -156,7 +156,9 @@ fn a_full_hidden_search_page_keeps_history_available_from_a_covered_anchor() {
     let req = frames(&mut e)
         .into_iter()
         .find(|f| {
-            f[0] == "REQ" && f[2]["kinds"] == json!([1, 6, 1111, 30023]) && f[2]["#e"].is_null()
+            f[0] == "REQ"
+                && f[2]["kinds"] == json!([1, 6, 1068, 1111, 30023])
+                && f[2]["#e"].is_null()
         })
         .expect("head");
     let mut anchor = None;

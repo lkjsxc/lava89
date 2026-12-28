@@ -37,6 +37,7 @@ const CSS = [
   'animation.css',
   'post-card.css',
   'refs.css',
+  'poll.css',
   'thread.css',
   'views.css',
   'my-activity.css',
