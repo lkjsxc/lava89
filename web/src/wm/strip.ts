@@ -12,22 +12,33 @@ const TAP_PX = 24;
 /** × that closes on the n-th click; until then a ring fills around it (`--p` is the filled fraction). Only a press
  * that began on it counts: picking a tab can scroll the bar under the finger, and the click of that tap then lands on
  * the × of the tab just picked (Chrome at 390 px closed the tab it was asked to show). Keys (detail 0) still count. */
-export function closeButton(need: () => number, run: () => void, cls = 'x'): HTMLElement {
+export function closeButton(
+  need: () => number,
+  run: () => void,
+  cls = 'x',
+  label = (): string => t('tab.close'),
+): { el: HTMLElement; draw(): void; reset(): void } {
   let count = 0;
   let pressed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const show = (): void => {
+  const draw = (): void => {
     const left = need() - count;
     el.classList.toggle('arming', count > 0);
     el.style.setProperty('--p', String(count / need()));
-    el.title = count ? t('tab.closeMore', { n: left }) : t('tab.close');
+    el.title = count ? t('tab.closeMore', { n: left }) : label();
+    el.setAttribute('aria-label', label());
+  };
+  const reset = (): void => {
+    clearTimeout(timer);
+    count = 0;
+    draw();
   };
   const el: HTMLElement = h(
     'button',
     {
       class: cls,
-      title: t('tab.close'),
-      'aria-label': t('tab.close'),
+      title: label(),
+      'aria-label': label(),
       onpointerdown: (e) => {
         e.stopPropagation();
         pressed = true;
@@ -38,14 +49,14 @@ export function closeButton(need: () => number, run: () => void, cls = 'x'): HTM
         pressed = false;
         if ((e as MouseEvent).detail !== 0 && !began) return;
         clearTimeout(timer);
-        if (++count >= need()) return run();
-        timer = setTimeout(() => ((count = 0), show()), ARM_MS);
-        show();
+        if (++count >= need()) return (reset(), run());
+        timer = setTimeout(reset, ARM_MS);
+        draw();
       },
     },
     '×',
   );
-  return el;
+  return { el, draw, reset };
 }
 
 /** Marks which sides of a row hide more tabs; ui.css fades the tabs out toward those sides. */
@@ -163,15 +174,13 @@ function bindBlankStrip(bar: HTMLElement, open: () => void): void {
   });
 }
 
-/** A tile's bar: its buttons, which never scroll, its tabs in a row of their own (`.tabrow`), and what stands at the
- * far end. */
+/** A tile's bar: its buttons, which never scroll, and its tabs in a row of their own (`.tabrow`). */
 export function strip(
   buttons: HTMLElement[],
   tabs: HTMLElement[],
   vertical: boolean,
   focus: () => void,
   open?: () => void,
-  end: HTMLElement[] = [],
 ): HTMLElement {
   const row = h(
     'div',
@@ -191,7 +200,7 @@ export function strip(
     class: 'tile-focus',
     'aria-label': t('pane.focus'),
   });
-  const bar = h('div', { class: 'strip' }, buttons, row, focusTile, end);
+  const bar = h('div', { class: 'strip' }, buttons, row, focusTile);
   if (open) bindBlankStrip(bar, open);
   focusTile.addEventListener('click', (e) => {
     if (!open || e.detail === 0 || !isBlankStripPress(e)) focus();

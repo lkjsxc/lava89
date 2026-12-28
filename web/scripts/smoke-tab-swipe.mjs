@@ -203,10 +203,7 @@ async function run(page, send, base, { width, barAt, vertical, engine }) {
   await ready();
   assert.deepEqual(await state(page), dropped, 'drop survived reload');
   if (!vertical) {
-    await page
-      .locator(`${pane} .tab.active > .x, ${pane} > .strip > .edge-x`)
-      .filter({ visible: true })
-      .tap();
+    await page.locator('.bar .bar-x').tap();
     assert.equal((await state(page)).tabs.includes(ids[1]), false, 'close still removes its tab');
   }
   console.log(

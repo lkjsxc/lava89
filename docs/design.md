@@ -143,7 +143,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
 - Menus from the bar's right end hang under their button, right edges together; the command field
   hangs from its button the same way, opened by a press or by its key (owner Post 418843), each kept 4px inside the
   window (owner, 2026-11-25).
-- The bar's right end holds one commands button (`>_`) and Post, one size and rhythm, then the account (owner Posts 437314
+- The bar's right end holds × (closes the tab in front), one commands button (`>_`) and Post, one size and rhythm, then the account (owner Posts 437314
   and 437356, 2026-12-28: one button that can do anything, not a plus beside a magnifier). A press opens the command field.
   A held tab or divider is let go by its button coming up, and the change then on screen stays. Losing the pointer's
   capture, the window losing focus or a cancelled mouse is not a release; a release the page was never told of lands
@@ -152,14 +152,16 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   Dragging the commands button, or New tab in a tile's menu, places a fresh tab in a strip, a tile or a split. Escape or
   releasing outside the tiles once its preview is gone cancels the grab. The pointer that grabbed first keeps it
   until the gesture ends.
-- At phone width (owner, 2026-11-22, as ytenrich's masthead) the name stays and commands, Post and the account stay at
+- At phone width (owner, 2026-11-22, as ytenrich's masthead) the name stays and ×, commands, Post and the account stay at
   the right; under 400px the name is its mark alone (a 44px target) so the chips keep room for two; the chips narrow to 26px and their row gives up the room, scrolling sideways with a fade at a side that
   hides more.
 - Tab bars are 1.2 times the interface scale by default. The active tab has
-  an indigo underline; every tab shows its close button; middle click closes.
-  On a phone (480px) no tab has its own: one 48px close button at the bar's far end, reaching the screen's edge, closes
-  the tab in front (owner Post 418133). It never moves, and picking a tab cannot land on a ×. A folded tile and a lone
-  New tab show none. Reopen in "…" is the way back; another tab is brought forward first. A column keeps its own.
+  an indigo underline; every tab shows its close button; middle click closes. On a phone (480px) no tab has its own:
+  picking a tab cannot land on a ×.
+  The top bar's × stands left of the commands button, in one row with Post, at every width (owner Post 442519;
+  `wm/bar-close.ts`). It closes the tab in front of the tile in use, which its name and tooltip say, and never moves. With
+  that tile folded it closes the only open tile's tab; with no tab to mean, or a lone New tab, it is switched off in
+  its place. Reopen in "…" is the way back.
   The title and close button are separate controls. Enter or Space on a title
   selects the tab and gives its content the keyboard.
   Swipe a full bar to scroll its tabs, tap to select, or hold still for 400 ms to lift a tab and drag it. Mouse and pen drag on movement.

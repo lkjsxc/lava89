@@ -3,6 +3,7 @@
 // (ytenrich mounts the same three parts in a shadow root over YouTube; lava89 owns the page, so they sit in <body>.)
 import { h } from '../shared/h.ts';
 import type { Settings } from '../shared/settings.ts';
+import { type BarClose, createBarClose } from './bar-close.ts';
 import { createLinkHints } from './link-hints.ts';
 import { keepPageInPlace } from './page-viewport.ts';
 import { setTabLabelMin, TAB_MIN_PX } from './tab-fit.ts';
@@ -13,6 +14,8 @@ export type Host = {
   readonly root: HTMLElement;
   readonly layer: HTMLElement;
   readonly hints: ReturnType<typeof createLinkHints>;
+  /** The bar's ×; the controller says which tab it closes. */
+  readonly closeTab: BarClose;
   /** Applies the UI scale, the tab bar scale, the fixed tab width and the reading sizes. */
   look(s: Settings): void;
   dispose(): void;
@@ -24,6 +27,7 @@ export function createHost(): Host {
   const layer = h('div', { class: 'layer' });
   const app = h('div', { class: 'app' }, bar, h('div', { class: 'stage' }, root, layer));
   const hints = createLinkHints(bar, root, layer);
+  let clicks = 1;
   // Safari 26 blurs whatever lies under the status bar unless a fixed, opaque element holds that edge; with tile tabs
   // at the bottom (a phone's default, as the bar) a tile's text lay there (Post 268663). This covers only the inset.
   document.body.append(app, h('div', { class: 'top-edge', 'aria-hidden': 'true' }));
@@ -45,7 +49,9 @@ export function createHost(): Host {
     root,
     layer,
     hints,
+    closeTab: createBarClose(() => clicks),
     look(s) {
+      clicks = s.closeClicks;
       at = { barAt: s.barAt, tabsAt: s.tabsAt };
       place();
       setTabLabelMin(s.tabWidth);

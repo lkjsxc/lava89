@@ -191,12 +191,8 @@ async function run(browser, { width, theme, lang }) {
     );
     assert.equal(await draft.getByText(words.cancelled, { exact: true }).count(), 1);
     await shot('signer');
-    await page // a phone closes the tab in front at the bar's end
-      .locator(
-        '.tab[data-view="compose"] button.x, .pane:has(.tab.active[data-view="compose"]) > .strip > .edge-x',
-      )
-      .filter({ visible: true })
-      .click();
+    await page.locator('.pane.cur .tab.active[data-view="compose"]').waitFor();
+    await page.locator('.bar .bar-x').click();
     await post.waitFor({ state: 'hidden' });
     const status = `${home} .note .post-recovery > span`;
     await page.locator(status).first().waitFor();

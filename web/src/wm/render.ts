@@ -15,8 +15,6 @@ import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { type IconName, icon } from '../shared/icons.ts';
 import { keyCaps } from '../shared/keys.ts';
-import { kindOf } from '../views/registry.ts';
-import { NEW_TAB } from './launcher.ts';
 import { closeButton, forgetStrips, strip, watchVertical } from './strip.ts';
 import { fitTabs, forgetFits } from './tab-fit.ts';
 import { tabMark } from './tab-mark.ts';
@@ -102,7 +100,7 @@ function renderPane(
   const tab = (view: ViewId): HTMLElement => {
     const active = view === p.active;
     const title = ctx.title(view);
-    const close = closeButton(ctx.closeClicks, () => ctx.onClose(view));
+    const close = closeButton(ctx.closeClicks, () => ctx.onClose(view)).el;
     const pick = h(
       'button',
       {
@@ -145,13 +143,6 @@ function renderPane(
     { class: 'icon', title: t('pane.menu'), onclick: () => ctx.onPaneMenu(p, menu) },
     '…',
   );
-  // On a phone the tabs carry no × of their own: one at the bar's far end closes the tab in front, always in the same
-  // place (tab-controls.css shows one or the other). A lone New tab has none: closing it would only bring it back.
-  const blank = p.tabs.length === 1 && kindOf(p.active) === NEW_TAB;
-  const edge =
-    folded || p.vtabs || blank
-      ? []
-      : [closeButton(ctx.closeClicks, () => ctx.onClose(p.active), 'x edge-x')];
   // "..." and the undo button stand first and never scroll. A folded tile's background still opens the tile.
   const bar = strip(
     [menu, ...undoButton(p, ctx, lone)],
@@ -159,7 +150,6 @@ function renderPane(
     p.vtabs || upright,
     () => ctx.onTabClick(p.active, true),
     folded ? undefined : () => ctx.onNewTab(p),
-    edge,
   );
   if (folded) {
     bar.title = t('pane.unfold');

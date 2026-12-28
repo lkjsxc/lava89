@@ -190,6 +190,7 @@ const top = createTopBar(host.bar, {
   engine,
   settings,
   spaces: bar.el,
+  closeTab: host.closeTab.el,
   search: (at) => ctl?.search(at),
   grabNewTab: (e, activate, onDrag) => ctl?.grabNewTab(e, activate, onDrag),
   layer: host.layer,
