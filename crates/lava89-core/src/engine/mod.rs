@@ -194,6 +194,8 @@ pub struct Engine {
     pub notification_zaps: BTreeMap<String, zaps::ReadState>,
     #[cfg(test)]
     notification_cards: std::cell::Cell<usize>,
+    #[cfg(test)]
+    notification_candidates: std::cell::Cell<usize>,
     pub metrics: metrics::Metrics,
     pub store: Store,
     pub read_contexts: cache::ReadContexts,

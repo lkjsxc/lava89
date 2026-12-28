@@ -1,7 +1,6 @@
 #![allow(clippy::expect_used)]
 use super::*;
 use crate::engine::wire::{Session, notification_watermark, unread_count};
-
 fn raw(
     id: u64,
     actor: u64,
@@ -63,7 +62,7 @@ fn badge_has_no_cards_and_window_projects_only_selected_groups() {
         .insert("news".into(), (Some(format!("{:064x}", 500)), 3, 7));
     e.notification_cards.set(0);
     assert_eq!(unread_count(&e, &account), 1000);
-    let summary = group_index(&query_for(&account), &e, None, false);
+    let summary = group_index(&query_for(&account), &e, None, false, None);
     assert!(
         summary
             .iter()
@@ -92,7 +91,6 @@ fn badge_has_no_cards_and_window_projects_only_selected_groups() {
     assert_eq!(e.notification_cards.get(), 10);
     assert_eq!(mixed_rows[3]["key"], format!("{:064x}", 500));
 }
-
 #[test]
 fn grouped_duplicate_actors_ties_late_parent_mute_and_deletion_match_badge() {
     let mut e = Engine::new();
@@ -217,7 +215,7 @@ fn compact_mentions_match_decoded_cards_with_ties_bounds_and_mutes() {
     assert!(!fast[0].unread && fast[1].unread);
     assert_eq!(fast[0].key, format!("{:064x}", 3));
     assert_eq!(fast[1].key, format!("{:064x}", 2));
-    let summary = group_index(&q, &e, Some(2), false);
+    let summary = group_index(&q, &e, Some(2), false, None);
     assert!(
         summary
             .iter()
@@ -246,5 +244,7 @@ fn compact_mentions_match_decoded_cards_with_ties_bounds_and_mutes() {
     assert_eq!(unread(&q, &e), 0);
 }
 
+#[path = "notification_head_test.rs"]
+mod head;
 #[path = "notification_mutes_test.rs"]
 mod mutes;

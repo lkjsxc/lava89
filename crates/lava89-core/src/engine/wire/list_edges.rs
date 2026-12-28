@@ -96,6 +96,9 @@ impl Session {
         (count, own_head)
     }
     pub(super) fn source_edges(&self, sub: &str, e: &Engine) -> (bool, bool) {
+        if let Some(edges) = self.notification_head_edges(sub, e) {
+            return edges;
+        }
         let all = self.source_keys(sub, e);
         let (start, end) = self.source_range(sub, e, &all);
         let source = self.queries.get(sub).map_or("", |q| q.source.as_str());
