@@ -110,7 +110,8 @@ export function createFlow(o: {
     /** Before a draw; call the result once the reading place is settled. */
     draw(): () => void {
       finish();
-      const top = o.follows() && el.scrollTop < TOP_PX;
+      // A list about to be put back at its saved place (a reload, another tab) starts at 0 too: that is no arrival.
+      const top = o.follows() && el.scrollTop < TOP_PX && !o.keeper().get();
       before = top && !using() ? rows() : [];
       return () => {
         if (!top || el.scrollTop < TOP_PX) return;

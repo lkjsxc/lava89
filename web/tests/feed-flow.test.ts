@@ -58,3 +58,14 @@ it('holds for as long as a reply is being typed', () => {
   expect(s.toTop).toHaveBeenCalledOnce();
   s.flow.dispose();
 });
+
+it('leaves a list that is put back at its saved place after a reload where it is', () => {
+  const s = scene();
+  s.move({ key: 'saved', off: 41 });
+  const settled = s.flow.draw(); // the first rows: the scroll is still 0, the place is not
+  s.el.scrollTop = 900;
+  settled();
+  vi.advanceTimersByTime(USE_MS * 2);
+  expect(s.toTop).not.toHaveBeenCalled();
+  s.flow.dispose();
+});
