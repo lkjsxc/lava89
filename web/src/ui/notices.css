@@ -1,0 +1,6 @@
+/* A failure says what and why in full, with its buttons under the words; it stays until pressed. */
+.action-window-text { min-width: 0; overflow-wrap: anywhere; }
+.action-window-why { display: block; color: var(--muted); }
+.action-windows .toast[data-action-phase="failed"] { flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; width: 360px; }
+[data-action-phase="failed"] > .action-window-text { flex: 1 0 calc(100% - 34px); }
+[data-action-phase="failed"] > .action-window-face:empty + .action-window-text { flex-basis: 100%; }

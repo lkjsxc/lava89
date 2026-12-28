@@ -781,7 +781,7 @@ explains how built-in hints coexist with Vimium.
   rolls back the mark and count. Hiding the page leaves the timer running. Closing or
   reloading the page discards a held action because the engine transport closes.
   Removing a bookmark, a mute or a relay offers Undo.
-- Errors are said in words, in a toast, in the reader's language.
+- Errors are said in words, in a toast, in the reader's language. The longer the words, the longer it stays (2 to 8 s).
 ## Zaps
 
 - The zap slot on a note and the button beside Follow open a Zap tab in the

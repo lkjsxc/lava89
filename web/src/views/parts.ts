@@ -17,6 +17,7 @@ export { avatar } from './avatars.ts';
 import { UNDO_MS } from '../shared/undo.ts';
 import { inlineEmoji } from './emoji-load.ts';
 import { nameState } from './name-arrival.ts';
+import { keepClear } from './notice-place.ts';
 import type { ViewEnv } from './registry.ts';
 
 /** Shift-click splits a new tile off to the right; a middle click opens behind. */
@@ -257,7 +258,9 @@ export function toast(
     if (waiting.length >= 3) waiting[0]?.remove();
   } else box.querySelector('.toast:not(.undo)')?.remove();
   box.append(el);
-  setTimeout(() => el.remove(), undo ? UNDO_MS : 2200);
+  keepClear(box, layer.parentElement);
+  // A reason takes longer to read than "Copied".
+  setTimeout(() => el.remove(), undo ? UNDO_MS : Math.min(8000, Math.max(2200, text.length * 90)));
   return () => el.remove();
 }
 export async function copy(env: Pick<ViewEnv, 'layer'>, text: string): Promise<void> {

@@ -4,6 +4,7 @@
 import type { Engine } from '../engine/client.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { keepClear } from './notice-place.ts';
 
 const SAID_MS = 100;
 
@@ -53,6 +54,7 @@ export function watchFollowDrop(
     let box = layer.querySelector<HTMLElement>('.toasts');
     if (!box) layer.append((box = h('div', { class: 'toasts' })));
     box.prepend(el);
+    keepClear(box, layer.parentElement);
     // A screen reader says words that come into a status it already knows, not ones that arrive with it.
     setTimeout(() => {
       words.textContent = t('fdrop.text', { from: drop.from, to: drop.to });

@@ -94,6 +94,31 @@ it('keeps the captured author and original signed event on Retry', async () => {
   actions.dispose();
 });
 
+it('keeps why a change failed until it is closed, or until the same thing is done again', () => {
+  const { actions, pending } = requests();
+  const phases = () => actions.windows.rows.get().map((row) => row.phase);
+  const fail = (req: string) => {
+    pending(req);
+    actions.result({ t: 'result', req, ok: false, error: { code: 'rejected', message: 'slow' } });
+  };
+  void actions.act(action);
+  fail('1');
+  expect(actions.windows.rows.get()[0]).toMatchObject({
+    phase: 'failed',
+    error: { code: 'rejected', message: 'slow' },
+  });
+  // Something else leaves it alone; the same word again, either way, takes its place.
+  void actions.act({ ...action, target: { k: 'word', word: 'other' } });
+  pending('2');
+  expect(phases()).toEqual(['pending', 'failed']);
+  void actions.act({ ...action, on: false });
+  expect(phases()).toEqual(['pending']);
+  fail('2');
+  actions.windows.dismiss('2');
+  expect(phases()).toEqual([]);
+  actions.dispose();
+});
+
 it('sends immediate actions with legacy and mock Workers, and for reactions', () => {
   for (const fallback of [requests(29), requests(30, 'mock')]) {
     void fallback.actions.act(action);

@@ -6,9 +6,13 @@ Specify the local cancellation surface for signed actions.
 
 ## Appearance and behavior
 
-The owner's December 4 design uses the existing snackbar position. On a
-phone it is above the bottom rail. On desktop it sits at the bottom of
-the active tile. Show up to three notices, newest first. A notice from a
+The owner's December 4 design uses the existing snackbar position: the
+foot of the tile the change was made in, above its tabs when they are at
+the bottom. The notices stay in that tile while the reader goes on
+elsewhere. Following the focus put them over the composer the reader had
+turned to (owner Post 437836). If the tile is gone they stand at the foot
+of the page. Neither they nor an ordinary toast cover a composer's button
+row or its line about delivery: they rise above both. Show up to three notices, newest first. A notice from a
 different account starts with that account's 16 px avatar, in every phase,
 named in its title.
 
@@ -19,8 +23,10 @@ Escape cancels the newest eligible action. A completed cancellation shows Cancel
 for two seconds. After the countdown the secondary text reads Sending; once a
 relay holds the change it reads Saved on n relays (Saved when no count is known)
 for three seconds (owner Post 258300: whether a follow applied and persisted
-must be plain). After a publication fails, show Couldn't {verb} {target} with
-the Retry button. Ordinary toasts rise above the notices instead of under them.
+must be plain). After a publication fails, show Couldn't {verb} {target}, the
+reason in full on the next line, and Close and Retry under the words. It stays
+until pressed, or until the reader changes the same thing again: one follow
+never shows as sending and as failed at once. No words are cut off. Ordinary toasts rise above the notices instead of under them.
 
 The matched copy in both string tables uses `actionWindow.*`. A mute,
 unmute, follow or unfollow names the person or target. The other notices

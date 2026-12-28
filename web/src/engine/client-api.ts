@@ -72,7 +72,7 @@ export type AccountState =
 export type Engine = {
   readonly actionWindows?: Pick<
     ReturnType<typeof import('./client-action-window.ts').createActionWindows>,
-    'rows' | 'cancel'
+    'rows' | 'cancel' | 'dismiss'
   > & { retry(req: string): void };
   readonly wallet?: import('./wallet-types.ts').WalletClient;
   readonly emojiHistory?: ReturnType<typeof import('./client-emoji.ts').createEmojiHistory>;
