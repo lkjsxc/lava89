@@ -203,7 +203,7 @@ impl Session {
                 if if openable || covered_repost {
                     !crate::kinds::policy(row.kind).openable
                 } else {
-                    !matches!(row.kind, 1 | 42)
+                    !matches!(row.kind, 1 | 42 | 1111)
                 } {
                     index.supported = false;
                     index.done = true;

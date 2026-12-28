@@ -36,7 +36,7 @@ fn missing_feed_eose_releases_counts_at_deadline_in_backoff_and_during_retry() {
             let feed_filter = query::filter(&store, &q);
             let feed = ("feed".into(), feed_filter.clone(), q.clone());
             let counts = NostrFilter {
-                kinds: Some(vec![1, 6, 7, 9735]),
+                kinds: Some(vec![1, 6, 7, 1111, 9735]),
                 tags: [("e".into(), vec![note.id.clone()])].into(),
                 limit: Some(200),
                 ..Default::default()
@@ -46,7 +46,7 @@ fn missing_feed_eose_releases_counts_at_deadline_in_backoff_and_during_retry() {
             n.plan(vec![feed.clone()], &store, 0);
             n.connected(R, 0);
             let first = reqs(&mut n).remove(0);
-            assert_eq!(first[2]["kinds"], json!([1, 6, 30023]));
+            assert_eq!(first[2]["kinds"], json!([1, 6, 1111, 30023]));
             let received = n
                 .message(R, &json!(["EVENT", first[1], note]).to_string(), 25)
                 .expect("visible note");
@@ -103,7 +103,7 @@ fn feed_eose_releases_counts_before_the_deadline() {
     let store = Store::new(0);
     let q = Query::default();
     let counts = NostrFilter {
-        kinds: Some(vec![1, 6, 7, 9735]),
+        kinds: Some(vec![1, 6, 7, 1111, 9735]),
         tags: [("e".into(), vec!["a".repeat(64)])].into(),
         limit: Some(200),
         ..Default::default()

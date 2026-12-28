@@ -5,6 +5,7 @@ use crate::engine::{
     protocol::Query,
     query, rows,
 };
+use crate::store::Store;
 use lava89_protocol::{EventReferenceKind, NostrEvent};
 use serde_json::Value;
 
@@ -22,9 +23,9 @@ pub(super) fn full_note(engine: &Engine, id: &str, account: Option<&str>) -> Opt
     Some(value)
 }
 
-pub(super) fn reference(event: &NostrEvent) -> Option<(String, &'static str)> {
+pub(super) fn reference(store: &Store, event: &NostrEvent) -> Option<(String, &'static str)> {
     if let Some(id) =
-        lava89_protocol::reply_parent(event).filter(|id| lava89_protocol::is_event_id(id))
+        crate::engine::thread::parent(store, event).filter(|id| lava89_protocol::is_event_id(id))
     {
         return Some((id, "reply"));
     }

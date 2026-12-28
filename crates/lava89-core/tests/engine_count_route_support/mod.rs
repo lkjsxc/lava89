@@ -23,7 +23,7 @@ pub fn targets() -> Vec<String> {
 }
 pub fn filter(ids: Vec<String>) -> NostrFilter {
     let mut filter = NostrFilter {
-        kinds: Some(vec![1, 6, 7, 9735]),
+        kinds: Some(vec![1, 6, 7, 1111, 9735]),
         limit: Some(200),
         ..Default::default()
     };
@@ -52,7 +52,7 @@ pub fn requests(values: &[Frame]) -> Vec<Frame> {
         .collect()
 }
 pub fn counts(frame: &Value) -> bool {
-    frame[0] == "REQ" && frame[2]["kinds"] == json!([1, 6, 7, 9735])
+    frame[0] == "REQ" && frame[2]["kinds"] == json!([1, 6, 7, 1111, 9735])
 }
 pub fn plan(n: &mut Network, store: &Store, filter: &NostrFilter, at: u64) {
     n.plan(

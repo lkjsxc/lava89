@@ -133,7 +133,7 @@ fn live_slot_rotation_applies_one_cooldown_to_every_shared_member() {
     n.message(R, &json!(["EOSE", reqs[0][1]]).to_string(), NOW + 500);
     frames(&mut n);
     let mut counts = NostrFilter {
-        kinds: Some(vec![1, 6, 7, 9735]),
+        kinds: Some(vec![1, 6, 7, 1111, 9735]),
         limit: Some(200),
         ..Default::default()
     };

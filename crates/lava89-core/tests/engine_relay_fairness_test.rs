@@ -12,7 +12,7 @@ fn live() -> Want {
     (
         "home".into(),
         NostrFilter {
-            kinds: Some(vec![1, 6, 30023]),
+            kinds: Some(vec![1, 6, 1111, 30023]),
             limit: Some(200),
             ..Default::default()
         },
@@ -72,7 +72,7 @@ fn retained_first_page_borrows_answered_slot_after_wait_without_rotating_complet
     assert!(
         resume
             .iter()
-            .any(|f| f[0] == "REQ" && f[2]["kinds"] == json!([1, 6, 30023]))
+            .any(|f| f[0] == "REQ" && f[2]["kinds"] == json!([1, 6, 1111, 30023]))
     );
     n.message(
         R,
@@ -98,7 +98,7 @@ fn connected_age_does_not_accumulate_while_offline() {
     n.connected(R, NOW + 60_000);
     let req = frames(&mut n);
     assert_eq!(req.len(), 1);
-    assert_eq!(req[0][2]["kinds"], json!([1, 6, 30023]));
+    assert_eq!(req[0][2]["kinds"], json!([1, 6, 1111, 30023]));
 }
 
 fn focused_profile() -> Want {

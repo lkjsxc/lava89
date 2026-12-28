@@ -28,7 +28,7 @@ fn inclusive_older_pages_grow_and_a_stalled_route_does_not_claim_end() {
     authors.dedup();
     assert_eq!(
         first[2],
-        json!({"authors":authors,"kinds":[1,6,30023],"since":81,"until":100,"limit":3})
+        json!({"authors":authors,"kinds":[1,6,1111,30023],"since":81,"until":100,"limit":3})
     );
     assert_eq!(first[2], stalled[2]);
     assert_eq!(f.report("feed")["older"], "loading");

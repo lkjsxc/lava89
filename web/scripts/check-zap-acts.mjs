@@ -208,7 +208,7 @@ async function scenario(browser, width, height, theme) {
       );
       localStorage.setItem(
         'lkjstr:layout:main',
-        pane('main', ['notifications', 'zaps'], 'notifications'),
+        pane('main', ['notifications', 'zaps', 'home'], 'notifications'),
       );
       localStorage.setItem('lkjstr:layout:guest', pane('guest', ['global'], 'global'));
       window.SharedWorker = undefined;
@@ -290,6 +290,15 @@ async function scenario(browser, width, height, theme) {
       .first()
       .waitFor();
     await shot('thread');
+
+    // Home lists the reply as it lists any other, with the zap it answers above it (owner Post 433960).
+    await page.locator('.tab[data-view^="home"]').first().click();
+    const listed = page
+      .locator('.view[data-kind="home"]:visible .note')
+      .filter({ hasText: `Thank you ${width}` });
+    await listed.first().waitFor();
+    await listed.filter({ hasText: 'Lovely words' }).first().waitFor();
+    await shot('home');
 
     // Zaps tab: the same four on a named zap, none on an anonymous one.
     await page.locator('.tab[data-view^="zaps"]').first().click();

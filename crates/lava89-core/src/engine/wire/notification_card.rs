@@ -99,12 +99,7 @@ impl Group {
         }
         if matches!(event.kind, 1 | 42 | 1111) {
             row["source"] = row["note"].clone();
-            let reference = if event.kind == 1111 {
-                super::answered(e, event).map(|id| (id, "reply"))
-            } else {
-                wire::activity_rows::reference(event)
-            };
-            if let Some((id, kind)) = reference {
+            if let Some((id, kind)) = wire::activity_rows::reference(&e.store, event) {
                 row["reference"] = json!({"id":id,"kind":kind,"state":"loading"});
             }
         }

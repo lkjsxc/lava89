@@ -24,6 +24,7 @@ A named, provider-confirmed zap is an act too (owner Post 418302; what is offere
   - Root: `E` or `A`, `K` and `P` of the zapped event, so the answer sits in that note's conversation. For a zapped
     comment it is that comment's root; for a profile zap, or when the zapped event is not held, the receipt (`P` the zapper).
   - A reply to such a comment is a comment with the same root.
+  - It is listed in the timelines and Activity and counted as an ordinary reply is.
 - A reaction is kind 7 with `e` the receipt, `k` 9735 and `p` the zapper, not the wallet server that signed it.
 - An unnamed or unconfirmed receipt is refused (`target-unavailable`): nobody known would receive the answer.
 

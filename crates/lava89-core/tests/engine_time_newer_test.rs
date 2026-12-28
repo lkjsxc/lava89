@@ -62,7 +62,7 @@ fn newer_narrows_despite_a_full_window_then_grows_with_sorted_deduped_ties() {
     authors.dedup();
     assert_eq!(
         first[2],
-        json!({"authors":authors,"kinds":[1,6,30023],"since":101,"until":200,"limit":3})
+        json!({"authors":authors,"kinds":[1,6,1111,30023],"since":101,"until":200,"limit":3})
     );
     assert!(f.report("feed").get("key").is_none());
     f.receive(A, json!(["EVENT", first[1], outside]));

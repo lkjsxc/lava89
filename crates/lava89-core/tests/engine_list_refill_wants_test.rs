@@ -65,7 +65,7 @@ fn windows_request_counts_and_references_only_for_uncovered_notes() {
         .collect();
     let counts: BTreeSet<_> = filters
         .iter()
-        .filter(|f| f["kinds"] == json!([1, 6, 7, 9735]))
+        .filter(|f| f["kinds"] == json!([1, 6, 7, 1111, 9735]))
         .flat_map(|f| {
             f["#e"]
                 .as_array()

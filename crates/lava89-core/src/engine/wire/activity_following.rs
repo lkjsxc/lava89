@@ -29,7 +29,11 @@ pub(super) fn following(
     let until = Some(now / 1000);
     let mut events = engine.store.feed(&crate::store::Query {
         authors: Some(authors.clone()),
-        kinds: if articles { vec![7] } else { vec![1, 6, 7, 16] },
+        kinds: if articles {
+            vec![7]
+        } else {
+            vec![1, 6, 7, 16, 1111]
+        },
         until,
         limit: engine.store.len(),
         ..Default::default()
@@ -75,8 +79,8 @@ pub(super) fn following(
                 };
                 (pubkey.clone(), id, "zap")
             }
-            1 => {
-                let Some((id, kind)) = reference(&event) else {
+            1 | 1111 => {
+                let Some((id, kind)) = reference(&engine.store, &event) else {
                     continue;
                 };
                 (event.pubkey.clone(), id, kind)

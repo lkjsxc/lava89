@@ -1,5 +1,6 @@
 //! Which requests a full relay lets share, take or keep a slot, and which filters stay live or count.
 use super::*;
+use crate::kinds::{CHANNEL_COUNTS, MIXED_COUNTS, NOTE_COUNTS};
 // Completed passive heads yield to initial account records. A visible member
 // retains the view's priority, even when sharing the same notification request.
 pub(super) fn notification_watch(r: &Request) -> bool {
@@ -55,7 +56,7 @@ pub(in super::super) fn counts_filter(f: &NostrFilter) -> bool {
     f.tags.contains_key("e")
         && matches!(
             f.kinds.as_deref(),
-            Some([1, 6, 7, 9735] | [7, 16, 42, 9735] | [1, 6, 7, 16, 42, 9735] | [6, 7, 16])
+            Some(NOTE_COUNTS | CHANNEL_COUNTS | MIXED_COUNTS | [6, 7, 16])
         )
 }
 // Slots rotate between channels, follow and live watches; an evicted answered watch outlasts a finite burst.

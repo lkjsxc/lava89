@@ -9,7 +9,7 @@ pub(super) fn frontier(engine: &Engine, account: &str, until: u64) -> Option<u64
         let authors: HashSet<_> = chunk.iter().cloned().collect();
         let events = engine.store.feed(&crate::store::Query {
             authors: Some(authors.clone()),
-            kinds: vec![1, 6, 7, 16],
+            kinds: vec![1, 6, 7, 16, 1111],
             until: Some(until),
             limit: activity_data::LIMIT as usize,
             ..Default::default()

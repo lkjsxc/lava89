@@ -1,16 +1,13 @@
 use super::{
     acts,
     protocol::{Query, Source},
+    thread::answers,
 };
 use crate::{
     kinds::{ActKind, policy},
     store::{Event, Store},
 };
-use lava89_protocol::{NostrEvent, NostrFilter, reply_parent};
-/// A NIP-22 comment answers its subject whatever its tags look like to NIP-10.
-fn answers(e: &NostrEvent) -> bool {
-    e.kind == 1111 || reply_parent(e).is_some()
-}
+use lava89_protocol::{NostrEvent, NostrFilter};
 pub(super) fn matches_extra(e: &NostrEvent, q: &Query) -> bool {
     matches_fields(e, q, false)
 }
@@ -89,7 +86,7 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
         && f.types.as_ref().is_some_and(|types| {
             !types.iter().any(|t| match t.as_str() {
                 "all" => true,
-                "replies" => e.kind == 1111 || policy(e.kind).reply && reply_parent(e).is_some(),
+                "replies" => answers(e),
                 "mentions" => e.kind == 1111 || policy(e.kind).reply,
                 "reposts" => policy(e.kind).act == Some(ActKind::Repost),
                 "reactions" => policy(e.kind).act == Some(ActKind::Reaction),

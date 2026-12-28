@@ -1,5 +1,6 @@
 //! Coalesce hydration during a 50 ms window; keep transmitted buckets immutable.
 use super::*;
+use crate::kinds::{CHANNEL_COUNTS, MIXED_COUNTS, NOTE_COUNTS};
 
 // Exclude owner refreshes, cursored pages and follow watches.
 pub(super) fn family(f: &NostrFilter, members: &BTreeSet<String>) -> Option<u8> {
@@ -34,9 +35,9 @@ pub(super) fn family(f: &NostrFilter, members: &BTreeSet<String>) -> Option<u8> 
     }
     if f.authors.is_none() && f.tags.len() == 1 && f.tags.contains_key("e") {
         return match f.kinds.as_deref() {
-            Some([1, 6, 7, 9735]) => Some(2),
-            Some([7, 16, 42, 9735]) => Some(4),
-            Some([1, 6, 7, 16, 42, 9735]) => Some(5),
+            Some(NOTE_COUNTS) => Some(2),
+            Some(CHANNEL_COUNTS) => Some(4),
+            Some(MIXED_COUNTS) => Some(5),
             _ => None,
         };
     }
@@ -191,11 +192,14 @@ impl Network {
                     }
                     _ => {
                         filter.tags.insert("e".into(), values);
-                        filter.kinds = Some(match kind {
-                            2 => vec![1, 6, 7, 9735],
-                            4 => vec![7, 16, 42, 9735],
-                            _ => vec![1, 6, 7, 16, 42, 9735],
-                        });
+                        filter.kinds = Some(
+                            match kind {
+                                2 => NOTE_COUNTS,
+                                4 => CHANNEL_COUNTS,
+                                _ => MIXED_COUNTS,
+                            }
+                            .to_vec(),
+                        );
                     }
                 }
                 let members: BTreeSet<_> =

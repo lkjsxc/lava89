@@ -175,7 +175,7 @@ fn absent_profiles_keep_the_first_window_and_do_not_stop_relay_history() {
     e.tick(100);
     let head = frames
         .iter()
-        .find(|f| f[2]["kinds"] == json!([1, 6, 30023]))
+        .find(|f| f[2]["kinds"] == json!([1, 6, 1111, 30023]))
         .expect("head");
     for n in &notes {
         e.network

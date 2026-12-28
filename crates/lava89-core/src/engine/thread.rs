@@ -109,22 +109,28 @@ pub(super) fn comment_filters(store: &Store, query: &super::Query) -> Vec<NostrF
     filters
 }
 
-/// The note an event answers in a thread: its reply parent, else (outside channels) its root.
+/// The note a NIP-10 reply answers: its reply mark, else (outside channels) the root it names alone.
+fn replied(event: &NostrEvent) -> Option<String> {
+    let policy = policy(event.kind);
+    policy
+        .thread_parent
+        .then(|| {
+            reply_parent(event).or_else(|| policy.thread_root.then(|| reply_root(event)).flatten())
+        })
+        .flatten()
+}
+
+/// The one rule for what an event answers: threads, feeds, Notifications and Activity all ask here.
 pub(crate) fn parent(store: &Store, event: &NostrEvent) -> Option<String> {
     if event.kind == 1111 {
         return crate::comments::parent(store, event);
     }
-    policy(event.kind)
-        .thread_parent
-        .then(|| {
-            reply_parent(event).or_else(|| {
-                policy(event.kind)
-                    .thread_root
-                    .then(|| reply_root(event))
-                    .flatten()
-            })
-        })
-        .flatten()
+    replied(event)
+}
+
+/// Whether an event answers anything. A comment always does, be it a web page or an event nobody has sent yet.
+pub(super) fn answers(event: &NostrEvent) -> bool {
+    event.kind == 1111 || replied(event).is_some()
 }
 
 /// Temporary indexes bounded by the retained event store. Build before

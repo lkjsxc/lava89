@@ -213,11 +213,10 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
     if let Some(at) = store.expires_at(&row.id) {
         v["expiresAt"] = json!(at.saturating_mul(1000));
     }
-    if crate::kinds::policy(row.kind).thread_parent
-        && let Some(id) = store
-            .get(&row.id)
-            .and_then(|event| lava89_protocol::reply_parent(&event))
-            .filter(|id| lava89_protocol::is_event_id(id))
+    if let Some(id) = store
+        .get(&row.id)
+        .and_then(|event| crate::engine::thread::parent(store, &event))
+        .filter(|id| lava89_protocol::is_event_id(id))
     {
         v["replyTo"] = json!({"id":id,"state":"loading"});
     }

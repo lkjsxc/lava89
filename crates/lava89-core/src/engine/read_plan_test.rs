@@ -55,7 +55,7 @@ fn authorless_routes_and_requests_do_not_build_account_graphs() {
             ..Default::default()
         },
         NostrFilter {
-            kinds: Some(vec![1, 6, 7, 9735]),
+            kinds: Some(vec![1, 6, 7, 1111, 9735]),
             tags: BTreeMap::from([("p".into(), vec![follow.clone()])]),
             ..Default::default()
         },

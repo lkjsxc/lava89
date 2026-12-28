@@ -99,7 +99,7 @@ fn fixture() -> (
             bob.pubkey.clone(),
             unknown.pubkey.clone(),
         ]),
-        kinds: Some(vec![1, 6, 30023]),
+        kinds: Some(vec![1, 6, 1111, 30023]),
         limit: Some(200),
         ..Default::default()
     };
