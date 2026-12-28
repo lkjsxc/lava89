@@ -1,5 +1,15 @@
 import { profileKindLabels, readProfileKindLabels } from './smoke-profile-kinds.ts';
 
+/** A phone starts without a tab's first row; its tile's menu brings it (owner Post 438297). */
+async function showRow(page, view, row) {
+  if (await page.locator(`${view} ${row}`).count()) return;
+  await page
+    .locator(`.pane:has(${view.replace(':visible', '')}):not(.min) .strip > .icon`)
+    .first()
+    .click();
+  await page.getByRole('menuitem', { name: /^(Show filter row|絞り込みの行を表示)$/ }).click();
+}
+
 export async function auditReading({ page, find, fact, view, peopleToken, message }) {
   await find('Global', 'global');
   const global = view('global');
@@ -7,6 +17,7 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
   await global.evaluate((e) => {
     e.scrollTop = 0;
   });
+  await showRow(page, '.view[data-kind="global"]:visible', '.rbar');
   await global.locator('.rtoggle').click();
   await fact(
     14,
@@ -154,8 +165,9 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
   await fact(8, 'own-profile', await view('profile').locator('.profile').isVisible());
   await find('Notifications', 'notifications');
   const news = view('notifications');
-  await news.locator('.ntypes').waitFor();
   await news.locator('.notif').first().waitFor();
+  await showRow(page, '.view[data-kind="notifications"]:visible', '.ntypes');
+  await news.locator('.ntypes').waitFor();
   await fact(
     2,
     'notification-inside',

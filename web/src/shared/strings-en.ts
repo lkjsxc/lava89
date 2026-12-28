@@ -870,9 +870,9 @@ export const en = {
     'A note folds when it is taller than this many lines of text, pictures and cards included. 0 never folds.',
   'set.relativeTime': 'Reading: Relative time',
   'set.relativeTime.d': 'Show “3m” instead of the time of day.',
-  'set.showFilters': 'Reading: Filter row',
-  'set.showFilters.d':
-    'Shows the filter row at the top of timelines and notifications. When off, “/” still shows it, and it stays while a filter is in use.',
+  'set.filterRow': 'Reading: Filter row',
+  'set.filterRow.d':
+    'Whether timelines and notifications start with the filter row. Each tab can show or hide its own from its tile’s “…” menu. “/” shows it as well, and it stays while a filter is in use.',
   'set.linkPreviews': 'Notes: Link previews',
   'set.linkPreviews.d':
     "Show a card with the title and picture of a linked page. To fetch it, the link's address is sent to lava89's preview service.",
@@ -952,6 +952,9 @@ export const en = {
   'opt.light': 'Light',
   'opt.dark': 'Dark',
   'opt.device': 'Bottom on a phone, top elsewhere',
+  'opt.wide': 'Hidden on a phone, shown elsewhere',
+  'opt.show': 'Always shown',
+  'opt.hide': 'Always hidden',
   'opt.bar': 'Same as the bar',
   'opt.bottom': 'Bottom',
   'opt.top': 'Top',
@@ -1226,6 +1229,9 @@ export const en = {
   'ntype.repost': 'Reposts',
   'ntype.zap': 'Zaps',
   'filter.clear': 'Clear filter',
+  'filter.rowShow': 'Show filter row',
+  'filter.rowHide': 'Hide filter row',
+  'filter.rowClear': 'Clear filter and hide its row',
   undo: 'Undo',
   'media.failed': 'This file cannot be played here.',
   'relay.connected': 'Connected',
@@ -1791,7 +1797,7 @@ export const en = {
   'docs.relays.b':
     'Nostr has no central server: notes live on servers called relays. lava89 follows your relay list (NIP-65), reading from your read relays and publishing to your write relays.\n\n## Your relays\nEdit the list in Settings under “Relays: Your relay list”: switch reading and writing, add, remove. The list is published as your relay list.\n\n## Other relays\nNotes of the people you follow are also fetched from the relays they write to. All relays in Stats shows the relay connections and how fast they answer. Press a relay name to open it in a tab of its own: what it says about itself and the notes it serves, apart from your own relays. A relay address typed into Commands opens one too.\n\n## Signed out\nGlobal is read from a starting set of relays. That list can be changed in Settings too, and is kept on this device.',
   'docs.filters.b':
-    'The first row of a timeline and of Notifications narrows that list. A filter is saved with its tab, and the row scrolls away with the list. “/” puts the keyboard in its field. Whether the row is shown is the setting “Reading: Filter row”.',
+    'The first row of a timeline and of Notifications narrows that list. A filter is saved with its tab, and the row scrolls away with the list. “/” puts the keyboard in its field. Show or hide the row of a tab in its tile’s “…” menu; on a phone it starts hidden. The setting “Reading: Filter row” decides for tabs where you have not chosen.',
   'docs.filters.plain':
     '## What it narrows\nOnly notes that contain every word typed are kept. ▶ opens the rest: showing replies and reposts, with or without media, and a period from one day to another.',
   'docs.filters.rich':

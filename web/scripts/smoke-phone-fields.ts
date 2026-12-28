@@ -124,6 +124,10 @@ async function checkPhone(page: Page, base: string, press: 'click' | 'tap') {
     checkFields(page, `${scope} :is(${FIELD})`, press, scene);
 
   if (press === 'tap' && !tileMenuOnly) await checkPhoneRail(page);
+  // A phone starts without the filter row; its tile's menu brings it (owner Post 438297).
+  assert.equal(await home.locator('.rbar').count(), 0, 'no filter row at first on a phone');
+  await page.locator('.pane:not(.min) .strip > .icon').first()[press]();
+  await page.getByRole('menuitem', { name: /^(Show filter row|絞り込みの行を表示)$/ })[press]();
   await home.locator('.rtoggle')[press]();
   await page.locator('.pdays input').first().waitFor();
   await check('home-filter', '.view[data-kind="home"]');

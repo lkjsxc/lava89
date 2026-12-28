@@ -60,6 +60,7 @@ export function setup() {
     engine,
     instance: `wish-test-${++serial}`,
     visible,
+    menu: vi.fn(),
     settings: createSettings(),
     layer: document.createElement('div'),
     setTitle() {},

@@ -48,7 +48,7 @@ it('keeps period node, half-typed value and selection through account and filter
   }
   expect(reopen).not.toHaveBeenCalled();
   input.setSelectionRange(3, 3);
-  x.env.settings.patch({ showFilters: false });
+  x.env.settings.patch({ filterRow: 'hide' });
   expect(input.selectionStart).toBe(3);
   expect(input.isConnected).toBe(true);
   input.blur();

@@ -27,8 +27,8 @@ export type ViewEnv = {
   readonly open: (kind: string, state?: object, opts?: OpenOpts) => void;
   /** Closes this tab. */
   readonly close: () => void;
-  /** What this tab adds to its tile's "…" menu, asked each time the menu opens. */
-  readonly menu: (items: () => readonly MenuItem[]) => void;
+  /** What this tab adds to its tile's "…" menu, asked each time the menu opens. Each `part` of a view sets its own. */
+  readonly menu: (items: () => readonly MenuItem[], part?: string) => void;
   /** Brings the workspace's tab of `kind` to the front (or opens one), then the keyboard to its control `[data-f=focus]`. */
   readonly go?: (kind: string, focus?: string) => void;
   /** Puts this workspace back to its default arrangement, with Undo (`every`: all saved layouts, without). */

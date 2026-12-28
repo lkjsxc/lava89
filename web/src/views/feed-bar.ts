@@ -1,13 +1,14 @@
 // The first row of a feed's content: it scrolls away with the rows and never floats over them. Notifications: a
-// row of quiet toggles, one per kind of news. Other feeds: the filter row. Whether the row is there is a setting
-// (on by default); switched off, it still comes for "/" and stays for as long as it narrows the feed. Search has its
-// own row (search-bar.ts).
+// row of quiet toggles, one per kind of news. Other feeds: the filter row. Whether the row is there is the tab's choice
+// or a setting (bar-choice.ts); hidden, it still comes for "/" and stays for as long as it narrows the feed. Search
+// has its own row (search-bar.ts), always there.
 
 import type { NotificationType, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
 import { pressed, typing } from '../shared/keys.ts';
+import { createBarChoice } from './bar-choice.ts';
 import { rich } from './can.ts';
 import { type Filter, filterBar, filterNarrows, filterQuery } from './filter-bar.ts';
 import { TYPES } from './notification-types.ts';
@@ -19,6 +20,8 @@ export type BarState = {
   filter?: Filter;
   /** Notifications: the kinds picked (none picked: everything). */
   only?: string[];
+  /** This tab's own choice to show or hide the row; absent: the setting's. */
+  row?: boolean;
 };
 
 /** The notification types a pick stands for (nothing picked: no narrowing). Pure, tested. */
@@ -71,18 +74,11 @@ export function mountFeedBar(o: {
   slot.addEventListener('focusout', release);
   slot.addEventListener('click', release);
   slot.addEventListener('close', release, true);
-  const wanted = (): boolean => env.settings.get().showFilters;
-  let was = wanted();
-  /** Draws the row again when the setting that shows it changes. */
-  const follow = (draw: () => void): (() => void) =>
-    env.settings.subscribe(() => {
-      if (was !== wanted()) (was = wanted()), draw();
-    });
 
   if (kind === 'notifications') {
     const draw = (): void => {
       const only = state.only ?? [];
-      if (!wanted() && !only.length) return put(null);
+      if (!choice.wanted() && !only.length) return put(null);
       const toggle = (id: string) => (): void => {
         state.only = only.includes(id) ? only.filter((x) => x !== id) : [...only, id];
         o.save();
@@ -109,8 +105,22 @@ export function mountFeedBar(o: {
         ),
       );
     };
+    const choice = createBarChoice({
+      env,
+      slot,
+      state,
+      save: o.save,
+      draw,
+      narrows: () => Boolean(state.only?.length),
+      clear() {
+        state.only = [];
+        o.save();
+        draw();
+        o.reopen();
+      },
+    });
     draw();
-    return follow(draw);
+    return choice.dispose;
   }
   if (!BARRED.has(kind)) return () => undefined;
 
@@ -130,7 +140,7 @@ export function mountFeedBar(o: {
     deferred = false;
     keepDrafts();
     const f = filter();
-    if (!wanted() && !f.shown && !filterNarrows(f)) return put(null);
+    if (!choice.wanted() && !f.shown && !filterNarrows(f)) return put(null);
     put(
       filterBar(
         f,
@@ -187,8 +197,17 @@ export function mountFeedBar(o: {
   };
   window.addEventListener('keydown', key);
   el.tabIndex = -1;
+  const choice = createBarChoice({
+    env,
+    slot,
+    state,
+    save: o.save,
+    draw,
+    narrows: () => filterNarrows(filter()),
+    clear,
+    forget: () => void (state.filter = { ...state.filter, shown: false, open: false }),
+  });
   draw();
-  const off = follow(draw);
   // The engine says what it understands after the first rows were asked for: a filter is then asked again in full.
   // Compare the whole query, not only narrowing: notifications flowing into Home narrow nothing, yet a Home asked
   // for before the engine spoke lacked them until the reader touched the filter (owner, 2026-11-30).
@@ -210,7 +229,7 @@ export function mountFeedBar(o: {
     openPicker()?.close(),
     clearTimeout(redrawTimer),
     current?.dispose?.(),
-    off(),
+    choice.dispose(),
     offInfo(),
     offWho(),
     offVisible(),

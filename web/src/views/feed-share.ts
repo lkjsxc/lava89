@@ -7,6 +7,11 @@ import type { FeedState } from './feed-state.ts';
 import { copy } from './parts.ts';
 import type { ViewDef, ViewEnv } from './registry.ts';
 
+/** What every part of a view adds to its tile's menu now. */
+export const menuItems = (
+  parts?: ReadonlyMap<string, () => readonly MenuItem[]>,
+): readonly MenuItem[] => [...(parts?.values() ?? [])].flatMap((items) => items());
+
 export function shareMenu(
   env: Pick<ViewEnv, 'engine' | 'layer'>,
   def: ViewDef | undefined,
