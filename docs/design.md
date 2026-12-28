@@ -422,7 +422,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The label reads valid UTF-8 escapes as text except spaces, controls and `/?#&=%+`. It drops the trailing slash, empty query or fragment,
   `utm_*`, `fbclid`, `gclid`, `igsh`, `igshid`, `si`, `ref_src`, and `s` and `t` on X and Twitter. The destination and tooltip keep the original.
   Links wrap anywhere. A bare URL ends before surrounding non-ASCII text or closing punctuation. A full path component with a valid
-  NIP-19 public reference opens as a mention, quote or address. The same applies to bare tokens at word starts.
+  NIP-19 public reference opens as a mention, quote or address.
+  A bare note1, nevent1 or naddr1 (no `nostr:`) is not a quote (owner Post 434032): the whole string stays as its author wrote it and is a
+  link that opens the post, with no card, name or quote mark. Only `nostr:` (NIP-27), a q tag or a web link to the post draws a card. A bare person is a mention.
   A leading @ is part of a person mention. Markdown links with an author label keep that label.
 - Links have up to two distinct 88px cards below text and media, at most 560px wide, aligned with the text, in link order, in the
   quoted-note surface: raised, hairline, 8px corners. Loading reserves the same

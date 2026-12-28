@@ -87,6 +87,7 @@ pub(super) fn parts(
                     segments.push(super::references::inline(Some(store), bech32, *covered));
                 }
             }
+            Segment::Written { text } => segments.push(super::references::written(text)),
             Segment::ProfileQuote { bech32 } => {
                 if !embedded
                     && let Some(quote) = super::references::address_card(store, bech32, false)

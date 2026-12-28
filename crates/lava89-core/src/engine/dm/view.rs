@@ -167,6 +167,7 @@ pub(super) fn segments(text: &str, tags: &[Vec<String>]) -> Vec<Value> {
             | Segment::Video(url)
             | Segment::Audio(url) => link(&url),
             Segment::Ref(bech32) => references::inline(None, &bech32, false),
+            Segment::Written(text) => references::written(&text),
             Segment::Mention(key) => json!({"k":"mention","pubkey":key,
             "name":lava89_protocol::encode_npub(&key).unwrap_or_default()}),
             Segment::Quote { id, reference, .. } => {

@@ -53,9 +53,10 @@ fn visible_addresses_dial_cold_hints_and_release_the_read_on_close() -> TestResu
         kind: 30023,
         relays: Some(vec![hint.into()]),
     })?;
-    engine
-        .store
-        .insert(event(&key, 1, &format!("Address {address}"), &[]), None);
+    engine.store.insert(
+        event(&key, 1, &format!("Address nostr:{address}"), &[]),
+        None,
+    );
     engine.input(
         Input::Configure {
             relays: vec![live.into()],
@@ -170,7 +171,10 @@ fn a_scoped_mute_covers_address_content_and_keeps_quote_order() -> TestResult {
     let note = event(
         &viewer,
         1,
-        &format!("A sentence\n{} {address} ", encode_note(&quote.id)?),
+        &format!(
+            "A sentence\nnostr:{} nostr:{address} ",
+            encode_note(&quote.id)?
+        ),
         &[],
     );
     let mutes = event(&viewer, 10000, "", &[&["p", &target.pubkey]]);

@@ -54,6 +54,9 @@ pub enum Inline {
         text: String,
         #[serde(skip_serializing_if = "Option::is_none")]
         fallback: Option<crate::content::references::Fallback>,
+        /// The author wrote the bare string: it is drawn as written and never becomes a card.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        written: bool,
     },
 }
 

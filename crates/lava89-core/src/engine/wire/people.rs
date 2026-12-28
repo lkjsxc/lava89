@@ -147,6 +147,7 @@ pub(super) fn profile(e: &Engine, p: &str, account: Option<&str>, weight: u64) -
             Quote { id, reference, .. } => {
                 super::references::inline_note(Some(store), &id, reference.as_deref())
             }
+            Written(text) => super::references::written(&text),
             Ref(bech32) => super::references::inline(Some(store), &bech32, false),
             Emoji { code, url } => super::emoji::inline(store, metadata.as_deref(), &code, &url),
             _ => json!({"k":"text","text":""}),

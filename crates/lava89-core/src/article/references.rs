@@ -7,6 +7,7 @@ fn inline(parts: &mut [Inline], store: &Store) {
             bech32,
             text,
             fallback,
+            ..
         } = part
             && fallback.is_some()
         {

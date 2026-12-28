@@ -35,6 +35,7 @@ fn card(e: &Engine, bech32: &str, account: Option<&str>, scope: Option<&Query>) 
 fn walk(value: &mut Value, give: &mut dyn FnMut(&str) -> Option<Value>) {
     match value {
         Value::Array(list) => list.iter_mut().for_each(|v| walk(v, give)),
+        Value::Object(fields) if fields.get("written").is_some() => {}
         Value::Object(fields) if fields.get("k").is_some_and(|k| k == "ref") => {
             let Some(bech32) = fields
                 .get("bech32")

@@ -5,6 +5,7 @@ use lava89_protocol::{NostrEntity, decode_nip19, hashtag_break, hashtag_letter};
 
 mod links;
 mod noise;
+use links::{bare_segment, nostr_segment};
 pub(crate) use links::{link_label, web_reference};
 pub use noise::looks_like_noise;
 pub(crate) mod references;
@@ -34,6 +35,8 @@ pub enum Segment {
         reference: Option<String>,
     },
     Ref(String),
+    /// A note1, nevent1 or naddr1 without `nostr:`. Its author wrote the string, not a quote (owner Post 434032).
+    Written(String),
     Hashtag(String),
     Emoji {
         code: String,
@@ -121,25 +124,6 @@ pub(crate) fn decode_public(entity: &str) -> Option<NostrEntity> {
         .flatten()
 }
 
-fn nostr_segment(entity: &str) -> Option<Segment> {
-    Some(match decode_public(entity)? {
-        NostrEntity::Npub(pubkey) => Segment::Mention(pubkey),
-        NostrEntity::Nprofile(pointer) => Segment::Mention(pointer.pubkey),
-        NostrEntity::Note(id) => Segment::Quote {
-            id,
-            relays: vec![],
-            reference: Some(entity.to_owned()),
-        },
-        NostrEntity::Nevent(pointer) => Segment::Quote {
-            id: pointer.id,
-            relays: pointer.relays.unwrap_or_default(),
-            reference: Some(entity.to_owned()),
-        },
-        NostrEntity::Naddr(_) => Segment::Ref(entity.to_ascii_lowercase()),
-        _ => return None,
-    })
-}
-
 fn may_contain_parts(content: &str) -> bool {
     content.bytes().any(|byte| matches!(byte, b':' | b'#')) || has_reference_prefix(content)
 }
@@ -196,7 +180,7 @@ pub fn segments(content: &str, emoji: &[(String, String)]) -> Vec<Segment> {
         } else if nostr {
             trimmed.get(6..).and_then(nostr_segment)
         } else if bare {
-            nostr_segment(trimmed.strip_prefix('@').unwrap_or(trimmed))
+            bare_segment(trimmed.strip_prefix('@').unwrap_or(trimmed))
         } else if at_word_start && ch == '#' && trimmed.len() > 1 {
             let tag = &trimmed[1..];
             tag.chars()

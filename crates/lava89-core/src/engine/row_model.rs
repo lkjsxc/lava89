@@ -26,6 +26,10 @@ pub enum Segment {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         covered: bool,
     },
+    /// A reference written without `nostr:`, kept as its author wrote it.
+    Written {
+        text: String,
+    },
     ProfileQuote {
         bech32: String,
     },
