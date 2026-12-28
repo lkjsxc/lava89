@@ -695,6 +695,7 @@ export const en = {
   'search.languages': 'Language',
   'search.tags': 'Tags',
   'search.addTag': 'Add a hashtag',
+  'search.help': 'How to write a search',
   'search.cycle': 'Each press switches between only, leave out and any.',
   'search.state.any': '{v}: any',
   'search.state.only': '{v}: only',
@@ -1761,6 +1762,9 @@ export const en = {
   'docs.about': 'Version and licence',
   'docs.keys': 'Keys and safety',
   'docs.relays': 'Relays',
+  'docs.search': 'Searching',
+  'docs.search.b':
+    'Search takes one line. Write words, add conditions, and put - before anything you want left out. Under the line, each condition is shown in words; press one to turn it round or remove it. “Filter” sets the same conditions without typing.\n\n## Examples\n- coffee -has:image: notes about coffee without pictures\n- from:me since:30d: what you wrote in the past 30 days\n- from:follows has:video: videos from people you follow\n- lightning -from:bob: notes about lightning, except those by bob\n- is:article lang:ja: articles in Japanese\n\n## Words\n- words: notes that contain every word\n- "a phrase": notes that contain it exactly\n- #cat or tag:cat: notes with that hashtag\n\n## Conditions\n- from: and to: a name, an npub, a NIP-05 name or me. from: also takes follows\n- is: post, reply, repost, article\n- has: image, video, media, link\n- lang: a language code such as ja or en\n- since: and until: 2026-12-28, 2026-12, 2026, 7d or 24h\n\nA comma means either: has:image,video. Quotes hold a value with spaces: from:"two words".\n\n## Good to know\nRelays do the searching, and each one knows only the notes it holds, so a note may exist and still not be found. Relays cannot leave things out; lava89 does that with what they send back. With exclusions alone, only the newest notes are looked through.',
   'docs.filters': 'Filters',
   'docs.shortcuts': 'Shortcuts',
   'docs.hints': 'Link hints',

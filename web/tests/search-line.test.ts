@@ -31,9 +31,9 @@ it('has words for every key, value and exclusion in both languages', () => {
     expect(all.join()).not.toMatch(/undefined|search\./);
   }
   expect(said('since:2026-12 has:image,video -is:reply -猫')).toEqual([
-    '2026/12 以降',
-    '画像|動画 あり',
-    '返信 を除く',
+    '2026/12以降',
+    '画像|動画あり',
+    '返信を除く',
     '「猫」を除く',
   ]);
 });

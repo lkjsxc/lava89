@@ -54,7 +54,7 @@ Engine (`crates/`):
 - [wallet-withdraw.md](wallet-withdraw.md): Lightning withdrawal and durable melt settlement.
 - [engine-zap-verification.md](engine-zap-verification.md): zap integration gates and runtime regressions.
 - [protocol3.md](protocol3.md): rich filters, notifications, profile kinds and gates.
-- [search.md](search.md): retained people, note-only windows, language arrays and verification.
+- [search-line.md](search-line.md): what can be typed in Search; [search.md](search.md): retained people, note-only windows, language arrays.
 - [unavailable-reposts.md](unavailable-reposts.md): note quota, Fresh and owned target hydration evidence.
 - [status.md](status.md): what works, what does not, next steps in order.
 - [status-messages.md](status-messages.md): preserved 2026-11-16 keys and messages status.

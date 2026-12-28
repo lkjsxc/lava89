@@ -70,7 +70,12 @@ export function mountSearchBar(o: {
     paint();
     apply();
   };
-  const panel = createSearchPanel({ line, change, signedIn: () => !!env.engine.me() });
+  const panel = createSearchPanel({
+    line,
+    change,
+    signedIn: () => !!env.engine.me(),
+    help: () => env.open('docs', { page: 'search' }, { from: el }),
+  });
 
   /** After a chip changed its piece the keyboard stays in the row, or goes to the panel's button; never into the
    * field, which would raise a phone's keyboard. */

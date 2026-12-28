@@ -25,6 +25,7 @@ export function createSearchPanel(o: {
   line(): string;
   change(line: string): void;
   signedIn(): boolean;
+  help(): void;
 }) {
   const painters: ((s: Search) => void)[] = [];
   const row = (label: Key, ...body: HTMLElement[]): HTMLElement =>
@@ -142,7 +143,12 @@ export function createSearchPanel(o: {
         day('until', 'end', 'filter.end'),
       ),
     ),
-    h('div', { class: 'muted shelp' }, t('search.cycle')),
+    h(
+      'div',
+      { class: 'muted shelp' },
+      t('search.cycle'),
+      h('button', { type: 'button', class: 'lnk', onclick: o.help }, t('search.help')),
+    ),
   );
   return {
     el,

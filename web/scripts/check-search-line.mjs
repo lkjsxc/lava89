@@ -121,6 +121,13 @@ async function panel(page, snap) {
   assert.ok(!(await field(page).inputValue()).includes('is:'));
   await page.locator(`${view} .stoggle`).click();
   assert.ok(await page.locator(`${view} .spanel`).isHidden());
+  await page.locator(`${view} .stoggle`).click();
+  await choice('How to write a search').click();
+  await page
+    .locator('.pane.cur .view[data-kind="docs"]:visible')
+    .getByText('what you wrote in the past 30 days')
+    .waitFor();
+  await snap('docs');
 }
 
 async function sizes(page, width) {
@@ -189,7 +196,7 @@ try {
     } catch (error) {
       const [page] = context.pages();
       if (shots) await page?.screenshot({ path: join(shots, `failed-${width}.png`) });
-      console.error(`failed at ${width}px ${path}\n${await page?.locator(view).innerText()}`);
+      console.error(`failed at ${width}px ${path}\n${String(error.message).slice(0, 600)}`);
       throw error;
     } finally {
       await context.close();

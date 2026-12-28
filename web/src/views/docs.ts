@@ -61,6 +61,7 @@ export const DOC_TREE: readonly { readonly title: Key; readonly pages: readonly 
       { id: 'keys', ...text('docs.keys', 'docs.keys.b') },
       { id: 'dm', ...text('docs.dm', 'docs.dm.b') },
       { id: 'relays', ...text('docs.relays', 'docs.relays.b') },
+      { id: 'search', ...text('docs.search', 'docs.search.b') },
       {
         id: 'filters',
         title: 'docs.filters',

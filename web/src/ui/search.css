@@ -23,6 +23,7 @@
 .sdays { display: grid; flex-basis: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 8px; }
 @media (pointer: fine) { .spanel input { font-size: 13px; } }
 .shelp { font-size: 12px; }
+.shelp > .lnk { margin-inline-start: 8px; white-space: nowrap; }
 @media (pointer: coarse) {
   .stoggle { height: 40px; padding: 0 12px; }
   .schip { min-height: 36px; padding-inline: 12px; border-radius: 18px; }
