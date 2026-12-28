@@ -121,7 +121,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
       shown,
       profileState(sstate, profilePending),
       atBottom && !nav.usesHistory(),
-      kind === 'search' && !state.text,
+      kind === 'search' && !state.text?.trim(),
       env.engine.accountState?.get().phase === 'failed',
       drafts?.visible() ?? false,
       kind === 'profile' ? query().show : kind,
@@ -201,7 +201,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
       },
       state(s) {
         sstate = s;
-        options?.status(s), kinds?.status?.(s);
+        options?.status(s), kinds?.status?.(s), bar.status?.(s);
         thread ? sync() : showState();
         if (s.privateLists?.phase === 'ready') follow();
       },

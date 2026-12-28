@@ -1,8 +1,9 @@
 // The first row of a feed's content: it scrolls away with the rows and never floats over them. Notifications: a
 // row of quiet toggles, one per kind of news. Other feeds: the filter row. Whether the row is there is a setting
-// (on by default); switched off, it still comes for "/" and stays for as long as it narrows the feed.
+// (on by default); switched off, it still comes for "/" and stays for as long as it narrows the feed. Search has its
+// own row (search-bar.ts).
 
-import type { NotificationType } from '../engine/protocol.ts';
+import type { NotificationType, SubState } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
@@ -11,6 +12,7 @@ import { rich } from './can.ts';
 import { type Filter, filterBar, filterNarrows, filterQuery } from './filter-bar.ts';
 import { TYPES } from './notification-types.ts';
 import type { ViewEnv } from './registry.ts';
+import { mountSearchBar } from './search-bar.ts';
 
 export type BarState = {
   text?: string;
@@ -25,7 +27,7 @@ export const typesQuery = (only: readonly string[] = []): NotificationType[] | u
   return types.length ? types : undefined;
 };
 
-const BARRED = new Set(['their-home', 'home', 'global', 'hashtag', 'bookmarks', 'search', 'relay']);
+const BARRED = new Set(['their-home', 'home', 'global', 'hashtag', 'bookmarks', 'relay']);
 
 export function mountFeedBar(o: {
   kind: string;
@@ -35,8 +37,9 @@ export function mountFeedBar(o: {
   env: ViewEnv;
   save(): void;
   reopen(): void;
-}): () => void {
+}): (() => void) & { status?(s: SubState): void } {
   const { kind, el, slot, state, env } = o;
+  if (kind === 'search') return mountSearchBar(o);
   let current: (HTMLElement & { dispose?: () => void }) | null = null;
   const openPicker = () => slot.querySelector<HTMLDialogElement>('.period-picker[open]');
   /** Replaces the bar; what is being read stays where it is, and the keyboard stays on the control it was on. */
@@ -111,8 +114,7 @@ export function mountFeedBar(o: {
   }
   if (!BARRED.has(kind)) return () => undefined;
 
-  const search = kind === 'search';
-  const filter = (): Filter => ({ ...state.filter, ...(search ? { text: state.text } : {}) });
+  const filter = (): Filter => ({ ...state.filter });
   let applied = JSON.stringify(filterQuery(filter(), rich(env.engine)));
   const input = (): HTMLInputElement | null => slot.querySelector('input');
   const draw = (): void => {
@@ -128,14 +130,13 @@ export function mountFeedBar(o: {
     deferred = false;
     keepDrafts();
     const f = filter();
-    if (!search && !wanted() && !f.shown && !filterNarrows(f)) return put(null);
+    if (!wanted() && !f.shown && !filterNarrows(f)) return put(null);
     put(
       filterBar(
         f,
-        search ? 'filter.search' : 'filter.query',
+        'filter.query',
         (next, typed, apply = true) => {
-          if (search) state.text = next.text;
-          state.filter = search ? { ...next, text: undefined } : next;
+          state.filter = next;
           o.save();
           const full = rich(env.engine);
           if (!apply) return;
@@ -146,7 +147,7 @@ export function mountFeedBar(o: {
           if (narrowed) o.reopen();
         },
         () => show(false),
-        search ? undefined : clear,
+        clear,
         {
           rich: rich(env.engine),
           news:
@@ -187,7 +188,6 @@ export function mountFeedBar(o: {
   window.addEventListener('keydown', key);
   el.tabIndex = -1;
   draw();
-  if (search && !state.text) input()?.focus({ preventScroll: true });
   const off = follow(draw);
   // The engine says what it understands after the first rows were asked for: a filter is then asked again in full.
   // Compare the whole query, not only narrowing: notifications flowing into Home narrow nothing, yet a Home asked

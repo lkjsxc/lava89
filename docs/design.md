@@ -621,6 +621,13 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The calendar button opens a desktop popover or a phone sheet with a day grid and an optional clock.
   Escape and an outside press discard picker edits. A missing local time during a clock change is refused.
   A repeated local time chooses its earlier instant.
+- Search (owner Post 436891) is one typed line, and that line is the only state; the grammar is in [search-line.md](search-line.md).
+  Under it stands a chip for each condition, in words, with the person's face and name even where the line holds an npub.
+  Plain words get no chip, since the field shows them. A dashed chip leaves something out. Pressing a chip offers only,
+  leave out and remove. One quiet line under the chips says what was not understood, that nobody has that name, or that
+  only the newest notes can be looked through. It never comments on the piece being typed, never turns red and never
+  blocks. Filter opens the panel: people, kind, what a note holds, language, tags and period. A choice goes from any to
+  only to left out, and changes only its own piece of the line. Older tabs and links carry their controls into the line.
 - A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All, Relays, Zaps and Napplets. Posts always includes reposts (owner, 2026-11-28). A comment (kind 1111) answers something, so it is under Replies, and it goes wherever a reply goes: Home, Global, search, hashtags, Activity and the reply counts (owner Post 433960). `thread::parent` is the one rule for what a post answers, also for a first reply that names its parent as `root` alone. Choices wrap in order, up to four visible rows; a taller bar scrolls vertically and passes scroll at its end to the feed.
   Only a top or bottom edge with hidden rows fades by 12px.
   The selected tab is revealed on mount or selection; header replacements and returning to a hidden tab preserve the reader's vertical bar position.

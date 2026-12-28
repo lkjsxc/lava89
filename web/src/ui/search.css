@@ -1,0 +1,32 @@
+/* Search tab: the query line, its conditions in words, one quiet notice, and the panel that writes into the line. */
+.stoggle { flex: none; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.stoggle:hover, .stoggle.on { color: var(--fg); background: var(--raised); }
+.schips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.schips[hidden], .snotice[hidden], .spanel[hidden] { display: none; }
+.schip { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; min-height: 24px; box-sizing: border-box; font-size: 12.5px; line-height: 1.4; white-space: nowrap; }
+.schip .svalue { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
+.schip .sword { flex: none; }
+.sfaces { display: inline-flex; flex: none; }
+.sfaces > .av { width: 16px; height: 16px; font-size: 9px; }
+.sfaces > .av + .av { margin-inline-start: -5px; box-shadow: 0 0 0 1.5px var(--bg); }
+/* Left out: a dashed edge; the words say it too. Not used: dashed and faint. */
+.schip.out, .schip.none, .spanel .chip.out { border-style: dashed; }
+.schip.none .svalue { color: var(--faint); }
+.spanel .chip.out { color: var(--faint); text-decoration: line-through; }
+.spanel .chip.on { border-color: var(--accent); background: var(--wash); color: var(--fg); }
+.snotice { margin-top: 6px; font-size: 12.5px; line-height: 1.5; }
+.snotice > .lnk { margin-inline-start: 8px; }
+.schoices { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.spanel .prow { flex-wrap: nowrap; align-items: flex-start; }
+.spanel .prow > .muted:first-child { padding-top: 3px; }
+.spanel .chip[hidden] { display: none; }
+.sdays { display: grid; flex-basis: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 8px; }
+@media (pointer: fine) { .spanel input { font-size: 13px; } }
+.shelp { font-size: 12px; }
+@media (pointer: coarse) {
+  .stoggle { height: 40px; padding: 0 12px; }
+  .schip { min-height: 36px; padding-inline: 12px; border-radius: 18px; }
+  .spanel .chip { min-height: 36px; padding-inline: 12px; border-radius: 18px; }
+  .spanel .padd { height: 36px; }
+  .spanel .prow > .muted:first-child { padding-top: 8px; }
+}
