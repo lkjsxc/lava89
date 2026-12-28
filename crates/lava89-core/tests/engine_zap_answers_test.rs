@@ -104,7 +104,7 @@ fn a_zaps_thread_asks_the_relays_for_its_answers() {
         // The second answer names the first, so it is asked for once the first is here.
         for (wanted, here) in [(&first, None), (&second, Some(&first))] {
             let (mut reader, _) = zapped(&held, named);
-            for event in here {
+            if let Some(event) = here {
                 reader.store.insert(event.clone(), None);
             }
             assert!(
