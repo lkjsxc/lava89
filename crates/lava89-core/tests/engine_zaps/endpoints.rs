@@ -18,7 +18,7 @@ fn lnurl_roundtrip_accepts_uppercase_but_rejects_bad_checksum_and_scheme() {
 #[test]
 fn profile_binding_is_verified_current_and_canonical() {
     let mut store = Store::new(8);
-    profile(&mut store, 2, "alice@LN.TEST", 1);
+    profile(&mut store, 2, "Alice@LN.TEST", 1);
     let bound = binding(&store, &key(2).public_key()).unwrap();
     assert_eq!(bound.endpoint, "https://ln.test/.well-known/lnurlp/alice");
     assert_eq!(bound.address.as_deref(), Some("alice@ln.test"));
@@ -67,7 +67,6 @@ fn private_destinations_and_unsafe_address_characters_are_rejected() {
         "alice@ln.test:8443",
         "alice@ln.test?x=1",
         "alice@ln.test#fragment",
-        "ALICE@ln.test",
         "alice@@ln.test",
     ] {
         let mut store = Store::new(8);
@@ -135,22 +134,27 @@ fn unknown_metadata_entries_can_contain_non_string_json() {
     assert!(provider(bound, &response, 100).is_ok());
 }
 
+/// Shapes that real wallet servers answer with (sampled 2026-12-28). The first is every Primal wallet.
 #[test]
-fn lightning_address_tags_allow_the_services_canonical_base_identifier() {
-    let mut store = Store::new(8);
-    profile(&mut store, 2, "alice+receipt@LN.TEST", 1);
+fn real_servers_leave_out_or_forward_the_address_and_write_null() {
+    let (store, _, _) = setup();
     let bound = binding(&store, &key(2).public_key()).unwrap();
-    let mut response = response(&bound, 4);
-    let mut value: Value = serde_json::from_str(&response.body).unwrap();
-    value["metadata"] = json!(
-        json!([
-            ["text/plain", "tagged fixture"],
-            ["text/identifier", "alice@LN.TEST"]
-        ])
-        .to_string()
-    );
-    response.body = value.to_string();
-    assert!(provider(bound, &response, 100).is_ok());
+    let plain = json!(["text/plain", "sats for alice@ln.test"]);
+    let forwarded = json!([plain, ["text/identifier", "bob@wallet.test"]]);
+    for (field, value) in [
+        ("metadata", json!(json!([plain]).to_string())),
+        ("metadata", json!(forwarded.to_string())),
+        ("payerData", Value::Null),
+        ("payerData", json!({"name":{"mandatory":false},"auth":null})),
+        ("commentAllowed", Value::Null),
+    ] {
+        let mut response = response(&bound, 4);
+        let mut body: Value = serde_json::from_str(&response.body).unwrap();
+        body[field] = value;
+        response.body = body.to_string();
+        let answer = provider(bound.clone(), &response, 100);
+        assert!(answer.is_ok(), "{field}: {}", body[field]);
+    }
 }
 
 #[test]

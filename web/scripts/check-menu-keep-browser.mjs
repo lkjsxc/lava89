@@ -299,10 +299,16 @@ try {
           await page.waitForTimeout(450);
           await pick();
           await open();
+          // A list that scrolls by itself closes nothing (owner Post 435251): only a hand does, as above.
           await view.evaluate((node) => {
-            node.scrollTop = node.scrollTop > 10 ? 0 : node.scrollHeight;
+            node.scrollTop += node.scrollTop > 10 ? -9 : 9;
           });
-          await menu.waitFor({ state: 'detached' });
+          await page.waitForTimeout(200);
+          assert.equal(
+            await menu.count(),
+            1,
+            `${width} ${kind}: the list's own scroll closed the menu`,
+          );
         }
       } finally {
         await context.close();

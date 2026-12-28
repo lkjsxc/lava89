@@ -2749,14 +2749,21 @@ try {
   const launched = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   browser = launched;
   // Close any contexts left by a failed step before the next independent step.
-  const runStep = (name: string, run: () => Promise<void>) =>
-    step(name, async () => {
-      try {
-        await run();
-      } finally {
-        await Promise.all(launched.contexts().map((ctx) => ctx.close()));
-      }
-    });
+  // --steps=place,live runs only those of the full list, so that parts can run side by side.
+  const chosen = process.argv
+    .find((a) => a.startsWith('--steps='))
+    ?.slice(8)
+    .split(',');
+  const runStep = async (name: string, run: () => Promise<void>) =>
+    chosen && !chosen.includes(name)
+      ? undefined
+      : step(name, async () => {
+          try {
+            await run();
+          } finally {
+            await Promise.all(launched.contexts().map((ctx) => ctx.close()));
+          }
+        });
   const openPath = (
     path: string,
     given: Record<string, unknown>,

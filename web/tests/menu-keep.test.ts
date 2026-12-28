@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { h } from '../src/shared/h.ts';
 import { bindRowPointer } from '../src/views/row-pointer.ts';
 import { createRowMenuAnchor } from '../src/wm/menu-row-anchor.ts';
-import { correctMenuScroll, openMenu, popoverOpen } from '../src/wm/menus.ts';
+import { menuRowKey, openMenu, openPopover, popoverOpen } from '../src/wm/menus.ts';
 
 function note(key: string, id = key) {
   return h('article', { 'data-key': key, 'data-note': id }, h('button', { class: 'a-more' }));
@@ -67,22 +67,52 @@ it('does not retarget a grouped activity menu to another act in the same row', (
   expect(tracked.resolve()).toBeUndefined();
 });
 
-it('consumes only the matching scroll correction from its own view', () => {
-  const { button, view, list } = fixture();
-  const tracked = createRowMenuAnchor(button)!;
-  const capture = tracked.captureScroll();
-  view.scrollTop = 100;
-  capture();
-  const event = (type: string, target: HTMLElement) => ({ type, target }) as unknown as Event;
-  expect(tracked.correctedScroll(event('wheel', view))).toBe(false);
-  expect(tracked.correctedScroll(event('scroll', list))).toBe(false);
-  expect(tracked.correctedScroll(event('scroll', view))).toBe(true);
-  expect(tracked.correctedScroll(event('scroll', view))).toBe(false);
-  const next = tracked.captureScroll();
-  view.scrollTop = 200;
-  next();
-  view.scrollTop = 220;
-  expect(tracked.correctedScroll(event('scroll', view))).toBe(false);
+/** What an arrival does to a list: the scroll moves to keep the reader's place, then the row is drawn anew. */
+async function arrival(view: HTMLElement, row?: HTMLElement, next?: HTMLElement) {
+  await new Promise((r) => requestAnimationFrame(r));
+  view.scrollTop += 100;
+  view.dispatchEvent(new Event('scroll'));
+  if (row && next) row.replaceWith(next);
+  await new Promise((r) => requestAnimationFrame(r));
+}
+
+it('keeps a menu without a row open while a list moves by itself; a wheel outside closes it', async () => {
+  const { button, view, layer } = fixture();
+  openMenu(layer, button, [{ label: 'x', run: () => {} }]);
+  await arrival(view);
+  expect(popoverOpen()).toBe(true);
+  view.dispatchEvent(new Event('wheel', { bubbles: true }));
+  expect(popoverOpen()).toBe(false);
+});
+
+it('keeps a panel and what is typed in it when its row is drawn anew or leaves the list', async () => {
+  const smile = () =>
+    h('article', { 'data-key': 'a', 'data-note': 'a' }, h('button', { class: 'act a-smile' }));
+  const { row, view, layer } = fixture();
+  const first = smile();
+  row.replaceWith(first);
+  const field = h('input');
+  const button = first.querySelector('button')!;
+  button.focus();
+  openPopover(layer, button, h('div', null, field), { panel: true, followRow: true });
+  field.focus();
+  field.value = 'cat';
+  const next = smile();
+  await arrival(view, first, next);
+  expect(popoverOpen()).toBe(true);
+  expect(menuRowKey(view)).toBe('a');
+  expect(document.activeElement).toBe(field);
+  expect(field.value).toBe('cat');
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  expect(document.activeElement).toBe(next.querySelector('button'));
+
+  openPopover(layer, next.querySelector('button')!, h('div', null, field), {
+    panel: true,
+    followRow: true,
+  });
+  next.remove();
+  await arrival(view);
+  expect(popoverOpen()).toBe(true);
 });
 
 it('keeps the menu and focused item, restores focus to the replacement, and dismisses on removal', async () => {
@@ -98,7 +128,7 @@ it('keeps the menu and focused item, restores focus to the replacement, and dism
   const second = menu.querySelectorAll('button')[1]!;
   second.focus();
   await new Promise((r) => requestAnimationFrame(r));
-  correctMenuScroll(view, 100);
+  view.scrollTop = 100;
   view.dispatchEvent(new Event('scroll'));
   expect(popoverOpen()).toBe(true);
   const replacement = note('a');

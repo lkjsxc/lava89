@@ -130,6 +130,18 @@ describe('planFlow: posts named in the words', () => {
     expect(read(planFlow(list).pieces)).toEqual(['[a]', 'and … again']);
   });
 
+  it('keeps a string written without nostr: whole, beside its own line and before a card', () => {
+    const plain: Segment = { k: 'ref', bech32: 'nevent1x', text: 'nevent1x', written: true };
+    expect(planFlow([text('An address:\n'), plain]).pieces).toEqual([
+      { k: 'words', segments: [text('An address:\n'), plain] },
+    ]);
+    const quoted = { ...ok('a'), place: 1 };
+    expect(planFlow([plain], [quoted]).pieces).toEqual([
+      { k: 'words', segments: [plain] },
+      { k: 'quote', quote: quoted },
+    ]);
+  });
+
   it('keeps a profile named inside a sentence as a word of it', () => {
     const who: Quote = {
       ...ok('p'),

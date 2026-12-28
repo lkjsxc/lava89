@@ -100,31 +100,35 @@ fn rows(engine: &Engine, query: Value, source: &str) -> Vec<Value> {
         .collect()
 }
 
+/// The `e` tags as (event, mark).
+fn marked(event: &UnsignedNostrEvent) -> Vec<(&str, &str)> {
+    let named = event.tags.iter().filter(|t| t[0] == "e");
+    named.map(|t| (t[1].as_str(), t[3].as_str())).collect()
+}
+
 #[test]
-fn a_reply_is_a_comment_to_the_zapper_in_the_zapped_notes_conversation() {
+fn a_reply_is_a_note_to_the_zapper_in_the_zapped_notes_conversation() {
     let (mut engine, receipt, target) = zapped(false, false);
     let Target::Event { id: note } = target else {
         panic!("a note was zapped");
     };
     let sent = reply(&mut engine, 2, &receipt.id).unwrap();
-    assert_eq!((sent.kind, sent.content.as_str()), (1111, "thanks"));
-    assert_eq!(values(&sent, "E"), [note.as_str()]);
-    assert_eq!(values(&sent, "K"), ["1"]);
-    assert_eq!(values(&sent, "P"), [key(2).public_key().as_str()]);
-    assert_eq!(values(&sent, "e"), [receipt.id.as_str()]);
-    assert_eq!(values(&sent, "k"), ["9735"]);
-    // The zapper, never the wallet server whose key signed the receipt.
+    assert_eq!((sent.kind, sent.content.as_str()), (1, "thanks"));
+    let line = [(note.as_str(), "root"), (receipt.id.as_str(), "reply")];
+    assert_eq!(marked(&sent), line);
+    // The zapper, never the wallet server whose key signed the receipt, nor the writer.
     assert_eq!(values(&sent, "p"), [key(1).public_key().as_str()]);
+    // Somebody else's answer also tells the author of the zapped note.
+    let other = reply(&mut engine, 3, &receipt.id).unwrap();
+    assert_eq!(values(&other, "p"), [1, 2].map(|k| key(k).public_key()));
 
-    // The answer to that answer stays in the same conversation.
+    // The answer to that answer is an ordinary reply in the same conversation.
     let first = signed_by(2, &sent, 130);
     engine.store.insert(first.clone(), None);
     let next = reply(&mut engine, 1, &first.id).unwrap();
-    assert_eq!(next.kind, 1111);
-    assert_eq!(values(&next, "E"), [note.as_str()]);
-    assert_eq!(values(&next, "e"), [first.id.as_str()]);
-    assert_eq!(values(&next, "k"), ["1111"]);
-    assert_eq!(values(&next, "p"), [key(2).public_key().as_str()]);
+    assert_eq!(next.kind, 1);
+    assert_eq!(marked(&next), [line[0], (first.id.as_str(), "reply")]);
+    assert!(values(&next, "p").contains(&key(2).public_key().as_str()));
 }
 
 #[test]
@@ -135,9 +139,7 @@ fn a_profile_zap_is_its_own_conversation() {
     let focus = &rows(&engine, query, "t")[0];
     assert_eq!(focus["selfAct"]["recipient"]["pubkey"], key(2).public_key());
     let sent = reply(&mut engine, 2, &receipt.id).unwrap();
-    assert_eq!(values(&sent, "E"), [receipt.id.as_str()]);
-    assert_eq!(values(&sent, "K"), ["9735"]);
-    assert_eq!(values(&sent, "P"), [key(1).public_key().as_str()]);
+    assert_eq!(marked(&sent), [(receipt.id.as_str(), "root")]);
     assert_eq!(values(&sent, "p"), [key(1).public_key().as_str()]);
 }
 
@@ -235,7 +237,6 @@ fn the_zapper_is_told_of_a_reaction_and_a_reply() {
     let above = &answer["note"]["eventContext"][0];
     assert_eq!(above["relation"], "reply");
     assert_eq!(above["note"]["selfAct"]["comment"], "signed comment");
-
     // Nobody else's news: the same reaction does not reach the zapped author.
     let author = json!({"source":"notifications","account":key(2).public_key()});
     let theirs = rows(&engine, author, "n");

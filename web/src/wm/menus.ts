@@ -1,7 +1,7 @@
 // One popover at a time in the overlay layer: a dropdown menu, or a panel such as the emoji picker. It closes on an
-// outside press, Escape, a scroll or wheel outside it, a window blur, or a choice, and gives the keyboard back to
-// what opened it. Menus have no close button. The page itself never scrolls (only a list does): when it does, the
-// browser is lifting a field above an on-screen keyboard (iOS), and nothing closes.
+// outside press, Escape, a wheel outside it, a window blur, or a choice, and gives the keyboard back to what opened it.
+// Menus have no close button. A scroll event alone closes nothing: a reader scrolls with a press or a wheel, and the
+// rest is a list keeping its place as posts arrive (owner Post 435251) or iOS lifting a field above its keyboard.
 import { h } from '../shared/h.ts';
 import { pressed } from '../shared/keys.ts';
 import { createRowMenuAnchor } from './menu-row-anchor.ts';
@@ -32,7 +32,7 @@ export type PopoverOpts = {
   readonly closed?: () => void;
   /** A sheet can stay open while a wallet takes the browser's focus. */
   readonly sheet?: boolean;
-  /** An exact post/act menu follows its row across feed redraws. */
+  /** Follows the post or act it was opened from across feed redraws. When that is gone a menu closes, a panel stays. */
   readonly followRow?: boolean;
 };
 
@@ -40,16 +40,9 @@ let current: (() => void) | undefined;
 let panel: HTMLElement | undefined;
 let rowMenu: ReturnType<typeof createRowMenuAnchor>;
 
-/** A redraw or reading-position correction is not a reader scroll. Only track the open menu's own list. */
-export const captureMenuScroll = (el: HTMLElement): (() => void) =>
-  rowMenu && (rowMenu.view === el || rowMenu.list === el) ? rowMenu.captureScroll() : () => {};
+/** The row an open menu or panel belongs to: a list redraw keeps that row where it is. */
 export const menuRowKey = (view: HTMLElement): string | undefined =>
   rowMenu?.view === view ? rowMenu.key : undefined;
-export function correctMenuScroll(el: HTMLElement, top: number): void {
-  const capture = captureMenuScroll(el);
-  el.scrollTop = top;
-  capture();
-}
 /** A menu or panel is open: single keys belong to it, not to what is behind. */
 export const popoverOpen = (): boolean => current !== undefined;
 let closing = false;
@@ -85,7 +78,6 @@ export function openPopover(
     el.remove();
     window.removeEventListener('pointerdown', outside, true);
     window.removeEventListener('keydown', key, true);
-    window.removeEventListener('scroll', away, true);
     window.removeEventListener('wheel', away, true);
     window.removeEventListener('resize', resized);
     window.removeEventListener('blur', close);
@@ -107,17 +99,7 @@ export function openPopover(
     window.addEventListener('pointerdown', over, true);
     window.addEventListener('keydown', over, true);
   };
-  // A list that scrolls without carrying the anchor (another tile's feed settling after a resize or a picture)
-  // moves nothing under the popover: the reader's own scrolls there already close it as a wheel or a press.
-  const away = (e: Event): void =>
-    void (
-      inside(e) ||
-      e.target === document ||
-      e.target === window ||
-      (e.type === 'scroll' && !(e.target instanceof Node && e.target.contains(anchor))) ||
-      tracked?.correctedScroll(e) ||
-      close()
-    );
+  const away = (e: Event): void => void (inside(e) || close());
   const key = (e: KeyboardEvent): void => {
     if (pressed(e, 'menuClose')) e.stopPropagation(), e.preventDefault(), close();
   };
@@ -149,8 +131,9 @@ export function openPopover(
   const follow = (): void => {
     if (current !== close || !tracked) return;
     const next = tracked.resolve();
-    if (!next) return close();
-    anchor = next;
+    if (!next && !opts.panel) return close();
+    anchor = next ?? anchor;
+    if (!anchor.isConnected) return void (frame = requestAnimationFrame(follow));
     const rect = anchor.getBoundingClientRect();
     if (
       rect.x !== anchorRect.x ||
@@ -173,10 +156,6 @@ export function openPopover(
   if (tracked) frame = requestAnimationFrame(follow);
   window.addEventListener('pointerdown', outside, true);
   window.addEventListener('keydown', key, true);
-  // A scroll that ended just before the press still reports in this frame: it is not a reason to close.
-  requestAnimationFrame(() => {
-    if (current === close && !opts.sheet) window.addEventListener('scroll', away, true);
-  });
   if (!opts.sheet) window.addEventListener('wheel', away, { capture: true, passive: true });
   window.addEventListener('resize', resized);
   if (!opts.sheet) window.addEventListener('blur', close);

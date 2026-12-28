@@ -24,7 +24,7 @@ pub(super) fn project(engine: &Engine, id: &str) -> Option<Output> {
                     .is_some()
         })
         .collect();
-    let note = matches!(event.kind, 1 | 42);
+    let note = matches!(event.kind, 1 | 42 | 1111);
     (note || !accounts.is_empty()).then(|| {
         Output::LiveArrival(json!({
             "id": id, "note": note, "accounts": accounts,

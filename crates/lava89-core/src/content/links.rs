@@ -1,7 +1,36 @@
-use super::{Segment, nostr_segment};
+use super::{Segment, decode_public};
+use lava89_protocol::NostrEntity;
 use url::{Position, Url};
 
 const SUFFIX_LIMIT: usize = 32;
+
+pub(super) fn nostr_segment(entity: &str) -> Option<Segment> {
+    Some(match decode_public(entity)? {
+        NostrEntity::Npub(pubkey) => Segment::Mention(pubkey),
+        NostrEntity::Nprofile(pointer) => Segment::Mention(pointer.pubkey),
+        NostrEntity::Note(id) => Segment::Quote {
+            id,
+            relays: vec![],
+            reference: Some(entity.to_owned()),
+        },
+        NostrEntity::Nevent(pointer) => Segment::Quote {
+            id: pointer.id,
+            relays: pointer.relays.unwrap_or_default(),
+            reference: Some(entity.to_owned()),
+        },
+        NostrEntity::Naddr(_) => Segment::Ref(entity.to_ascii_lowercase()),
+        _ => return None,
+    })
+}
+
+/// NIP-27 writes a quote as `nostr:nevent1…`, and only that form gets a q tag when lava89 posts. The bare string
+/// stays as it was written; a bare person is still a mention.
+pub(super) fn bare_segment(entity: &str) -> Option<Segment> {
+    Some(match nostr_segment(entity)? {
+        Segment::Quote { .. } | Segment::Ref(_) => Segment::Written(entity.to_owned()),
+        person => person,
+    })
+}
 
 fn url_parts(url: &str) -> Option<(&str, Option<&str>, Option<&str>)> {
     let (_, tail) = url.split_once("://")?;

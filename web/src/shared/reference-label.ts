@@ -16,6 +16,7 @@ export const shortId = (bech32: string): string =>
  * word with a name ("Note · Mina"; owner, 2026-12-03 04:59 JST). A titled address arrives as its title. */
 export function referenceText(segment: ReferenceSegment): string {
   const { fallback, bech32, text } = segment;
+  if (segment.written) return text;
   if (fallback) return fallback.author ? `${fallback.author}: …` : shortId(bech32);
   // A draft's own words (an npub it names) stay as written; a bare post id reads shortened.
   if (!/^(?:note|nevent|naddr)1/i.test(bech32)) return text;

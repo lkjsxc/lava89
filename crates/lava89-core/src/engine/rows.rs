@@ -115,6 +115,7 @@ pub(super) fn row_with_query(
                 };
                 Segment::Ref { bech32, covered }
             }
+            Part::Written(text) => Segment::Written { text },
             Part::Hashtag(tag) => Segment::Hashtag { tag },
             Part::Mention(key) => Segment::Mention {
                 author: author_for(store, &key, account),

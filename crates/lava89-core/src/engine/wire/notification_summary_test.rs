@@ -8,9 +8,9 @@ fn raw(
     kind: u64,
     content: &str,
     tags: Vec<Vec<String>>,
-) -> p::NostrEvent {
+) -> lava89_protocol::NostrEvent {
     // Store-level fixture intentionally bypasses signature verification.
-    p::NostrEvent {
+    lava89_protocol::NostrEvent {
         id: format!("{id:064x}"),
         pubkey: format!("{actor:064x}"),
         created_at: at,

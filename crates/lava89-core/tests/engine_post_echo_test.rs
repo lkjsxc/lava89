@@ -57,7 +57,7 @@ fn signed_reply_renders_before_any_relay_answer_and_confirms_in_place() {
         ("held", json!({"source":"home","account":owner})),
         (
             "profile",
-            json!({"source":"profile","account":owner,"pubkey":owner}),
+            json!({"source":"profile","account":owner,"pubkey":owner,"show":"replies"}),
         ),
         (
             "thread",

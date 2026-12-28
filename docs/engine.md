@@ -87,7 +87,9 @@ window rows, depth-two quotes and at most 4096 segments per note. The wire caps
 window requests to 100 before and 200 after. At most eight relays are configured;
 reads choose two and publishing chooses three. Identical filters share work.
 Each relay has a request cap and rate spacing. NIP-11 can lower request/limit
-caps. EOSE latency, useful events, failures and last arrival are measured.
+caps. A quoted post is asked of the reader's own relays first. When all of them have
+settled without it, the relays its quote names and its author's known write relays are
+asked once (engine/reference_hints.rs); until then its card says loading. EOSE latency, useful events, failures and last arrival are measured.
 Socket and per-subscription watchdogs reconnect/resubscribe with timestamp
 overlap and exponential backoff. Timeouts settle without killing live feeds.
 

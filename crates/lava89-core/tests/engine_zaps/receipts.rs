@@ -59,6 +59,7 @@ fn an_lnurl_tag_refuses_a_receipt_only_when_it_names_another_endpoint() {
     for (tag, expected) in [
         ("alice@ln.test", None),
         ("https://ln.test/.well-known/lnurlp/alice", None),
+        ("https://ln.test/.well-known/lnurlp/Alice", None),
         ("", None),
         ("lnurl1broken", None),
         ("mallory@ln.test", Some(Failure::Untrusted)),

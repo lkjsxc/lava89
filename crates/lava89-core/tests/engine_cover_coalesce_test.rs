@@ -38,7 +38,7 @@ fn filter(kind: u8, i: usize) -> NostrFilter {
         }
         1 => f.ids = Some(vec![key]),
         _ => {
-            f.kinds = Some(vec![1, 6, 7, 9735]);
+            f.kinds = Some(vec![1, 6, 7, 1111, 9735]);
             f.tags.insert("e".into(), vec![key]);
         }
     }

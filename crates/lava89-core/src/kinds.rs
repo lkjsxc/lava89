@@ -166,7 +166,8 @@ pub const fn policy(kind: u64) -> KindPolicy {
             p.publication_recipients = true;
             p.client_tag = true;
             p.derived_tags = true;
-            p.feeds = Feed::Notifications as u16;
+            // A comment is a reply to something other than a note, so it goes where replies go.
+            p.feeds = Feed::Timeline as u16 | Feed::Notifications as u16;
         }
         10000..=19999 => {
             // Existing account/list metadata does not acquire wall-clock expiry.
@@ -220,6 +221,11 @@ pub fn feed_kinds(feed: Feed) -> Vec<u64> {
     .filter(|kind| policy(*kind).lists(feed))
     .collect()
 }
+
+/// What is counted under a note, under a channel message, and in one read for both.
+pub(crate) const NOTE_COUNTS: &[u64] = &[1, 6, 7, 1111, 9735];
+pub(crate) const CHANNEL_COUNTS: &[u64] = &[7, 16, 42, 9735];
+pub(crate) const MIXED_COUNTS: &[u64] = &[1, 6, 7, 16, 42, 1111, 9735];
 
 /// The published list faces share one selection policy for a profile.
 pub fn is_public_list(kind: u64) -> bool {

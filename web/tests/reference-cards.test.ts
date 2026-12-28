@@ -161,3 +161,17 @@ it('checks previews in nearby rows after a fast jump and reversal', () => {
   expect(syncReferenceSlots(view, view, list).previews).toEqual(['0', '1', '2', '3']);
   expect(reads[80]).not.toHaveBeenCalled();
 });
+
+it('draws a string written without nostr: whole, as a link with no quote mark', () => {
+  open.mockClear();
+  const long = `nevent1${'q'.repeat(90)}`;
+  const box = document.createElement('div');
+  box.append(
+    ...(segments([{ k: 'ref', bech32: long, text: long, written: true }], env()) as Node[]),
+  );
+  const link = box.querySelector('button');
+  expect(box.textContent).toBe(long);
+  expect(box.querySelector('svg')).toBeNull();
+  link?.click();
+  expect(open.mock.calls[0]?.slice(0, 2)).toEqual(['thread', { ref: long }]);
+});

@@ -31,7 +31,7 @@ function lineStart(list: readonly Segment[], at: number): boolean {
 /** Is nothing but marks, spaces and other references left on the line after segment `at`? */
 function endsLine(list: readonly Segment[], at: number): boolean {
   for (const s of list.slice(at + 1)) {
-    if (s.k === 'ref') continue;
+    if (s.k === 'ref' && !s.written) continue;
     if (s.k !== 'text') return false;
     const [line = '', more] = s.text.split('\n', 2);
     if (/[^\p{P}\s]/u.test(line)) return false;
@@ -43,7 +43,7 @@ function endsLine(list: readonly Segment[], at: number): boolean {
 /** Where the words name a placed quote: the engine leaves a link just before the place of one inside a sentence. */
 export function writtenAt(list: readonly Segment[], quote: Quote, place: number): number {
   const s = list[place - 1];
-  if (s?.k !== 'ref') return -1;
+  if (s?.k !== 'ref' || s.written) return -1;
   return !hasTarget(s) || quoteIdentity(s.quote) === quoteIdentity(quote) ? place - 1 : -1;
 }
 

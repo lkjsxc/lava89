@@ -2,6 +2,7 @@
 import type { Author, DmMessage } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
+import { keepReader } from '../shared/keep-reader.ts';
 import { renderDmMessage } from './dm-message-row.ts';
 import type { ViewEnv } from './registry.ts';
 
@@ -100,16 +101,16 @@ export function createDmWindow(o: {
     for (const key of nodes.keys()) if (!wanted.has(key)) nodes.delete(key);
     top.style.height = `${sum(0, start)}px`;
     bottom.style.height = `${sum(start + nodes.size, rows.length)}px`;
+    const keep = keepReader(o.list);
+    // Rows that left go first: a replaced one would otherwise have every later row moved around it.
+    const wantedNodes = new Set<Node>(children);
+    for (const child of [...o.list.childNodes]) if (!wantedNodes.has(child)) child.remove();
     let cursor = o.list.firstChild;
     for (const child of children) {
       if (cursor === child) cursor = cursor.nextSibling;
       else o.list.insertBefore(child, cursor);
     }
-    while (cursor) {
-      const next = cursor.nextSibling;
-      cursor.remove();
-      cursor = next;
-    }
+    keep();
     restore();
     measure();
   };

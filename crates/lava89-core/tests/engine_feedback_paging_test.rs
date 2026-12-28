@@ -35,7 +35,7 @@ fn an_underfilled_window_continues_after_eose_without_another_window_message() {
     e.network.connected(RELAY, 1);
     let req = frames(&mut e)
         .into_iter()
-        .find(|f| f[0] == "REQ" && f[2]["kinds"] == json!([1, 6, 30023]))
+        .find(|f| f[0] == "REQ" && f[2]["kinds"] == json!([1, 6, 1111, 30023]))
         .expect("head");
     for at in [30, 20, 10] {
         let row = event(at, 1, "page", vec![]);
@@ -68,7 +68,7 @@ fn history_preempts_settled_count_requests_and_counts_resume() {
     n.configure(vec![RELAY.into()], 0);
     n.relay_information(RELAY, r#"{"limitation":{"max_subscriptions":1}}"#);
     let mut counts = NostrFilter {
-        kinds: Some(vec![1, 6, 7, 9735]),
+        kinds: Some(vec![1, 6, 7, 1111, 9735]),
         limit: Some(200),
         ..Default::default()
     };

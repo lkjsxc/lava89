@@ -1,13 +1,14 @@
 use super::super::{self as engine, event_context, protocol::Source, query};
+use crate::kinds;
 use lava89_nips::address::Coordinate;
 use lava89_protocol::NostrFilter;
 #[path = "wants_act_ids.rs"]
 mod wants_act_ids;
-type AddressWants = Vec<(Coordinate, Vec<String>)>;
 #[derive(Default)]
 pub(super) struct ViewWants {
     pub filters: Vec<NostrFilter>,
-    pub addresses: AddressWants,
+    pub addresses: Vec<(Coordinate, Vec<String>)>,
+    pub hints: Vec<(String, Vec<String>)>,
     pub following_authors: Option<engine::hydration::Authors>,
 }
 pub(super) fn requests(
@@ -107,16 +108,14 @@ pub(super) fn requests(
     };
     // The terminal note and visible act IDs have independent count streams.
     for events in counted.chunks(120) {
+        let messages = events.iter().filter(|e| e.kind == 42).count();
+        let kinds = match messages {
+            0 => kinds::NOTE_COUNTS,
+            all if all == events.len() => kinds::CHANNEL_COUNTS,
+            _ => kinds::MIXED_COUNTS,
+        };
         let mut f = NostrFilter {
-            kinds: Some(if events.iter().any(|e| e.kind == 42) {
-                if events.iter().any(|e| e.kind != 42) {
-                    vec![1, 42, 6, 16, 7, 9735]
-                } else {
-                    vec![42, 16, 7, 9735]
-                }
-            } else {
-                vec![1, 6, 7, 9735]
-            }),
+            kinds: Some(kinds.to_vec()),
             limit: Some(200),
             ..Default::default()
         };
@@ -240,6 +239,7 @@ pub(super) fn requests(
     ViewWants {
         filters: result,
         addresses: prefetch.addresses,
+        hints: prefetch.hints,
         following_authors: engine::public_reads::following(store, private, q)
             .then(|| engine::hydration::view_authors(store, v, private, &visible)),
     }

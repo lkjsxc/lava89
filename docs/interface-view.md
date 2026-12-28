@@ -16,7 +16,7 @@ emoji under one shortcode both usable. This file holds N1 to N7. The emoji parts
 - One face per kind, the same wherever it is drawn: a row, the focus of a Thread tab, an embedded card (N3) and a
   list item (N5). The faces are note (1, 42), act (6, 7, 16, 9735), comment (1111, drawn as a note), article (30023),
   list (N5) and generic (everything else).
-- Feeds keep their kinds. Home, Global, search and a profile's Posts gain no rows from this batch. Other kinds reach
+- Home, Global and search list notes, reposts, articles and, as replies, comments (1111; Post 433960). Other kinds reach
   the reader through what points at them, deep links, notifications and the profile's new tabs.
 - Cards are never nested: an event inside another is in the quoted-note surface; what it points to sits behind a 2px
   `--line` rule, dotted with a plain "..." (named by `embed.deep`) where the view's depth ends (owner, 2026-12-03).
@@ -195,6 +195,6 @@ See [public deep links](public-deep-links.md) for routes and availability. Scene
 
 ## Not in this batch
 
-Writing comments (1111) except as an answer to a zap or a comment, and editing lists here; adding another person's emoji set to the reader's own; pinned notes
+Writing comments (1111) except as an answer to a comment, and editing lists here; adding another person's emoji set to the reader's own; pinned notes
 at the head of a profile; faces of their own for live events, calendars, polls and badges (they stay generic until
 then).

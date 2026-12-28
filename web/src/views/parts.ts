@@ -200,29 +200,26 @@ export function segments(list: readonly Segment[], env: ViewEnv, inside = false)
       );
     if (s.k === 'hashtag')
       return h('button', { class: 'lnk', onclick: open('hashtag', { tag: s.tag }) }, `#${s.tag}`);
-    if (/^naddr1/i.test(s.bech32))
-      return h(
-        'button',
-        {
-          class: 'lnk',
-          title: `nostr:${s.bech32}`,
-          onclick: (e) => {
-            e.stopPropagation();
-            openAddress(env, s.bech32, e as MouseEvent);
-          },
-        },
-        referenceWords(s),
-      );
+    const address = /^naddr1/i.test(s.bech32);
     const kind = s.bech32.startsWith('np') ? 'profile' : 'thread';
+    const go = (e: Event): void => {
+      if (!address) return open(kind, { ref: s.bech32 })(e);
+      e.stopPropagation();
+      openAddress(env, s.bech32, e as MouseEvent);
+    };
+    // The string its author wrote, whole: neither a quote nor its mark (owner Post 434032).
+    if (s.written) return h('button', { class: 'lnk refword', onclick: go }, s.text);
+    const title = `nostr:${s.bech32}`;
+    if (address) return h('button', { class: 'lnk', title, onclick: go }, referenceWords(s));
     const words = referenceWords(s);
     const post = kind === 'thread';
     return h(
       'button',
       {
         class: post ? 'lnk refword' : 'lnk',
-        title: `nostr:${s.bech32}`,
+        title,
         'aria-label': post ? `${t('post.quoted')}: ${words}` : null,
-        onclick: open(kind, { ref: s.bech32 }),
+        onclick: go,
       },
       // Where no card can be drawn, the mark says these are another post's words, not this one's.
       post ? icon('quote') : null,

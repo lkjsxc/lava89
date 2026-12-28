@@ -211,11 +211,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   the filter still focuses it. The New tab shortcut focuses the filter on every device,
   and a fine primary pointer also focuses it when New tab opens.
   `N` goes to the Post tab that is open (a setting: always a new one).
-- Menus close on outside press, Escape, a reader's scroll and after choosing. The press that closes a menu does not
-  also open the row under it; a button under it still works. Only a scroll that carries the menu's
-  anchor counts: another tile's list settling (after a resize, a picture) leaves an open menu in place. A note's or act's three-dot menu
-  follows the exact row through redraws and reading-position corrections, keeping its keyboard focus; if its
-  target leaves the list, it closes. No close buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
+- Menus and panels close on outside press, Escape, a reader's scroll (a wheel or a drag) and after choosing. The press
+  that closes a menu does not also open the row under it; a button under it still works. A list that moves by itself, as
+  posts arrive or a picture settles, closes nothing (owner Post 435251). A note's or act's three-dot menu and its emoji
+  picker follow the exact row through redraws and reading-position corrections, keeping the keyboard focus; if the row
+  leaves the list, the menu closes and the picker stays. An emoji's own pop-up opened by a tap or a key stays too.
+  No close buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
   Documentation ends in a chapter, "Nostr, explained": eleven short parts (nostr-what to nostr-more) for a reader
   who never learned Nostr. Each states only what lava89 does.
   Documentation also has "Guide to every feature" (owner, 2026-12-09): one part per area (`GUIDE_PARTS` in
@@ -422,7 +423,9 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The label reads valid UTF-8 escapes as text except spaces, controls and `/?#&=%+`. It drops the trailing slash, empty query or fragment,
   `utm_*`, `fbclid`, `gclid`, `igsh`, `igshid`, `si`, `ref_src`, and `s` and `t` on X and Twitter. The destination and tooltip keep the original.
   Links wrap anywhere. A bare URL ends before surrounding non-ASCII text or closing punctuation. A full path component with a valid
-  NIP-19 public reference opens as a mention, quote or address. The same applies to bare tokens at word starts.
+  NIP-19 public reference opens as a mention, quote or address.
+  A bare note1, nevent1 or naddr1 (no `nostr:`) is not a quote (owner Post 434032): the whole string stays as its author wrote it and is a
+  link that opens the post, with no card, name or quote mark. Only `nostr:` (NIP-27), a q tag or a web link to the post draws a card. A bare person is a mention.
   A leading @ is part of a person mention. Markdown links with an author label keep that label.
 - Links have up to two distinct 88px cards below text and media, at most 560px wide, aligned with the text, in link order, in the
   quoted-note surface: raised, hairline, 8px corners. Loading reserves the same
@@ -528,7 +531,14 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   wait, not signed, not sent (account), account changed and no answer each say what is known and that nothing (or
   perhaps nothing) was deleted, with the HTTP code when there is one.
 ## Lists
-- New notes are always loaded into the feed as they arrive, after a reload too. At the top they show at once and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
+- New notes are always loaded into the feed as they arrive, after a reload too. At the top they slide in from above (0.22s, none under reduced motion) and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
+- A list in use at its top holds still (owner Post 435262, 2026-12-28): while a cursor moves over it or for 3s after, a
+  finger is down, a pop-up is open, words in it are typed or selected, or sound plays in it, arrivals wait above and the
+  pill counts them. Once the reader has let go it glides back up to them, unless they scrolled elsewhere meanwhile
+  (`web/src/views/feed-flow.ts`, `web/scripts/check-arrivals-browser.mjs`).
+- Something arriving never takes what the reader holds in a list: the focused control, the caret, the selected words and
+  an open list of who reacted survive a row drawn anew or moved (`web/src/shared/keep-reader.ts`), and the marked
+  person in the @ list stays marked when an answer reorders it (owner Post 435251).
 - Keyboard steps (j/k and Up/Down) put the selected row's top a quarter down the visible list, without smoothing or padding.
   At the scroll limits, the native position wins; a pointer selection does not scroll (owner, 2026-12-04).
 - The reading position is an anchor note plus offset: it survives reload,
@@ -611,7 +621,7 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   The calendar button opens a desktop popover or a phone sheet with a day grid and an optional clock.
   Escape and an outside press discard picker edits. A missing local time during a clock change is refused.
   A repeated local time chooses its earlier instant.
-- A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All, Relays, Zaps and Napplets. Posts always includes reposts (owner, 2026-11-28). A comment (kind 1111) answers something, so it is under Replies. Choices wrap in order, up to four visible rows; a taller bar scrolls vertically and passes scroll at its end to the feed.
+- A profile lists by kind under its header: Posts, Replies, Reposts, Reactions, Media, Articles, Lists, All, Relays, Zaps and Napplets. Posts always includes reposts (owner, 2026-11-28). A comment (kind 1111) answers something, so it is under Replies, and it goes wherever a reply goes: Home, Global, search, hashtags, Activity and the reply counts (owner Post 433960). `thread::parent` is the one rule for what a post answers, also for a first reply that names its parent as `root` alone. Choices wrap in order, up to four visible rows; a taller bar scrolls vertically and passes scroll at its end to the feed.
   Only a top or bottom edge with hidden rows fades by 12px.
   The selected tab is revealed on mount or selection; header replacements and returning to a hidden tab preserve the reader's vertical bar position.
   Relays show public read/write markers; Zaps split received and publicly attributed sent receipts; Napplets show published and publicly bookmarked manifests.

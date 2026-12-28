@@ -179,7 +179,9 @@ export function mountProfileEdit(el: HTMLElement, env: ViewEnv): Disposer {
     bannerField.rebase(b.banner);
     keep(draft);
     draw(values());
-    if (!blocked()) requestAnimationFrame(() => name.input.focus({ preventScroll: true }));
+    // Not away from a field the reader is already in (a restored draft shows before its profile arrives).
+    if (!blocked() && !el.contains(document.activeElement))
+      requestAnimationFrame(() => name.input.focus({ preventScroll: true }));
   };
   // A restored tab has its form at once, from what it was saving against; the row still says what it is.
   if (base) {

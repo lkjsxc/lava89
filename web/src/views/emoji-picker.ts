@@ -247,6 +247,7 @@ export function openEmojiPicker(
     });
   const close = openPopover(env.layer, anchor, panel, {
     panel: true,
+    followRow: true,
     closed: () => {
       closed = true;
       refresh.stop();

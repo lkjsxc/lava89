@@ -4,7 +4,6 @@ use crate::{
     engine::{Engine, query},
     store::{Event, compact::Lease},
 };
-use lava89_protocol as p;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -119,7 +118,7 @@ fn group_index(
             7 => "reaction",
             9735 => "zap",
             _ => {
-                if answered(e, &event)
+                if crate::engine::thread::parent(&e.store, &event)
                     .and_then(|id| e.store.get(&id))
                     .is_some_and(|v| crate::engine::acts::belongs(&v, account))
                 {
@@ -176,14 +175,6 @@ fn group_index(
         });
     }
     groups
-}
-
-/// What a note or a comment answers directly.
-pub(super) fn answered(e: &Engine, event: &p::NostrEvent) -> Option<String> {
-    if event.kind == 1111 {
-        return crate::engine::thread::parent(&e.store, event);
-    }
-    p::reply_parent(event)
 }
 
 impl super::Session {

@@ -4,6 +4,7 @@
 import type { FollowPackRow } from '../engine/follow-pack-types.ts';
 import { h } from '../shared/h.ts';
 import { type Key, t } from '../shared/i18n.ts';
+import { keepReader } from '../shared/keep-reader.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { packCard } from './follow-pack-card.ts';
 import { createPackFeed, settled } from './follow-pack-feed.ts';
@@ -74,7 +75,9 @@ function mountFollowPacks(el: HTMLElement, env: ViewEnv): () => void {
     const rows = feed.rows;
     const keep = new Set(rows.map((r) => r.key));
     for (const key of cards.keys()) if (!keep.has(key)) cards.delete(key);
+    const restore = keepReader(list);
     list.replaceChildren(...rows.map(card));
+    restore();
     const state = feed.state;
     if (rows.length) status.replaceChildren();
     else if (state?.phase === 'failed') note('feed.failed');

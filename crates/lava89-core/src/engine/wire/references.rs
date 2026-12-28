@@ -48,6 +48,11 @@ pub(in crate::engine) fn inline(store: Option<&Store>, bech32: &str, covered: bo
     value
 }
 
+/// A reference its author wrote without `nostr:`: the string itself, as a link and never a card.
+pub(in crate::engine) fn written(text: &str) -> Value {
+    json!({"k":"ref","bech32":text.to_ascii_lowercase(),"text":text,"written":true})
+}
+
 pub(in crate::engine) fn inline_note(
     store: Option<&Store>,
     id: &str,

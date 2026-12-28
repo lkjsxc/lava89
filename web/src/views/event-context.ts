@@ -71,7 +71,7 @@ export function contextWords(note: NoteRow): readonly Segment[] {
   const shown = new Set(note.eventContext?.filter((e) => e.state === 'ok').map((e) => e.id));
   // A nested note's own words carry no resolved posts, so the id is read from the reference itself.
   return wordsBeside(note.segments, (s) => {
-    const id = s.k === 'ref' ? (s.quote?.id ?? refId(s.bech32)) : undefined;
+    const id = s.k === 'ref' && !s.written ? (s.quote?.id ?? refId(s.bech32)) : undefined;
     return id !== undefined && shown.has(id);
   });
 }

@@ -8,7 +8,7 @@ pub(super) fn target(n: u8) -> String {
 }
 pub(super) fn bucket(targets: &[String]) -> NostrFilter {
     let mut f = NostrFilter {
-        kinds: Some(vec![1, 6, 7, 9735]),
+        kinds: Some(vec![1, 6, 7, 1111, 9735]),
         ..Default::default()
     };
     f.tags.insert("e".into(), targets.to_vec());

@@ -84,6 +84,7 @@ export function createMentions(
     area.focus({ preventScroll: true });
   };
   const rows = (values: readonly Row[]): void => {
+    const chosen = candidates[at]?.pubkey;
     candidates = values
       .filter((r) => r.kind === 'person')
       .map((r) => r.author)
@@ -93,7 +94,9 @@ export function createMentions(
       looking = failed = false;
       pending.settled();
     }
-    at = Math.min(at, Math.max(0, choices() - 1));
+    // An answer can put people in another order: Enter still takes the one that was marked.
+    const again = at > 0 ? candidates.findIndex((a) => a.pubkey === chosen) : -1;
+    at = again > 0 ? again : Math.min(at, Math.max(0, choices() - 1));
     draw();
   };
   const fail = (): void => {

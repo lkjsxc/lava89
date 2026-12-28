@@ -116,7 +116,7 @@ impl Engine {
                     self.insert_verified(nested, Some(&q.relay));
                 }
                 self.read_contexts.changed(&e);
-                let timeline_note = matches!(e.kind, 1 | 6 | 42);
+                let timeline_note = matches!(e.kind, 1 | 6 | 42 | 1111);
                 let (outcome, lease) = self.store.insert_leased(e, Some(&q.relay));
                 use crate::store::Inserted;
                 self.note_napplet_revision(&outcome, lease.as_ref());

@@ -13,9 +13,9 @@ pub(super) fn settle(row: &mut Value, e: &Engine, account: Option<&str>) {
         let id = row["id"].as_str().unwrap_or("").to_owned();
         let mut f = lava89_protocol::NostrFilter {
             kinds: Some(if row["channel"].is_object() {
-                vec![42, 16, 7, 9735]
+                crate::kinds::CHANNEL_COUNTS.to_vec()
             } else {
-                vec![1, 6, 7, 9735]
+                crate::kinds::NOTE_COUNTS.to_vec()
             }),
             limit: Some(200),
             ..Default::default()

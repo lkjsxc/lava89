@@ -2,6 +2,7 @@
 // drawn so that a row that did not change keeps its node and the keyboard stays on the control it was on.
 import type { Subscription } from '../engine/client.ts';
 import type { Query, Row, Source, SubState } from '../engine/protocol.ts';
+import { keepReader } from '../shared/keep-reader.ts';
 import type { Disposer } from '../shared/signal.ts';
 import { reuseAvatars } from './avatars.ts';
 import type { ViewEnv } from './registry.ts';
@@ -112,6 +113,7 @@ export function reconcile<R extends { readonly key: string }>(
   rows: readonly R[],
   render: (row: R) => HTMLElement,
 ): void {
+  const restore = keepReader(parent);
   const active = document.activeElement;
   const held = active instanceof HTMLElement && parent.contains(active) ? active : undefined;
   const heldRow = held?.closest<HTMLElement>('[data-key]');
@@ -140,7 +142,9 @@ export function reconcile<R extends { readonly key: string }>(
     if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] ?? null);
   });
   while (parent.children.length > want.length) parent.lastElementChild?.remove();
-  if (!held || held.isConnected) return;
+  restore();
+  const now = document.activeElement;
+  if (!held || held.isConnected || (now !== parent && parent.contains(now))) return;
   const name = held.dataset.f;
   const same = cache.get(heldRow?.dataset.key ?? '')?.node;
   const next = same ?? want[Math.min(heldAt, want.length - 1)];

@@ -1,7 +1,7 @@
 // Where the reader is in a list: the first row on screen and how far its top is from the top of the tile. Not a
 // scroll offset, which means nothing once rows above change, a tile gets another width or a picture arrives. The
 // place is read from the screen whenever the reader scrolls and put back whenever anything else moves the rows.
-import { correctMenuScroll, menuRowKey } from '../wm/menus.ts';
+import { menuRowKey } from '../wm/menus.ts';
 import { nearestEdge, type Pin, pinned } from './feed-pin.ts';
 import { guardTaps } from './tap-guard.ts';
 
@@ -41,6 +41,8 @@ export function createKeeper(o: {
   readonly fixed?: () => Place | undefined;
   /** On screen right now: a hidden tab has nothing to read and nothing to put. */
   readonly active: () => boolean;
+  /** In use at the top: arrivals wait above instead of moving the rows (feed-flow.ts). */
+  readonly using?: () => boolean;
   readonly node: (key: string) => HTMLElement | undefined;
   /** Rows that are not content (day dividers) are never the anchor. */
   readonly anchors: (key: string) => boolean;
@@ -60,8 +62,7 @@ export function createKeeper(o: {
   let fraction = 0;
   // Any write to scrollTop stops a fling's momentum on a phone. While the reader moves the list, the place read at
   // `readAt` is behind the screen by however far it has scrolled since: a put allows for that, and when rows above
-  // really changed height it shifts the content instead of writing; the shift goes
-  // into the scroll once the list comes to rest (`rest`).
+  // really changed height it shifts the content instead of writing; at rest the shift goes into the scroll (`rest`).
   let readAt = el.scrollTop;
   let coasting = false; // a move made while the reader moves the list
   let touching = false;
@@ -180,7 +181,7 @@ export function createKeeper(o: {
       readAt = before;
       shift(-delta), shifted();
     } else {
-      if (Math.abs(delta) >= 0.5) correctMenuScroll(el, before + delta);
+      if (Math.abs(delta) >= 0.5) el.scrollTop = before + delta;
       // Scroll positions can round to a device pixel even when row heights are fractional.
       readAt = el.scrollTop;
       const remainder = delta - (readAt - before);
@@ -206,7 +207,7 @@ export function createKeeper(o: {
     }
     if (at) return moveTo(at.key, at.off, false, at.slot) && (!resized || repin());
     if (top()) shift(0);
-    if (top() && el.scrollTop > 0 && !moving()) correctMenuScroll(el, 0);
+    if (top() && el.scrollTop > 0 && !moving()) el.scrollTop = 0;
     return true;
   };
   /** The list has come to rest: a shift that kept the rows in place while it moved goes into the scroll. */
@@ -242,7 +243,7 @@ export function createKeeper(o: {
       if (!active() || o.fixed?.()) return () => undefined;
       // Several rows, because the first may be the one that goes away.
       const held: (ReturnType<typeof onScreen>[number] & { slot?: string })[] =
-        place || !top() ? onScreen(6, true) : [];
+        place || !top() || o.using?.() ? onScreen(6, true) : [];
       const near = edge(held);
       const hid = held.find((r) => r.key === near?.key)?.covered ?? false;
       if (near) held.unshift({ ...near, top: near.off, covered: hid });

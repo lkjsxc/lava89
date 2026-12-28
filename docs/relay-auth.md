@@ -16,7 +16,8 @@ must own current work that the relay explicitly refused for lack of
 authentication. For public reads this is the currently active account. Private
 kind 4/1059 inbox reads may use their own saved account, including an inactive
 one. A blocked publication uses its original sender, not whichever account
-happens to be active when the relay answers.
+happens to be active when the relay answers. A read that only a quote asks for never
+authenticates on a relay the reader has not configured: the quote's author chose it.
 
 Network::publish infers the author only for ordinary events. Gift wraps require
 Network::publish_as with an explicit original sender. The Worker passes that

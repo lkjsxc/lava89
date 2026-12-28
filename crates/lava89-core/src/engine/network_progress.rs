@@ -82,6 +82,7 @@ impl Network {
             .filter(|sub| {
                 !background_member(sub)
                     && !sub.starts_with(crate::engine::wants::PROFILE_ADDRESS_OWNER)
+                    && !sub.starts_with(crate::engine::reference_hints::OWNER)
                     && !crate::engine::time_window_relay::is_owner(sub)
             })
             .collect();
@@ -224,6 +225,7 @@ pub(super) fn view_owner(member: &str) -> &str {
         .strip_prefix("~prefetch:")
         .or_else(|| member.strip_prefix("~repair:"))
         .or_else(|| member.strip_prefix(crate::engine::wants::PROFILE_ADDRESS_OWNER))
+        .or_else(|| member.strip_prefix(crate::engine::reference_hints::OWNER))
         .unwrap_or(member)
 }
 impl Request {

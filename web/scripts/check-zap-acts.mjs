@@ -208,7 +208,7 @@ async function scenario(browser, width, height, theme) {
       );
       localStorage.setItem(
         'lkjstr:layout:main',
-        pane('main', ['notifications', 'zaps'], 'notifications'),
+        pane('main', ['notifications', 'zaps', 'home'], 'notifications'),
       );
       localStorage.setItem('lkjstr:layout:guest', pane('guest', ['global'], 'global'));
       window.SharedWorker = undefined;
@@ -268,21 +268,22 @@ async function scenario(browser, width, height, theme) {
     assert(!items.some((s) => /repost|quote|\bid\b|json/i.test(s)), String(items));
     await page.keyboard.press('Escape');
 
-    // Reply: a NIP-22 comment under the zap, in the zapped note's conversation, to the zapper.
+    // Reply: a kind 1 note under the zap, in the zapped note's conversation, to the zapper (owner Post 434153).
     await row.locator('.actx-reply').click();
     const thread = page.locator('.view[data-kind="thread"]:visible');
     await thread.locator('.act-words').filter({ hasText: 'Lovely words' }).first().waitFor();
     const field = thread.locator('.tsay textarea');
     await field.fill(`Thank you ${width}`);
     await thread.getByRole('button', { name: 'Reply', exact: true }).last().click();
-    const reply = await arrived(1111);
+    const reply = await arrived(1);
     assert.equal(reply.content, `Thank you ${width}`);
-    assert.deepEqual(values(reply, 'E'), [note.id]);
-    assert.deepEqual(values(reply, 'K'), ['1']);
-    assert.deepEqual(values(reply, 'P'), [pub(READER)]);
-    assert.deepEqual(values(reply, 'e'), [named.id]);
-    assert.equal(tagsOf(reply, ['e'])[0][3], seed.provider, 'the receipt signer');
-    assert.deepEqual(values(reply, 'k'), ['9735']);
+    assert.deepEqual(
+      tagsOf(reply, ['e']).map((t) => [t[1], t[3]]),
+      [
+        [note.id, 'root'],
+        [named.id, 'reply'],
+      ],
+    );
     assert.deepEqual(values(reply, 'p'), [pub(ZAPPER)]);
     await thread
       .locator('.note')
@@ -290,6 +291,15 @@ async function scenario(browser, width, height, theme) {
       .first()
       .waitFor();
     await shot('thread');
+
+    // Home lists the reply as it lists any other, with the zap it answers above it (owner Post 433960).
+    await page.locator('.tab[data-view^="home"]').first().click();
+    const listed = page
+      .locator('.view[data-kind="home"]:visible .note')
+      .filter({ hasText: `Thank you ${width}` });
+    await listed.first().waitFor();
+    await listed.filter({ hasText: 'Lovely words' }).first().waitFor();
+    await shot('home');
 
     // Zaps tab: the same four on a named zap, none on an anonymous one.
     await page.locator('.tab[data-view^="zaps"]').first().click();
@@ -301,7 +311,7 @@ async function scenario(browser, width, height, theme) {
     assert(await words.locator('.actx-react.on').count(), 'the reaction shows here too');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await shot('zaps');
-    assert.equal(published.filter((e) => [7, 1111].includes(e.kind)).length, 2);
+    assert.equal(published.filter((e) => [1, 7, 1111].includes(e.kind)).length, 2);
     assert.deepEqual(errors, []);
     console.log('ok zap acts', width, theme);
   } catch (error) {

@@ -377,6 +377,8 @@ export type ReferenceSegment = {
   readonly bech32: string;
   readonly text: string;
   readonly fallback?: { readonly kind: ReferenceKind; readonly author?: string };
+  /** Written without `nostr:`: `text` is the author's own string, drawn whole as a link and never as a card. */
+  readonly written?: true;
   /** The referenced post or address as a card, when its note or address is known (docs/design.md, Embedded posts). */
   readonly quote?: Quote;
 };

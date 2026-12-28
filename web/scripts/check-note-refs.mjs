@@ -84,7 +84,7 @@ try {
             order: kids.map(read),
             ordered: tops.every((t, i) => i === 0 || t >= (tops[i - 1] ?? 0)),
             edges: [...el.querySelectorAll('.content > .text')].map((t) => t.textContent ?? ''),
-            link: el.querySelector('.content > .text .refword')?.textContent ?? '',
+            links: [...el.querySelectorAll('.content > .text .refword')].map((l) => l.textContent),
             labels:
               el.closest('.view')?.textContent?.match(/(?:投稿|Note|Post|記事|Article) · /g) ?? [],
             overflow: root.scrollWidth - root.clientWidth,
@@ -100,7 +100,9 @@ try {
           failures.push(
             `${tag}: words keep a blank line beside a card ${JSON.stringify(facts.edges)}`,
           );
-        if (facts.link) failures.push(`${tag}: a link beside its own card "${facts.link}"`);
+        // The one link left is the address written without nostr:, whole; the others are cards.
+        if (facts.links.length !== 1 || !/^nevent1\w{80,}$/.test(facts.links[0]))
+          failures.push(`${tag}: links in the words ${JSON.stringify(facts.links)}`);
         if (facts.labels.length) failures.push(`${tag}: generic labels ${facts.labels}`);
         if (facts.overflow > 0) failures.push(`${tag}: horizontal overflow ${facts.overflow}`);
         if (shots) await page.screenshot({ path: `${out}/note-refs-${tag}.png`, fullPage: false });

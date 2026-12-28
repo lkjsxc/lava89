@@ -58,27 +58,44 @@ pub(super) fn comment_filters(store: &Store, query: &super::Query) -> Vec<NostrF
         return Vec::new();
     };
     let id = focus(store, target);
-    let root = id
+    // A comment on a zap has the scope of what was zapped, or of the receipt itself.
+    let receipt = id
         .as_deref()
         .and_then(|id| store.get(id))
-        .and_then(|event| crate::comments::root(store, &event))
-        .or_else(|| id.clone());
+        .filter(|event| event.kind == 9735);
+    let Some(scope) = receipt
+        .as_deref()
+        .and_then(super::zaps::Target::claimed)
+        .and_then(|zapped| zapped.reference(store))
+        .or(id)
+        .or_else(|| address(target).map(|coordinate| coordinate.to_string()))
+    else {
+        return Vec::new();
+    };
+    let scoped = store.get(&scope);
+    let mut roots: Vec<_> = scoped
+        .as_ref()
+        .and_then(|event| crate::comments::root(store, event))
+        .or_else(|| is_event_id(&scope).then(|| scope.clone()))
+        .into_iter()
+        .chain(receipt.map(|event| event.id.clone()))
+        .collect();
+    roots.dedup();
     let mut filters = Vec::new();
-    if let Some(root) = root {
+    if !roots.is_empty() {
         let mut filter = NostrFilter {
             kinds: Some(vec![1111]),
             limit: Some(200),
             ..Default::default()
         };
-        filter.tags.insert("E".into(), vec![root]);
+        filter.tags.insert("E".into(), roots);
         filters.push(filter);
     }
-    let address = address(target)
+    let address = address(&scope)
         .map(|coordinate| coordinate.to_string())
         .or_else(|| {
-            id.as_deref()
-                .and_then(|id| store.get(id))
-                .and_then(|event| crate::comments::address(&event))
+            let event = scoped.as_ref()?;
+            crate::comments::address(event).or_else(|| crate::comments::root_address(event))
         });
     if let Some(address) = address {
         let mut filter = NostrFilter {
@@ -92,22 +109,28 @@ pub(super) fn comment_filters(store: &Store, query: &super::Query) -> Vec<NostrF
     filters
 }
 
-/// The note an event answers in a thread: its reply parent, else (outside channels) its root.
+/// The note a NIP-10 reply answers: its reply mark, else (outside channels) the root it names alone.
+fn replied(event: &NostrEvent) -> Option<String> {
+    let policy = policy(event.kind);
+    policy
+        .thread_parent
+        .then(|| {
+            reply_parent(event).or_else(|| policy.thread_root.then(|| reply_root(event)).flatten())
+        })
+        .flatten()
+}
+
+/// The one rule for what an event answers: threads, feeds, Notifications and Activity all ask here.
 pub(crate) fn parent(store: &Store, event: &NostrEvent) -> Option<String> {
     if event.kind == 1111 {
         return crate::comments::parent(store, event);
     }
-    policy(event.kind)
-        .thread_parent
-        .then(|| {
-            reply_parent(event).or_else(|| {
-                policy(event.kind)
-                    .thread_root
-                    .then(|| reply_root(event))
-                    .flatten()
-            })
-        })
-        .flatten()
+    replied(event)
+}
+
+/// Whether an event answers anything. A comment always does, be it a web page or an event nobody has sent yet.
+pub(super) fn answers(event: &NostrEvent) -> bool {
+    event.kind == 1111 || replied(event).is_some()
 }
 
 /// Temporary indexes bounded by the retained event store. Build before
@@ -122,6 +145,12 @@ fn classify(store: &Store, events: &[Event], focus: &str) -> (Positions, Vec<Str
     let mut children: HashMap<String, Vec<&str>> = HashMap::new();
     for event in events {
         if let Some(id) = parent(store, event) {
+            // A zap is no row under what was zapped, so the answers to it stand there in its place.
+            let zapped = by_id
+                .get(id.as_str())
+                .filter(|event| event.kind == 9735 && id != focus)
+                .and_then(|zap| super::zaps::Target::claimed(zap)?.reference(store));
+            let id = zapped.unwrap_or(id);
             children.entry(id).or_default().push(&event.id);
         }
     }
@@ -214,9 +243,7 @@ pub(super) fn napplet_reaction_filter(store: &Store, query: &super::Query) -> Op
         limit: Some(200),
         ..Default::default()
     };
-    filter.tags.insert(
-        "a".into(),
-        vec![format!("{}:{}:{}", m.kind, m.author, m.identifier)],
-    );
+    let address = format!("{}:{}:{}", m.kind, m.author, m.identifier);
+    filter.tags.insert("a".into(), vec![address]);
     Some(filter)
 }

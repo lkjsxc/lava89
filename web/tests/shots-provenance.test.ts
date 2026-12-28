@@ -46,4 +46,4 @@ it('pins each capture to its run commit and includes tracked and untracked chang
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}, 30_000); // Runs git some twenty times, each a new process; past 5s on a loaded host.

@@ -231,7 +231,7 @@ fn canonical_count_matches(
     let mut requested = std::borrow::Cow::Borrowed(requested);
     if matches!(
         requested.kinds.as_deref(),
-        Some([1, 6, 7, 9735] | [7, 16, 42, 9735])
+        Some(crate::kinds::NOTE_COUNTS | crate::kinds::CHANNEL_COUNTS)
     ) && let (Some(ids), Some(batch)) = (requested.tags.get("e"), actual.tags.get("e"))
         && ids.iter().all(|id| batch.contains(id))
     {

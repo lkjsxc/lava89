@@ -109,7 +109,7 @@ pub(super) fn initial(
             let kinds = if matches!(selection, Selection::ArticlePicks { .. }) {
                 vec![7]
             } else {
-                vec![1, 6, 7, 16]
+                vec![1, 6, 7, 16, 1111]
             };
             // Same ordinary Home author chunk (400); no unbounded per-person lookups.
             authors

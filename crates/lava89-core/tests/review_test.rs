@@ -172,15 +172,15 @@ fn rendered_content_pointers_prefetch_targets_and_relay_hints_without_q_tags() {
     let mut store = Store::new(100);
     store.insert(e.clone(), Some("wss://cached-feed.example/"));
     let refs = prefetch::collect(&[Arc::new(e.clone())], &store);
-    assert_eq!(refs.notes, vec![id, other]);
-    assert_eq!(refs.relays, vec!["wss://quote.example/"]);
+    assert_eq!(refs.notes, vec![id, other.clone()]);
+    assert_eq!(
+        refs.hints,
+        vec![(other, vec!["wss://quote.example/".into()])],
+        "only relays the quote itself names, never the feed's"
+    );
     assert_eq!(refs.deletions, vec![e.id]);
     assert!(
         refs.deletion_relays
             .contains(&"wss://cached-feed.example/".into())
-    );
-    assert!(
-        !refs.relays.contains(&"wss://cached-feed.example/".into()),
-        "feed relays must not crowd out explicit quote lookup hints"
     );
 }

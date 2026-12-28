@@ -4,6 +4,7 @@ use crate::content::{
     references::{coordinate, profile_quotes},
     segments,
 };
+use crate::engine::reference_hints;
 use crate::store::{Event, Store};
 use lava89_nips::address::Coordinate;
 use lava89_protocol::{EventReferenceKind, NostrEntity, event_references, tags::tag_values};
@@ -14,7 +15,8 @@ pub struct Prefetch {
     pub notes: Vec<String>,
     /// At most 32 missing coordinates, with up to 8 distinct relay hints each.
     pub addresses: Vec<(Coordinate, Vec<String>)>,
-    pub relays: Vec<String>,
+    /// At most 32 missing quoted posts, with up to 4 relays each: those the quote names, then its author's.
+    pub hints: Vec<(String, Vec<String>)>,
     pub deletions: Vec<String>,
     pub deletion_relays: Vec<String>,
 }
@@ -52,6 +54,10 @@ fn collect_bounded(
     loading: impl Fn(&str) -> bool,
 ) -> Prefetch {
     let mut out = Prefetch::default();
+    let nested = near.is_some_and(|keys| {
+        keys.iter()
+            .any(|id| lava89_protocol::is_event_id(id) && store.get(id).is_none())
+    });
     let near_profile = near.is_some_and(|keys| keys.iter().any(|key| key.starts_with("0:")));
     for event in rows.iter().take(600) {
         push(&mut out.deletions, event.id.clone(), 720);
@@ -84,7 +90,7 @@ fn collect_bounded(
                     )
                     || wants(&r.id)
             })
-            .map(|r| (r.id, r.relays))
+            .map(|r| (r.id, r.relays, r.author_pubkey))
             .collect();
         // Prioritize the actual direct parent (including positional references) within the same cap.
         if let Some(id) =
@@ -100,14 +106,14 @@ fn collect_bounded(
                 })
                 .take(8)
                 .collect();
-            refs.insert(0, (id, hints));
+            refs.insert(0, (id, hints, None));
         }
         // Use the renderer's tokenizer too, so every rendered pointer is fetched.
         if has_reference_prefix(&event.content) {
             for part in segments(&event.content, &[]).into_iter().take(4096) {
                 match part {
                     Segment::Quote { id, relays, .. } if eager || wants(&id) => {
-                        refs.push((id, relays))
+                        refs.push((id, relays, None))
                     }
                     Segment::Ref(bech32) if eager || wants(&bech32) || near_profile => {
                         address(&mut out, store, &bech32, |key| eager || wants(key))
@@ -129,19 +135,31 @@ fn collect_bounded(
                 }
             }
         }
-        for (id, relays) in refs {
-            for relay in relays {
-                push(&mut out.relays, relay.clone(), 12);
-                push(&mut out.deletion_relays, relay, 12);
+        for (id, relays, author) in refs {
+            for relay in &relays {
+                push(&mut out.deletion_relays, relay.clone(), 12);
             }
-            if store.get(&id).is_none() {
+            let held = store.get(&id);
+            if held.is_none() {
                 if store.verified_deleted(&id) || store.verified_expired(&id) {
                     continue;
                 }
                 if loading(&id) {
+                    if wants(&id) {
+                        reference_hints::add(&mut out.hints, store, event, (&id, relays, author));
+                    }
                     push(&mut out.notes, id, 120);
                 }
             } else {
+                // A quote inside a shown quote names its own relays; read only while a near card is empty.
+                if let Some(quote) = held.filter(|_| nested) {
+                    for r in event_references(&quote) {
+                        if wants(&r.id) && store.get(&r.id).is_none() && loading(&r.id) {
+                            let named = (r.id.as_str(), r.relays, r.author_pubkey);
+                            reference_hints::add(&mut out.hints, store, &quote, named);
+                        }
+                    }
+                }
                 push(&mut out.deletions, id, 720);
             }
         }

@@ -105,6 +105,10 @@ fn values<'a>(tags: &'a [Vec<String>], key: &'a str) -> impl Iterator<Item = &'a
 }
 
 pub(super) fn mute_thread(event: &NostrEvent) -> [Option<String>; 2] {
+    if event.kind == 1111 {
+        // NIP-22 names the parent and the root by tag case, not by NIP-10 markers.
+        return ["e", "E"].map(|name| tag_values(event, name).into_iter().next());
+    }
     [
         reply_parent(event),
         (event.kind != 42).then(|| reply_root(event)).flatten(),

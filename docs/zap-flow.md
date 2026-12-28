@@ -75,6 +75,9 @@ that skip what NIP-57 only recommends (owner Post 422653). So now:
   signature ties the two together (`ZapReceipt.committed` records it). 9,121 did not.
 - `lnurl` may be a Lightning address or a URL. It refuses only when it names
   another endpoint than the recipient's. 5,592 were not bech32.
+- A wallet server's answer is used whatever address it gives itself. Primal gives
+  none, and a person's own domain names the wallet it forwards to; the signed
+  profile already chose the server. Null means an optional field is absent.
 - Repeated `k` tags and unusable relay URLs among usable ones are accepted.
 - A request with only an `a` tag (a live stream, some articles) is a zap of that
   address (`Target::Address`).

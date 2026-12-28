@@ -93,7 +93,7 @@ fn exact_counts_require_all_routes_untruncated_verified_and_successful() {
     use lava89_protocol::NostrFilter;
     let relay = "wss://counts.test/";
     let mut filter = NostrFilter {
-        kinds: Some(vec![1, 6, 7, 9735]),
+        kinds: Some(vec![1, 6, 7, 1111, 9735]),
         limit: Some(200),
         ..Default::default()
     };

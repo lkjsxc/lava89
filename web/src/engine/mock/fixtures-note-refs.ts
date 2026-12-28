@@ -50,6 +50,7 @@ export function addNoteRefFixtures(
     fallback: { kind: 'note', author: 'みお' },
     quote: second,
   };
+  const written = `nevent1qvzqqqqqqypzq${first.id.slice(0, 48).replace(/[1bio]/g, 'q')}${first.id.slice(0, 40).replace(/[1bio]/g, 'z')}`;
   const note = make({ by: 'yuki', ago: 0, text: '' }, idOf(9720), at);
   add({
     ...note,
@@ -61,7 +62,10 @@ export function addNoteRefFixtures(
       inline, // second: inside a sentence: its link, then its place (3)
       text(' It still holds up.\nThe third was deleted before I saved it:\n'),
       // gone: alone on its line (place 4)
-      text('\nThat is the list.'),
+      text('\nThat is the list.\nIts address, as text: '),
+      // Written without nostr: the string itself, a link and no card (owner Post 434032).
+      { k: 'ref', bech32: written, text: written, written: true },
+      text(' for the notes.'),
     ],
     quotes: [
       { ...first, place: 1 },

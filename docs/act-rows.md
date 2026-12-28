@@ -19,11 +19,15 @@ inside a nested card and each reactor in the reactors list use it.
 A named, provider-confirmed zap is an act too (owner Post 418302; what is offered and why:
 [Answering a zap](design.md#answering-a-zap)). Its row has Reply where the others have Repost.
 
-- A reply is a NIP-22 comment, kind 1111: NIP-10 forbids a kind 1 reply to any other kind.
-  - Parent: `e` the receipt (with a relay hint and the receipt's signer), `k` 9735, `p` the zapper.
-  - Root: `E` or `A`, `K` and `P` of the zapped event, so the answer sits in that note's conversation. For a zapped
-    comment it is that comment's root; for a profile zap, or when the zapped event is not held, the receipt (`P` the zapper).
-  - A reply to such a comment is a comment with the same root.
+- A reply is an ordinary kind 1 reply (owner Post 434153, 2026-12-28: many clients do not support kind 1111, so by
+  default lava89 writes as little of it as it can). This departs from NIP-10, which keeps kind 1 replies to kind 1.
+  - `e` "root": the root of the zapped event's conversation, else the zapped event. `e` "reply": the receipt.
+    A zapped reply is also named between the two, unmarked, so that opening it finds the answer.
+  - For a zap of a person, or of an address that is not held, the receipt alone, as "root".
+  - `p`: the zapper, and the zapped event's author unless that is the writer.
+- A thread lists the answers to a zap under what was zapped, since the zap itself is no row there.
+- Only a reply to somebody's comment (kind 1111) is still a comment: whoever wrote it reads that kind, and its
+  conversation is found by NIP-22 tags. There is no setting. Comments on a zap by other clients are read as before.
 - A reaction is kind 7 with `e` the receipt, `k` 9735 and `p` the zapper, not the wallet server that signed it.
 - An unnamed or unconfirmed receipt is refused (`target-unavailable`): nobody known would receive the answer.
 

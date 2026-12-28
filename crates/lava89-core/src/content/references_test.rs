@@ -29,9 +29,14 @@ fn public_bare_tokens_match_uri_tokens_at_reading_boundaries() -> TestResult {
         relays: None,
     })?;
     for token in [&nevent, &note, &npub, &nprofile, &naddr] {
-        let uri = segments(&format!("nostr:{token}"), &[]);
+        let mut uri = segments(&format!("nostr:{token}"), &[]);
         assert_eq!(uri.len(), 1);
         assert!(!matches!(uri[0], Segment::Text(_)));
+        if !token.starts_with("np") {
+            // Only the URI is a quote; the bare string stays what its author wrote (owner Post 434032).
+            assert!(matches!(uri[0], Segment::Quote { .. } | Segment::Ref(_)));
+            uri = vec![Segment::Written(token.clone())];
+        }
         assert_eq!(segments(token, &[]), uri);
         for (open, close) in [
             ("前", "後"),
@@ -73,7 +78,7 @@ fn public_bare_tokens_match_uri_tokens_at_reading_boundaries() -> TestResult {
     }
     assert_eq!(
         segments(&format!("https://relay.test/a/{nevent}?share=1"), &[]),
-        segments(&nevent, &[])
+        segments(&format!("nostr:{nevent}"), &[])
     );
     let query_only = format!("https://relay.test/a?ref={nevent}");
     assert_eq!(segments(&query_only, &[]), vec![Segment::Link(query_only)]);

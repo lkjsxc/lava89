@@ -4,6 +4,7 @@
 import type { Author, BadgeRow, PersonRow, Row } from '../engine/protocol.ts';
 import { h, replaceChildren } from '../shared/h.ts';
 import { t } from '../shared/i18n.ts';
+import { keepReader } from '../shared/keep-reader.ts';
 import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { type BadgeEnv, badgeCard, badgeName } from './badges-card.ts';
 import { back, badgeDetail, coverage, heldSections, note, personDetail } from './badges-detail.ts';
@@ -204,6 +205,7 @@ export function mountBadges(el: HTMLElement, env: ViewEnv): () => void {
     ];
   }
 
+  let painted = '';
   function paint(): void {
     const s = section();
     for (const tab of tabs) {
@@ -223,7 +225,12 @@ export function mountBadges(el: HTMLElement, env: ViewEnv): () => void {
           ? badgeDetail(detail, c, nav)
           : personDetail(detail, c, nav, people.get(step.ref.toLowerCase()) ?? who?.author);
     } else nodes = s === 'recent' ? front() : list();
+    // Another page starts afresh; the same one redrawn keeps what the reader holds in it.
+    const page = JSON.stringify([s, step]);
+    const restore = page === painted ? keepReader(body) : undefined;
+    painted = page;
     replaceChildren(body, ...nodes);
+    restore?.();
   }
 
   input.addEventListener('input', () => {

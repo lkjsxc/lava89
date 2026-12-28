@@ -27,7 +27,10 @@ impl Network {
         if filter.ids.is_some()
             || filter.search.is_some()
             || !filter.tags.is_empty()
-            || !matches!(filter.kinds.as_deref(), Some([1, 6, 30023] | [30023]))
+            || !filter.kinds.as_ref().is_some_and(|kinds| {
+                *kinds == [30023]
+                    || *kinds == crate::kinds::feed_kinds(crate::kinds::Feed::Timeline)
+            })
             || !crate::engine::public_reads::following(store, private, query)
         {
             return Vec::new();

@@ -62,6 +62,7 @@ fn nostr(entity: &str, label: &str) -> Option<Inline> {
                     bech32: entity.to_owned(),
                     text: label.to_owned(),
                     fallback: None,
+                    written: false,
                 }
             }
         }
@@ -124,6 +125,14 @@ fn styled(text: String, style: Style) -> Inline {
 
 fn inline_reference(part: Segment) -> Option<Inline> {
     let bech32 = match part {
+        Segment::Written(text) => {
+            return Some(Inline::Ref {
+                bech32: text.to_ascii_lowercase(),
+                text,
+                fallback: None,
+                written: true,
+            });
+        }
         Segment::Mention(pubkey) => {
             return Some(Inline::Mention {
                 pubkey,
@@ -145,6 +154,7 @@ fn reference(bech32: String) -> Inline {
         bech32,
         text: label.text,
         fallback: label.fallback,
+        written: false,
     }
 }
 

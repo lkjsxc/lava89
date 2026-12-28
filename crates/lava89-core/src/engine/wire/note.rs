@@ -87,6 +87,7 @@ pub(super) fn parts(
                     segments.push(super::references::inline(Some(store), bech32, *covered));
                 }
             }
+            Segment::Written { text } => segments.push(super::references::written(text)),
             Segment::ProfileQuote { bech32 } => {
                 if !embedded
                     && let Some(quote) = super::references::address_card(store, bech32, false)
@@ -213,11 +214,10 @@ pub(super) fn note(row: &Row, store: &Store, account: Option<&str>) -> Value {
     if let Some(at) = store.expires_at(&row.id) {
         v["expiresAt"] = json!(at.saturating_mul(1000));
     }
-    if crate::kinds::policy(row.kind).thread_parent
-        && let Some(id) = store
-            .get(&row.id)
-            .and_then(|event| lava89_protocol::reply_parent(&event))
-            .filter(|id| lava89_protocol::is_event_id(id))
+    if let Some(id) = store
+        .get(&row.id)
+        .and_then(|event| crate::engine::thread::parent(store, &event))
+        .filter(|id| lava89_protocol::is_event_id(id))
     {
         v["replyTo"] = json!({"id":id,"state":"loading"});
     }

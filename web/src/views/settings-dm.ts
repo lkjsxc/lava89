@@ -3,6 +3,7 @@ import type { RelayRow } from '../engine/protocol.ts';
 import { hostOf, relayAddress } from '../shared/address.ts';
 import { h } from '../shared/h.ts';
 import { both, t } from '../shared/i18n.ts';
+import { keepReader } from '../shared/keep-reader.ts';
 import { able, failureText, readOnlyLine } from './can.ts';
 import { watchList } from './lists.ts';
 import { toast } from './parts.ts';
@@ -64,6 +65,7 @@ export function inboxRelayEntry(env: ViewEnv): { entry: Entry; dispose(): void }
     const owner = env.engine.accounts.get().accounts.find((a) => a.author.pubkey === account);
     const disabled = busy || !owner || owner.signer === 'none' || owner.locked === true;
     why.hidden = owner?.signer !== 'none';
+    const restore = keepReader(list);
     list.replaceChildren(
       ...edited.map((url) =>
         h(
@@ -79,6 +81,7 @@ export function inboxRelayEntry(env: ViewEnv): { entry: Entry; dispose(): void }
       ...list.querySelectorAll<HTMLButtonElement>('button'),
     ])
       control.disabled = disabled;
+    restore();
     save.disabled = disabled || equal(edited, published ?? []);
     save.classList.toggle('primary', !save.disabled);
     suggestion.textContent =

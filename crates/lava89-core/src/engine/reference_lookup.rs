@@ -51,7 +51,7 @@ impl Network {
                 r.asked && r.eose && r.received.len() < r.page_limit && !r.received.contains(id);
         }
         result
-            .map(Evidence::state)
+            .map(|evidence| self.settled(id, evidence))
             .or_else(|| {
                 self.reference_results
                     .get(id)
@@ -59,6 +59,14 @@ impl Network {
                     .map(|(_, state)| *state)
             })
             .unwrap_or(State::Loading)
+    }
+
+    /// A post is not missing while a relay its quote names has still to be asked.
+    fn settled(&self, id: &str, evidence: Evidence) -> State {
+        match evidence.state() {
+            State::Missing | State::Error if self.hint_left(id) => State::Loading,
+            state => state,
+        }
     }
 
     /// An address is looked for only while a row showing it is near, so its own requests are the evidence.
@@ -109,7 +117,7 @@ impl Network {
                 self.reference_results.remove(&id);
                 continue;
             }
-            let state = evidence.state();
+            let state = self.settled(&id, evidence);
             if state != State::Loading {
                 self.reference_results.insert(id, (now, state));
             } else {
