@@ -186,8 +186,9 @@ export async function mainPage({
   await page.locator('.view[data-kind="search"] input').first().fill('Engine fixture');
   await page.locator('.view[data-kind="search"] input').first().press('Enter');
   await page.locator('.view[data-kind="search"] .note').first().waitFor();
-  for (let n = 0; n < 200 && !fake.searches.includes('Engine'); n++) await page.waitForTimeout(25);
-  check('search returns relay result', fake.searches.includes('Engine'));
+  for (let n = 0; n < 200 && !fake.searches.includes('Engine fixture'); n++)
+    await page.waitForTimeout(25);
+  check('search returns relay result', fake.searches.includes('Engine fixture'));
   await launch('Post', 'compose');
   const text = `real engine smoke ${Date.now()}`;
   await page.locator('.pane.cur .view[data-kind="compose"]:visible textarea').fill(text);

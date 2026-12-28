@@ -7,11 +7,12 @@ import { mockCustomCatalog, mockCustomMatch } from './custom-feeds.ts';
 import { profileAct, withProfileActs } from './fixtures-acts.ts';
 import { articleSearch } from './fixtures-articles.ts';
 import { finite, notifications } from './lists.ts';
-import { byPubkey, byRef, FOLLOWERS, isMockProfileRef, PEOPLE, type Person } from './people.ts';
+import { byPubkey, byRef, FOLLOWERS, isMockProfileRef, PEOPLE } from './people.ts';
 import { profileDetails } from './profile-more.ts';
 import { relayHead, servedBy } from './relays.ts';
 import { noteRow, pendingProfile, personRow, profileRow, type RowOpts } from './rows.ts';
 import { explicitPeople, matchesLanguage, searchPeople } from './search.ts';
+import { matchesTerms, named } from './search-terms.ts';
 import type { MNote, World } from './world.ts';
 import { zapThread } from './zap-acts.ts';
 export type Entry = { readonly key: string; row(): Row };
@@ -50,17 +51,6 @@ const profileRepost = (w: World, q: Query, n: MNote) => {
 };
 const hay = (n: MNote): string => `${n.text} ${n.by.author.name}`.toLowerCase();
 
-/** Whether `typed` (a name, a handle, an npub, a NIP-05 name) names this person. */
-const named = (p: Person, typed: string): boolean => {
-  const x = typed.toLowerCase();
-  const a = p.author;
-  return (
-    a.npub === x ||
-    p.handle === x ||
-    a.name.toLowerCase().includes(x) ||
-    (a.nip05 ?? '').toLowerCase().startsWith(x)
-  );
-};
 /** A profile's list by kind. Who reacted to what is not part of the mock world: the reader's own reactions are
  * real, another person's are a fixed made-up slice. */
 function ofProfile(w: World, q: Query, n: MNote, who: string | undefined, me: string): boolean {
@@ -161,6 +151,7 @@ export function matches(w: World, q: Query, n: MNote, me: string): boolean {
         (s) => s.k === 'hashtag' && s.tag.toLowerCase() === q.tag?.toLowerCase(),
       );
     case 'search':
+      if (q.terms?.length) return matchesTerms(w, q, n);
       return words.length > 0 || Boolean(q.phrases?.length || q.from?.length || q.has?.length);
     case 'bookmarks':
       return w.state.bookmarks.has(n.id);

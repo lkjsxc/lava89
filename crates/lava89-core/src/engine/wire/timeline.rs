@@ -1,8 +1,5 @@
-//! Incremental time index. One 256-row slice per client tick, round robin across
-//! at most 128 subscriptions. Current/prior key maps and the ordinal lookup each
-//! retain at most one store-capacity snapshot; close releases all three. Local days
-//! (timeline_days.rs) come from the same scan. Grouped and activity lists index their own
-//! projected rows instead (timeline_projected.rs).
+//! One 256-row slice per tick across at most 128 subscriptions. Close releases
+//! both key maps and the ordinal lookup, each bounded by store capacity.
 use super::timeline_answer::Lookup;
 use super::timeline_days::Days;
 use super::timeline_projected as projected;
@@ -115,7 +112,6 @@ impl Session {
             .into_iter()
             .collect()
     }
-
     fn timeline_step(
         &self,
         sub: &str,
@@ -158,7 +154,12 @@ impl Session {
                 .get_or_insert_with(|| projected::subscription_rows(self, sub, e, q, horizon));
             projected::slice(index, &*e.calendar, now);
         } else if !index.done && now.saturating_sub(index.started) >= 100 {
-            let filter = query::filter(&e.store, q);
+            let filter = if q.source == Source::Search {
+                query::local_filter(&e.store, q)
+            } else {
+                query::filter(&e.store, q)
+            };
+            let terms = crate::engine::search_terms::Plan::new(&e.store, q);
             let authors = crate::engine::rich::authors(&e.store, q);
             let batch = e.store.scan(index.cursor.as_ref(), 256);
             let profile_all =
@@ -179,6 +180,7 @@ impl Session {
                 if !e.store.existed_at(&event.id, index.revision)
                     || query::signed_out(q)
                     || !query::accepts(&e.store, q, event, &filter, &authors)
+                    || !terms.matches(&e.store, event)
                 {
                     continue;
                 }

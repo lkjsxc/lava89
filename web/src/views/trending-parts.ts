@@ -12,6 +12,7 @@ import { clockOf, relativeTime } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
 import { getLang, type Key, t } from '../shared/i18n.ts';
 import { icon } from '../shared/icons.ts';
+import { setTerm } from '../shared/search-query.ts';
 import { avatar } from './avatars.ts';
 import { displayName, how, plainName } from './parts.ts';
 import type { ViewEnv } from './registry.ts';
@@ -97,7 +98,11 @@ function termRow(rank: number, term: TrendingTerm, env: ViewEnv): HTMLElement {
   const go = (e: MouseEvent): void =>
     hashtag
       ? env.open('hashtag', { tag: term.key, title: label }, how(e))
-      : env.open('search', { text: term.key, title: term.key }, how(e));
+      : env.open(
+          'search',
+          { text: setTerm('', 'text', term.key, 'only'), title: term.key },
+          how(e),
+        );
   return h(
     'li',
     null,

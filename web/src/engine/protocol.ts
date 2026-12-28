@@ -72,8 +72,9 @@ export type * from './follow-care-types.ts';
  * 35 adds the calendar source and RSVPs; 36 adds NIP-53 live activities; 37 the `badges` source.
  * 38 adds `follow-packs` and `follow.many` (follow-pack-types.ts).
  * 39 asks more relays in follow list recovery and lets `follow.many` name people without a pack.
- * 40 adds `Account.followDrop` and `follow-drop.told`. */
-export const PROTOCOL_VERSION = 40;
+ * 40 adds `Account.followDrop` and `follow-drop.told`.
+ * 41 adds `Query.terms` and `SubState.searchPeople`. */
+export const PROTOCOL_VERSION = 41;
 /** The `emoji` source's row bound (docs/emoji-sets.md): a snapshot this long may be cut, so the picker says so. */
 export const EMOJI_ROWS = 4096;
 /** The distinct sets the `emoji` source reads from the owner's list, in its order; `SubState.limited` says it names more. */
@@ -260,6 +261,12 @@ export type Query = {
    * channel's name or about text must contain; a reference to a channel (its nevent, note or 64 hex id) gives
    * that channel alone, fetched when it is not known yet. */
   readonly text?: string;
+  /** Since 41. Values are alternatives. Time bounds are inclusive decimal milliseconds. */
+  readonly terms?: readonly {
+    readonly key: 'text' | 'from' | 'to' | 'tag' | 'is' | 'has' | 'lang' | 'since' | 'until';
+    readonly values: readonly string[];
+    readonly not: boolean;
+  }[];
   // Since version 3.
   /** Exact phrases every note must contain (any case), spaces included. */
   readonly phrases?: readonly string[];
@@ -1232,6 +1239,13 @@ export type PatchOp =
 
 /** How a subscription is doing, for honest empty and loading states. */
 export type SubState = {
+  /** Since 41. Up to six known people per value, including exclusions. Zero means unresolved. */
+  readonly searchPeople?: readonly {
+    readonly key: 'from' | 'to';
+    readonly value: string;
+    readonly authors: readonly Author[];
+    readonly count: number;
+  }[];
   /** On emoji, the owner list names more distinct sets than the engine can read. */
   readonly limited?: boolean;
   readonly customFeedNotices?: readonly string[];

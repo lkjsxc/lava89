@@ -109,7 +109,8 @@ fn search_only_relays_are_connected_and_receive_only_search_wants() {
         Query {
             source: Source::Search,
             filters: lava89_core::engine::protocol::Filters {
-                text: Some("needle".into()),
+                text: Some("needle second".into()),
+                phrases: Some(vec!["blue sky".into()]),
                 ..Default::default()
             },
             ..Default::default()
@@ -119,7 +120,7 @@ fn search_only_relays_are_connected_and_receive_only_search_wants() {
     assert!(
         frames(&mut e)
             .iter()
-            .any(|f| f[0] == "REQ" && f[2]["search"] == "needle")
+            .any(|f| f[0] == "REQ" && f[2]["search"] == "needle second blue sky")
     );
 }
 

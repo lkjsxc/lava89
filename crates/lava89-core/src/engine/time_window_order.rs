@@ -14,6 +14,7 @@ pub(in crate::engine) struct Order<'a> {
     private: &'a PrivateLists,
     filter: NostrFilter,
     authors: Option<Vec<String>>,
+    terms: super::super::search_terms::Plan,
     custom: Option<crate::engine::custom_feed::Plan>,
 }
 
@@ -46,6 +47,7 @@ impl<'a> Order<'a> {
             store,
             filter: query::local_filter(store, &query),
             authors: rich::authors(store, &query),
+            terms: super::super::search_terms::Plan::new(store, &query),
             custom: (query.source == crate::engine::protocol::Source::Custom)
                 .then(|| crate::engine::custom_feed::compile(store, &query)),
             query,
@@ -65,6 +67,7 @@ impl<'a> Order<'a> {
                     .iter()
                     .any(|branch| branch.matches(self.store, event))
             }) && query::accepts(self.store, &self.query, event, &self.filter, &self.authors)
+                && self.terms.matches(self.store, event)
                 && !self.muted(event)
         })
     }

@@ -9,33 +9,37 @@ pub(super) fn authors(store: &Store, q: &Query) -> Option<Vec<String>> {
     };
     let mut out = q.filters.authors.clone().unwrap_or_default();
     for typed in from {
-        if let Some(key) = store.query_name(typed) {
-            out.push(key);
-            continue;
-        }
-        match lava89_protocol::decode_nip19(typed.strip_prefix("nostr:").unwrap_or(typed)) {
-            Some(NostrEntity::Npub(key)) => out.push(key),
-            Some(NostrEntity::Nprofile(profile)) => out.push(profile.pubkey),
-            _ => {
-                let found = store.search_people(typed, 6000);
-                let exact: Vec<_> = found
-                    .iter()
-                    .filter(|key| {
-                        store.profile(key).is_some_and(|p| {
-                            [&p.name, &p.display_name, &p.nip05]
-                                .iter()
-                                .any(|s| s.eq_ignore_ascii_case(typed))
-                        })
-                    })
-                    .cloned()
-                    .collect();
-                out.extend(if exact.is_empty() { found } else { exact });
-            }
-        }
+        out.extend(resolve(store, typed));
     }
     out.sort();
     out.dedup();
     Some(out)
+}
+pub(super) fn resolve(store: &Store, typed: &str) -> Vec<String> {
+    let mut out = vec![];
+    if let Some(key) = store.query_name(typed) {
+        return vec![key];
+    }
+    match lava89_protocol::decode_nip19(typed.strip_prefix("nostr:").unwrap_or(typed)) {
+        Some(NostrEntity::Npub(key)) => out.push(key),
+        Some(NostrEntity::Nprofile(profile)) => out.push(profile.pubkey),
+        _ => {
+            let found = store.search_people(typed, 6000);
+            let exact: Vec<_> = found
+                .iter()
+                .filter(|key| {
+                    store.profile(key).is_some_and(|p| {
+                        [&p.name, &p.display_name, &p.nip05]
+                            .iter()
+                            .any(|s| s.eq_ignore_ascii_case(typed))
+                    })
+                })
+                .cloned()
+                .collect();
+            out.extend(if exact.is_empty() { found } else { exact });
+        }
+    }
+    out
 }
 pub(super) fn has(e: &NostrEvent, kind: &str) -> bool {
     if kind == "link" {
@@ -50,7 +54,9 @@ pub(super) fn has(e: &NostrEvent, kind: &str) -> bool {
         .any(|m| {
             matches!(
                 (kind, &m.kind),
-                ("image", ContentAttachmentKind::Image) | ("video", ContentAttachmentKind::Video)
+                ("media", _)
+                    | ("image", ContentAttachmentKind::Image)
+                    | ("video", ContentAttachmentKind::Video)
             )
         })
 }

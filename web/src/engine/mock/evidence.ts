@@ -4,6 +4,7 @@ import { badgeStateOf } from './badges.ts';
 import { mockCustomNotices } from './custom-feeds.ts';
 import { unshownOf } from './hidden.ts';
 import { privateListState } from './private-lists.ts';
+import { searchEvidence } from './search-terms.ts';
 import { hasManySets } from './volume.ts';
 import type { World } from './world.ts';
 import { zapEvidenceOf } from './zaps.ts';
@@ -14,6 +15,7 @@ const emojiState = (q: Query, world: World): Pick<SubState, 'limited'> =>
 
 export const evidenceOf = (q: Query, world: World) => ({
   zapEvidence: zapEvidenceOf(q),
+  ...searchEvidence(world, q),
   ...emojiState(q, world),
   ...mockCustomNotices(q),
   ...badgeStateOf(q),

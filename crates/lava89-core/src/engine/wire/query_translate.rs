@@ -122,6 +122,11 @@ impl Query {
                     self.text.clone()
                 },
                 relay_hints: resolved.map(|r| r.1).unwrap_or_default(),
+                terms: if source == p::Source::Search {
+                    self.terms.clone()
+                } else {
+                    Vec::new()
+                },
                 phrases: self.phrases.clone(),
                 exclude: self.exclude.clone(),
                 has: self.has.clone(),

@@ -59,14 +59,7 @@ fn matches_fields(e: &NostrEvent, q: &Query, repost_target: bool) -> bool {
     {
         return false;
     }
-    let matches_language = |lang: &str| {
-        e.tags.iter().any(|tag| {
-            tag.first()
-                .is_some_and(|key| matches!(key.as_str(), "L" | "l"))
-                && tag.get(1).is_some_and(|value| value == lang)
-        }) || (matches!(lang, "en" | "ja")
-            && crate::reading::language_matches(&e.content, lang == "ja"))
-    };
+    let matches_language = |lang: &str| super::search_terms::language(e, lang);
     if let Some(languages) = f
         .languages
         .as_ref()

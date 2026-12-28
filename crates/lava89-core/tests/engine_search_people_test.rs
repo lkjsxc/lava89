@@ -182,3 +182,27 @@ fn an_anchor_with_retained_before_capacity_keeps_the_top_people_prefix() {
     assert_eq!(f.fresh(), 1);
     assert_eq!(f.notes().last(), Some(&held.id.as_str()));
 }
+#[test]
+fn a_search_from_nobody_known_settles_and_says_so() {
+    let open = |values: serde_json::Value, not: bool| {
+        let mut f = base();
+        f.input(json!({"t":"open","sub":"s","query":{
+            "source":"search","account":pubkey(1),"terms":[
+                {"key":"text","values":["blue"],"not":false},
+                {"key":"from","values":values,"not":not}
+            ]
+        }}));
+        f.messages
+            .iter()
+            .rev()
+            .find(|m| m["t"] == "state")
+            .map(|m| m["state"].clone())
+    };
+    // No relay can be asked for the notes of nobody, so nothing else would ever end the wait.
+    let state = open(json!(["nobody-at-all"]), false).unwrap();
+    assert_eq!(state["phase"], "done");
+    assert_eq!(state["searchPeople"][0]["count"], 0);
+    // Someone among the alternatives, or nobody to leave out: relays are asked and end it.
+    assert_eq!(open(json!(["nobody-at-all", "alice"]), false), None);
+    assert_eq!(open(json!(["nobody-at-all"]), true), None);
+}

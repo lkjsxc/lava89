@@ -5,6 +5,8 @@
 How the existing Search and language-filter contract is projected by core,
 which data it can use, and what has actually been verified.
 
+The query line and its grammar are in [search-line.md](search-line.md).
+
 ## Status
 
 The retained-people/language contract and unavailable-repost correction have

@@ -110,15 +110,7 @@ fn planned_filter(store: &Store, q: &Query, local: bool) -> NostrFilter {
             f.tags
                 .insert("p".into(), q.account.clone().into_iter().collect());
         }
-        Source::Search => {
-            f.search = q
-                .filters
-                .text
-                .as_deref()
-                .and_then(|t| t.split_whitespace().next())
-                .map(str::to_owned)
-                .or(q.target.clone())
-        }
+        Source::Search => super::search_terms::narrow(store, q, &mut f, local),
         Source::Hashtag => {
             f.tags.insert("t".into(), vec![target.to_lowercase()]);
         }

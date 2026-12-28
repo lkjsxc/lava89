@@ -41,6 +41,7 @@ const CSS = [
   'views.css',
   'my-activity.css',
   'period.css',
+  'search.css',
   'post.css',
   'compose-media.css',
   'image-editor.css',

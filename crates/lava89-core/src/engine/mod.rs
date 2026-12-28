@@ -87,6 +87,7 @@ mod rich;
 mod row_media;
 mod row_model;
 pub mod rows;
+mod search_terms;
 pub mod settings;
 pub mod signer_orchestration;
 mod sound_arrival;

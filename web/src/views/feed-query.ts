@@ -1,6 +1,7 @@
 //! Build a view's declarative want; only the engine chooses physical REQs.
 import type { Engine } from '../engine/client.ts';
 import type { Query, Source } from '../engine/protocol.ts';
+import { parseSearch, searchFields } from '../shared/search-query.ts';
 import { rich } from './can.ts';
 import { type BarState, typesQuery } from './feed-bar.ts';
 import { FILTERED } from './feed-sources.ts';
@@ -17,19 +18,20 @@ export function feedQuery(
   const detail =
     kind === 'profile' && ['relays', 'zaps', 'zaps-sent', 'napplets'].includes(extra.show ?? '');
   const refinements =
-    FILTERED.has(kind) && !detail
-      ? filterQuery(
-          {
-            ...state.filter,
-            // Profile Posts always includes reposts, even with old saved feed filters.
-            ...(kind === 'profile' && (extra.show ?? 'posts') === 'posts'
-              ? { reposts: undefined }
-              : {}),
-            ...(kind === 'search' ? { text: state.text } : {}),
-          },
-          rich(engine),
-        )
-      : {};
+    kind === 'search'
+      ? searchFields(parseSearch(state.text ?? ''), new Date())
+      : FILTERED.has(kind) && !detail
+        ? filterQuery(
+            {
+              ...state.filter,
+              // Profile Posts always includes reposts, even with old saved feed filters.
+              ...(kind === 'profile' && (extra.show ?? 'posts') === 'posts'
+                ? { reposts: undefined }
+                : {}),
+            },
+            rich(engine),
+          )
+        : {};
   return {
     source: kind as Source,
     account: account || undefined,
@@ -39,7 +41,6 @@ export function feedQuery(
     ref: state.ref,
     tag: state.tag,
     relay: state.relay,
-    ...(kind === 'search' ? { text: '' } : {}),
     ...(kind === 'notifications' ? { types: typesQuery(state.only) } : {}),
     ...refinements,
     ...extra,
