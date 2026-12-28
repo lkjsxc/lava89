@@ -41,6 +41,8 @@ export function createKeeper(o: {
   readonly fixed?: () => Place | undefined;
   /** On screen right now: a hidden tab has nothing to read and nothing to put. */
   readonly active: () => boolean;
+  /** In use at the top: arrivals wait above instead of moving the rows (feed-flow.ts). */
+  readonly using?: () => boolean;
   readonly node: (key: string) => HTMLElement | undefined;
   /** Rows that are not content (day dividers) are never the anchor. */
   readonly anchors: (key: string) => boolean;
@@ -242,7 +244,7 @@ export function createKeeper(o: {
       if (!active() || o.fixed?.()) return () => undefined;
       // Several rows, because the first may be the one that goes away.
       const held: (ReturnType<typeof onScreen>[number] & { slot?: string })[] =
-        place || !top() ? onScreen(6, true) : [];
+        place || !top() || o.using?.() ? onScreen(6, true) : [];
       const near = edge(held);
       const hid = held.find((r) => r.key === near?.key)?.covered ?? false;
       if (near) held.unshift({ ...near, top: near.off, covered: hid });

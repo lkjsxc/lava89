@@ -531,7 +531,14 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   wait, not signed, not sent (account), account changed and no answer each say what is known and that nothing (or
   perhaps nothing) was deleted, with the HTTP code when there is one.
 ## Lists
-- New notes are always loaded into the feed as they arrive, after a reload too. At the top they show at once and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
+- New notes are always loaded into the feed as they arrive, after a reload too. At the top they slide in from above (0.22s, none under reduced motion) and the list stays at the top (on a page nobody has touched for five seconds, arrivals are gathered for up to a second first, so an idle page stays light). Anywhere else they are inserted above while the reading position holds (the anchor note keeps its place on screen); the pill counts the unread notes above, scrolling up reaches them with no click, and pressing the pill goes to the top (at once when the arrivals are already drawn above). A row selected by the keyboard holds the list too. The feed keeps its bounded window: when more arrive above than the window holds, the pill says so, and pressing it reloads the head.
+- A list in use at its top holds still (owner Post 435262, 2026-12-28): while a cursor moves over it or for 3s after, a
+  finger is down, a pop-up is open, words in it are typed or selected, or sound plays in it, arrivals wait above and the
+  pill counts them. Once the reader has let go it glides back up to them, unless they scrolled elsewhere meanwhile
+  (`web/src/views/feed-flow.ts`, `web/scripts/check-arrivals-browser.mjs`).
+- Something arriving never takes what the reader holds in a list: the focused control, the caret, the selected words and
+  an open list of who reacted survive a row drawn anew or moved (`web/src/shared/keep-reader.ts`), and the marked
+  person in the @ list stays marked when an answer reorders it (owner Post 435251).
 - Keyboard steps (j/k and Up/Down) put the selected row's top a quarter down the visible list, without smoothing or padding.
   At the scroll limits, the native position wins; a pointer selection does not scroll (owner, 2026-12-04).
 - The reading position is an anchor note plus offset: it survives reload,

@@ -6,6 +6,7 @@ import { loadViewState, saveViewState } from '../shared/view-state.ts';
 import { ability } from './can.ts';
 import { mountFeedBar } from './feed-bar.ts';
 import type { ListRow } from './feed-draw.ts';
+import { createFlow } from './feed-flow.ts';
 import { createFresh } from './feed-fresh.ts';
 import { createFeedGeneration } from './feed-generation.ts';
 import { mountFeedKeys } from './feed-keys.ts';
@@ -51,16 +52,13 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
   const generation = createFeedGeneration(env.engine, { el, env, kind });
   let profilePending = false;
   const previews = createPreviewWants(el, () => sub, el, env.visible, list);
-  let atTop = true,
-    atBottom = false;
+  let [atTop, atBottom, jump] = [true, false, false];
   let mode: 'top' | 'held-head' | 'page' = 'top';
   let outside = { count: 0, own: false };
   let outsideBaseline: number | undefined;
   let waiting: boolean | 'rail' = false;
   let sstate: SubState | undefined;
-  let account = env.engine.me(),
-    can = ability(env.engine);
-  let jump = false;
+  let [account, can] = [env.engine.me(), ability(env.engine)];
   const live = DATED.has(kind) || ['bookmarks', 'notifications', 'search'].includes(kind);
   const keeper = createKeeper({
     el,
@@ -70,10 +68,13 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     saved: state.pos,
     fixed: () => (thread ? seatThread.place() : undefined),
     active: () => el.isConnected && env.visible.get(),
+    using: () => flow.using(),
     node: (key) => drawn.node(key),
     anchors: (key) => !/^(day|th|moment):/.test(key), // dividers and drawn parts never anchor
     save: (place) => ((state.pos = place), save()),
   });
+  const follows = (): boolean => live && !moment && env.visible.get() && !keys.held();
+  const flow = createFlow({ el, list, keeper: () => keeper, follows, toTop: () => toTop() });
   const query = (): Query =>
     feedQuery(kind, account, state, env.engine, options?.local ?? kinds?.query());
   const request = (anchor: Anchor, before: number, after: number, liveAbove = false): void => {
@@ -99,14 +100,14 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     }
   };
   const sync = (): void => {
+    const flowed = flow.draw();
     const settle = keeper.hold(keys.held() ?? moment?.hold());
     drawn.draw((shown = mplan(thread?.plan(rows, sstate) ?? moment?.plan(rows) ?? rows)), () => {
       drafts?.draw(rows, drawn.node);
       showState();
     });
     kinds?.seat(rows[0] && drawn.node(rows[0].key), rows[0], rows);
-    settle();
-    seat();
+    settle(), flowed(), seat();
     fresh.read(rows);
     paintFresh();
     keys.paint(), previews.sync(), nav.drawn(), nav.rows(rows, atBottom);
@@ -293,7 +294,7 @@ export const mountFeed: MountFeed = (el, env, kind, options) => {
     for (const off of [offVisible, offAccounts, offSettings, offOwnPost, bar]) off();
     kinds?.dispose();
     previews.dispose(), drawn.dispose(), thread?.dispose();
-    keys.dispose(), keeper.dispose(), sub?.close();
+    keys.dispose(), flow.dispose(), keeper.dispose(), sub?.close();
     owner?.(), fresh.dispose();
   };
 };
