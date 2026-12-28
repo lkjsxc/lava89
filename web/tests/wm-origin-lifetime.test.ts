@@ -1,6 +1,7 @@
 import * as L from 'lava89-tiles';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ViewEnv } from '../src/views/registry.ts';
+import { createBarClose } from '../src/wm/bar-close.ts';
 import { createWmController } from '../src/wm/controller.ts';
 import type { Host } from '../src/wm/host.ts';
 import type { Space } from '../src/wm/spaces.ts';
@@ -66,6 +67,7 @@ function fixture() {
     layer: f.env.layer,
     bar: document.createElement('header'),
     hints: { close() {}, key: () => false },
+    closeTab: createBarClose(() => 1),
     look() {},
     dispose() {},
   };

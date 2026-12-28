@@ -3,6 +3,7 @@ import { parseLayout } from 'lava89-tiles';
 import { resolveNappletOpen } from '../napplets/napplet-open-target.ts';
 import { toast } from '../views/parts.ts';
 import { kindOf, type OpenOpts, viewOf } from '../views/registry.ts';
+import { aimClose, closingTile } from './bar-close.ts';
 import { type ClosedTab, createClosed } from './closed.ts';
 import { tileCommands } from './commands.ts';
 import { createComposeNavigation } from './compose-navigation.ts';
@@ -52,9 +53,9 @@ export function createWmController(
   const paneEls = () => rendered?.panes;
   const tabDrag = createTabDrag(host.layer, paneEls, gesture);
   const touchChanged = (): void => {
-    host.hints.close();
-    post.check();
+    host.hints.close(), post.check(), showClose();
   };
+  const showClose = () => aimClose(host.closeTab, closingTile(root, cur()), own.title, close);
   const touch = createTouch(() => root, host.root, paneEls, touchChanged, at.focus, at.saveFocus);
   const closed = createClosed(`${family}${at.index}`);
   const retire = (view: string): ClosedTab | undefined => {
@@ -129,6 +130,7 @@ export function createWmController(
       if (span) span.textContent = title;
       pick?.setAttribute('aria-label', title);
       pick?.parentElement?.setAttribute('title', own.tooltip(tab));
+      showClose();
     },
     openFrom,
     close,

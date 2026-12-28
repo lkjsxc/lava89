@@ -188,6 +188,47 @@ async function wideTile(browser, base, lang) {
   }
 }
 
+/** However many pictures a draft carries, they take one low row and the text keeps the rest (owner Post 442473). */
+async function textRoom(browser, base, viewport, touch) {
+  const { context, page } = await open(browser, base, 'ja', viewport, touch);
+  const size = `${viewport.width}x${viewport.height}`;
+  try {
+    if (touch) await page.locator('.pane.min .tab').tap();
+    const compose = page.locator('.view[data-kind="compose"]');
+    await compose.locator('textarea').fill(LONG);
+    const png = Buffer.from(
+      await page.evaluate(() => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 40;
+        c.getContext('2d').fillRect(0, 0, 40, 40);
+        return c.toDataURL('image/png').split(',')[1];
+      }),
+      'base64',
+    );
+    const room = { 0: (await box(page, '.view[data-kind="compose"] .ctext')).h };
+    for (const count of [1, 4]) {
+      const files = Array.from({ length: count === 1 ? 1 : 3 }, (_, i) => ({
+        name: `IMG_20261228_${count}${i}.png`,
+        mimeType: 'image/png',
+        buffer: png,
+      }));
+      await compose.locator('input[type="file"]').setInputFiles(files);
+      await page.waitForFunction(
+        (n) => document.querySelectorAll('.thumb.done').length === n,
+        count,
+      );
+      room[count] = (await box(page, '.view[data-kind="compose"] .ctext')).h;
+      await shoot(page, `${size}-post-${count}-pictures`);
+    }
+    assert.ok(
+      room[0] - room[1] <= 96 && room[1] - room[4] <= 1 && room[4] >= 200,
+      `${size}: the text keeps its room with pictures (${JSON.stringify(room)})`,
+    );
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   if (shots) await mkdir(shots, { recursive: true });
   const [address] = await Promise.race([
@@ -203,8 +244,10 @@ try {
       await phone(browser, base, lang);
       await wideTile(browser, base, lang);
     }
+    await textRoom(browser, base, { width: 390, height: 500 }, true); // above a phone's keyboard
+    await textRoom(browser, base, { width: 1440, height: 900 }, false);
     console.log(
-      'ok smoke post layer (390x844, 390x500, short wide tile, pin confirm, attribution; en, ja)',
+      'ok smoke post layer (390x844, 390x500, short wide tile, pictures, pin confirm, attribution; en, ja)',
     );
   } finally {
     await browser.close();

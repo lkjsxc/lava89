@@ -210,6 +210,7 @@ export function createAttachments(
           t('compose.retry'),
         ),
       );
+      el.scrollLeft += item.el.getBoundingClientRect().left - el.getBoundingClientRect().left;
     }
   };
   return {
@@ -229,6 +230,7 @@ export function createAttachments(
         el.append(item.el);
         void run(item);
       }
+      el.scrollLeft = el.scrollWidth; // one row: the file just added is the one to see
     },
     restore(media: readonly Uploaded[]): void {
       this.clear();
@@ -240,7 +242,7 @@ export function createAttachments(
           el: h('div', { class: 'thumb done' }),
         };
         if (done.type === 'image') item.el.append(picture(item, done.url));
-        item.el.append(done.url);
+        item.el.append(h('span', { class: 'clip' }, done.url));
         item.el.append(
           h(
             'button',

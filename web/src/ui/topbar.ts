@@ -30,6 +30,7 @@ export function createTopBar(
     engine: Engine;
     settings: SettingsStore;
     spaces: HTMLElement;
+    closeTab: HTMLElement;
     layer: HTMLElement;
     search(at: HTMLElement): void;
     grabNewTab(e: PointerEvent, activate: () => void, onDrag: () => void): void;
@@ -170,7 +171,7 @@ export function createTopBar(
     () => o.search(search),
   );
   const compose = h('button', { class: 'icon', onclick: () => o.open('compose') }, icon('pen'));
-  bar.replaceChildren(name, o.spaces, gap, relays, search, compose, account);
+  bar.replaceChildren(name, o.spaces, gap, relays, o.closeTab, search, compose, account);
   const offs = [
     dm.unread.subscribe(render),
     o.engine.accounts.subscribe(render),

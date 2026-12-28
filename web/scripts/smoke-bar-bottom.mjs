@@ -123,33 +123,30 @@ async function run(browser, base, [width, height]) {
     await controls(page, size);
     await shot('default-bottom');
 
-    // A tab has no × of its own here: one button at the screen's edge closes the tab in front (owner Post 418133).
+    // A tab has no × of its own here: one button in the bar's row closes the tab in front (owner Post 442519).
     const reading = '.pane:not(.min)';
     const names = () =>
       page.locator(`${reading} .tab`).evaluateAll((all) => all.map((tab) => tab.dataset.view));
     assert.equal(await page.locator('.tab > .x:visible').count(), 0, `${size}: no × on a tab`);
-    assert.equal(await page.locator('.edge-x:visible').count(), 1, `${size}: one close button`);
-    const edge = await rect(page, `${reading} > .strip > .edge-x`);
+    assert.equal(await page.locator('.bar-x:visible').count(), 1, `${size}: one close button`);
+    const edge = await rect(page, '.bar > .bar-x');
+    const beside = await rect(page, '.bar [data-tab-search]');
     assert.ok(
-      edge.w >= 47.5 && edge.h >= 36 && Math.abs(edge.r - width) <= 0.5,
-      `${size}: the close button is 48px at the screen's edge (${JSON.stringify(edge)})`,
+      edge.y === beside.y && beside.x - edge.r >= 0 && beside.x - edge.r <= 4,
+      `${size}: the close button stands beside Commands (${JSON.stringify(edge)})`,
     );
     const all = await names();
     const first = await page.locator(`${reading} .tab.active`).getAttribute('data-view');
     await tap(`${reading} .tab:not(.active) .tab-pick`);
     const front = await page.locator(`${reading} .tab.active`).getAttribute('data-view');
     assert.notEqual(front, first, `${size}: a tap picks a tab`);
-    await tap(`${reading} > .strip > .edge-x`);
+    await tap('.bar > .bar-x');
     assert.deepEqual(
       await names(),
       all.filter((view) => view !== front),
       `${size}: it closes the tab in front alone`,
     );
-    assert.deepEqual(
-      await rect(page, `${reading} > .strip > .edge-x`),
-      edge,
-      `${size}: and stays where it was`,
-    );
+    assert.deepEqual(await rect(page, '.bar > .bar-x'), edge, `${size}: and stays where it was`);
     await tap(`${reading} > .strip > .icon`);
     await page.locator('.menu button', { hasText: 'Reopen' }).tap();
     const kinds = (list) => list.map((view) => view.split('~')[0]); // a reopened tab has an id of its own

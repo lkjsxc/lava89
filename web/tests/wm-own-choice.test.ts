@@ -6,6 +6,7 @@ import { createMockEngine } from '../src/engine/mock/engine.ts';
 import type { FromEngine } from '../src/engine/protocol.ts';
 import { kv } from '../src/shared/storage.ts';
 import { loadViewState } from '../src/shared/view-state.ts';
+import { createBarClose } from '../src/wm/bar-close.ts';
 import { createWmController } from '../src/wm/controller.ts';
 import type { Host } from '../src/wm/host.ts';
 import type { LayoutScope } from '../src/wm/layout-scope.ts';
@@ -81,6 +82,7 @@ it('keeps what a wide tab holds when a narrow screen opens and closes one of the
       layer: f.env.layer,
       bar: document.createElement('header'),
       hints: { close() {}, key: () => false },
+      closeTab: createBarClose(() => 1),
       look() {},
       dispose() {},
     };

@@ -1751,7 +1751,7 @@ async function reading(browser: Browser, still: Record<string, unknown>): Promis
       (await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)),
   );
   if (shot) await phone.screenshot({ path: shot.replace(/\.png$/, '-media-390.png') });
-  await phone.locator('.pane:not(.min) > .strip > .edge-x').tap();
+  await phone.locator('.bar .bar-x').tap();
   fact(
     'phone: closing returns to the feed',
     (await count(phone, '.tab[data-view^="media"]')) === 0 &&

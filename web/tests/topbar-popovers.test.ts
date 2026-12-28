@@ -64,6 +64,7 @@ it('passes its own button to tab search and hangs the account menu from the face
     settings: x.env.settings,
     layer: x.env.layer,
     spaces: document.createElement('div'),
+    closeTab: document.createElement('button'),
     grabNewTab: vi.fn(),
     search,
     open: x.open,

@@ -1,3 +1,30 @@
-/* Attachment failures and their controls fit even a narrow workspace tile. */
-.compose .thumb { box-sizing: border-box; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-.compose .thumb select { min-width: 0; max-width: 100%; }
+/* What a draft carries: one low row that scrolls sideways, however many files, so the text keeps the room (owner Post
+   442473; a second row of cards left the field four lines). A picture shows with one line under it: how the upload
+   goes, then where it is or that its place was left out. Its file name is left to screen readers, the picture being
+   there to see; a file without a picture shows its name instead. */
+.thumbs { display: flex; flex: none; align-items: flex-start; gap: 6px; min-width: 0; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.thumbs:empty { display: none; }
+.thumbs > .error { flex: none; align-self: center; max-width: 220px; font-size: 12px; }
+.thumb { position: relative; box-sizing: border-box; flex: none; display: flex; flex-direction: column; gap: 2px; width: 82px; font-size: 11px; line-height: 15px; overflow-wrap: anywhere; }
+.thumb img { display: block; width: 100%; height: 64px; object-fit: cover; border-radius: 6px; }
+.thumb > :is([role="status"], .place) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thumb > [role="status"]:has(+ .place) { display: none; }
+.thumb .x { position: absolute; top: 2px; right: 2px; background: var(--raised); border-radius: 50%; }
+.thumb .x::before { content: ""; position: absolute; inset: -2px -2px -8px -8px; }
+.thumb.done .prog { visibility: hidden; }
+.thumb:not(.failed):has(> .tpic:not([hidden])) > .clip { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.thumb:not(.failed):has(> .tpic:not([hidden])) > .prog { position: absolute; top: 58px; left: 4px; right: 4px; }
+.thumb:not(.failed, :has(> .tpic:not([hidden]))) { width: 168px; min-height: 64px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.thumb:not(.failed, :has(> .tpic:not([hidden]))) > .clip { padding-inline-end: 16px; font-size: 12.5px; }
+/* A failure says why and offers another server beside the picture, not under it. */
+.thumb.failed { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; width: 300px; max-width: 100%; padding: 6px; border: 1px solid var(--danger); border-radius: 6px; }
+.thumb.failed > .tpic { grid-area: 1 / 1 / 4 / 2; width: 64px; }
+.thumb.failed > .ed { top: 47px; left: 10px; }
+.thumb.failed > .prog { display: none; }
+.thumb.failed > .clip { grid-area: 1 / 2 / 2 / 4; padding-inline-end: 18px; font-size: 12.5px; }
+.thumb.failed:not(:has(> .tpic:not([hidden]))) { column-gap: 0; }
+.thumb.failed > .btn { margin-inline-start: 6px; }
+.thumb.failed > [role="status"] { grid-area: 2 / 2 / 3 / 4; white-space: normal; }
+.thumb.failed > .place { display: none; }
+.thumb.failed > select { grid-area: 3 / 2; min-width: 0; max-width: 100%; }
+.thumb.failed > .btn { grid-area: 3 / 3; }

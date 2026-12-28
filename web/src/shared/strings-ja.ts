@@ -144,6 +144,7 @@ export const ja: Record<keyof typeof en, string> = {
   'compose.edit': '編集',
   'compose.editWhenEmpty': '書きかけを下書きに残して、こちらを編集',
   'tab.close': 'タブを閉じる',
+  'tab.closeNamed': 'タブを閉じる：{title}',
   'tab.closeMore': 'あと{n}回押すと閉じます',
   'tab.new': '新しいタブ',
   'pane.menu': 'タイルのメニュー',

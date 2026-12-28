@@ -143,6 +143,7 @@ export const en = {
   'compose.edit': 'Edit',
   'compose.editWhenEmpty': 'Save what you are writing as a draft and edit this one',
   'tab.close': 'Close tab',
+  'tab.closeNamed': 'Close tab: {title}',
   'tab.closeMore': 'Click {n} more to close',
   'tab.new': 'New tab',
   'pane.menu': 'Tile menu',
