@@ -60,6 +60,7 @@ const CSS = [
   'follow-packs.css',
   'check.css',
   'follow-care.css',
+  'notices.css',
   'trending.css',
   'calendar.css',
   'live.css',

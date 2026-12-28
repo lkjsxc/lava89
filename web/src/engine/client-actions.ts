@@ -76,6 +76,7 @@ export function createActionRequests(
     windows: {
       rows: windows.rows,
       cancel: windows.cancel,
+      dismiss: windows.dismiss,
       retry(req: string): void {
         const retry = windows.retry(req);
         if (retry) void requests.act(retry.action, retry.watch, retry);
@@ -220,6 +221,7 @@ export function createActionRequests(
         if (note) posting.set(true);
         signal?.addEventListener('abort', cancel, { once: true });
         watch?.postTiming?.('dispatch');
+        if (!retry && stageable(action)) windows.replace(action);
         windows.start(req, retry);
         transport.post(
           retry?.signed

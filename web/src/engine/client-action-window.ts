@@ -1,7 +1,7 @@
 import { createSignal } from '../shared/signal.ts';
 import type { ActionWindowLabel, ActionWindowUpdate } from './action-window-types.ts';
 import type { ActResult, ActWatch, Transport } from './client.ts';
-import type { Action } from './protocol.ts';
+import type { Action, Failure } from './protocol.ts';
 
 type Details = { account: string; label: ActionWindowLabel };
 type Entry = Details &
@@ -10,7 +10,7 @@ type Entry = Details &
     | { phase: 'sending' | 'cancelled' }
     /** A relay holds the signed change: `relays` that said so when the result came (owner Post 258300). */
     | { phase: 'saved'; relays: number }
-    | { phase: 'failed'; action: Action; watch?: ActWatch; signed?: string }
+    | { phase: 'failed'; action: Action; error?: Failure; watch?: ActWatch; signed?: string }
   );
 export type ActionWindowEntry = Entry & { req: string };
 export type ActionWindowRetry = Details & {
@@ -19,6 +19,9 @@ export type ActionWindowRetry = Details & {
   watch?: ActWatch;
   signed?: string;
 };
+
+/** What a change is about, whichever way it goes: following someone and unfollowing them are the same thing twice. */
+const subject = (action: Action): string => JSON.stringify({ ...action, on: undefined });
 
 export function createActionWindows(transport: Transport) {
   const entries = new Map<string, Entry>(); // Bound by transport requests and three settled notices.
@@ -59,6 +62,20 @@ export function createActionWindows(transport: Transport) {
     flush(): void {
       transport.post({ t: 'action.window', op: 'flush' });
     },
+    dismiss(req: string): void {
+      if (entries.get(req)?.phase !== 'failed') return;
+      drop(req);
+      draw();
+    },
+    /** The reader does the same thing again: the notice that it failed before has nothing left to say. */
+    replace(action: Action): void {
+      const about = subject(action);
+      const old = [...entries].filter(
+        ([, e]) => e.phase === 'failed' && subject(e.action) === about,
+      );
+      for (const [req] of old) drop(req);
+      if (old.length) draw();
+    },
     start(req: string, retry?: ActionWindowRetry): void {
       if (!retry) return;
       drop(retry.previous);
@@ -96,7 +113,7 @@ export function createActionWindows(transport: Transport) {
         show(result.req, { account: entry.account, label: entry.label, phase: 'saved', relays });
         fade(result.req, 3000);
       } else {
-        show(result.req, { ...entry, phase: 'failed', action, watch, signed });
+        show(result.req, { ...entry, phase: 'failed', action, error: result.error, watch, signed });
       }
     },
     retry(req: string): ActionWindowRetry | undefined {
