@@ -38,12 +38,12 @@ fn advertised(
     cache: &RouteCache,
 ) -> BTreeMap<String, BTreeSet<String>> {
     let mut routes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    if q.source == Source::Relay
-        || crate::engine::emoji::is_prefetch(q)
-        || f.kinds
-            .as_ref()
-            .is_none_or(|ks| ks.iter().any(|k| matches!(k, 4 | 1059 | 10002 | 10050)))
-    {
+    // Profile All names a person and no kinds; it still reads that person's write relays.
+    let unrouted = match &f.kinds {
+        None => q.source != Source::Profile || f.authors.is_none(),
+        Some(ks) => ks.iter().any(|k| matches!(k, 4 | 1059 | 10002 | 10050)),
+    };
+    if q.source == Source::Relay || crate::engine::emoji::is_prefetch(q) || unrouted {
         return routes;
     }
     let inbox = f.tags.contains_key("e") || f.tags.contains_key("p");
