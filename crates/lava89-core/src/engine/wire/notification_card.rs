@@ -4,6 +4,7 @@ use crate::engine::{
     rows,
     wire::{self, note},
 };
+use std::collections::BTreeSet;
 
 impl Group {
     pub(in crate::engine::wire) fn card(&self, e: &Engine, account: &str) -> Value {
@@ -12,7 +13,8 @@ impl Group {
         let mut row = json!({"kind":"notification","key":self.key,"type":self.kind,"actors":[],"others":0,"at":self.at,"unread":self.unread});
         let mut actors = Vec::new();
         let mut acts = Vec::new();
-        let mut others = 0;
+        // People, not acts: someone who reacted twice is one person past the eighth too.
+        let mut others = BTreeSet::new();
         let mention = self.mention.as_ref().map(|raw| {
             let event = raw.materialize();
             Member {
@@ -31,7 +33,7 @@ impl Group {
                 continue;
             }
             if actors.len() == 8 {
-                others += 1;
+                others.insert(member.actor.as_str());
                 continue;
             }
             actors.push(note::author(&rows::author_for(
@@ -44,7 +46,7 @@ impl Group {
             }
         }
         row["actors"] = json!(actors);
-        row["others"] = json!(others);
+        row["others"] = json!(others.len());
         if !acts.is_empty() {
             row["acts"] = json!(acts);
         }

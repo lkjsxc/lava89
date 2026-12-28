@@ -56,3 +56,20 @@ fn notification_head_counts_eligible_groups_and_keeps_old_actors() {
     assert_eq!(s.source_edges("n", &e), (true, true));
     assert_eq!(s.source_rows("n", &e)[0], head[0]);
 }
+
+#[test]
+fn a_person_past_the_eighth_who_reacted_twice_counts_once() {
+    let mut e = Engine::new();
+    let parent = raw(100, 1, 1, 1, "parent", vec![]);
+    let account = parent.pubkey.clone();
+    e.store.insert(parent.clone(), None);
+    // Ten people; the two oldest, past the eight that are sent, each reacted twice.
+    for (id, actor) in (1..=10).map(|n| (n, n + 1)).chain([(11, 2), (12, 3)]) {
+        let tags = vec![tag("p", &account), tag("e", &parent.id)];
+        let at = if id > 10 { 1 } else { id + 1 };
+        e.store.insert(raw(id, actor, at, 7, "+", tags), None);
+    }
+    let rows = rows_for(&e, &query_for(&account));
+    assert_eq!(rows[0]["actors"].as_array().map(Vec::len), Some(8));
+    assert_eq!(rows[0]["others"], 2);
+}
