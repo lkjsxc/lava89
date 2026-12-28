@@ -3,6 +3,7 @@ import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
+import { docsPath, fileOf } from '../scripts/discovery.ts';
 import { buildPublicPages, ORIGIN, PAGE_IDS } from '../scripts/site.ts';
 import { setLang, t } from '../src/shared/i18n.ts';
 import { KEYS } from '../src/shared/keys.ts';
@@ -17,13 +18,15 @@ describe('public documentation build', () => {
   it('emits paired, executable-script-free pages with complete metadata and shared app prose', () => {
     mkdirSync(out, { recursive: true });
     buildPublicPages(out);
-    expect(readdirSync(join(out, 'en')).sort()).toEqual(readdirSync(join(out, 'ja')).sort());
+    expect(readdirSync(join(out, 'docs/en')).sort()).toEqual(
+      readdirSync(join(out, 'docs/ja')).sort(),
+    );
     const sitemap = readFileSync(join(out, 'sitemap.txt'), 'utf8');
     expect(sitemap).toBe(
       [
         `${ORIGIN}/`,
-        `${ORIGIN}/privacy.html`,
-        ...['en', 'ja'].flatMap((lang) => PAGE_IDS.map((id) => `${ORIGIN}/${lang}/${id}.html`)),
+        `${ORIGIN}/docs/privacy/`,
+        ...['en', 'ja'].flatMap((lang) => PAGE_IDS.map((id) => ORIGIN + docsPath(lang, id))),
         '',
       ].join('\n'),
     );
@@ -33,8 +36,9 @@ describe('public documentation build', () => {
     for (const lang of ['en', 'ja'] as const) {
       setLang(lang);
       for (const id of PAGE_IDS) {
-        const doc = parse(readFileSync(join(out, lang, `${id}.html`), 'utf8'));
-        const url = `${ORIGIN}/${lang}/${id}.html`;
+        const doc = parse(readFileSync(join(out, fileOf(docsPath(lang, id))), 'utf8'));
+        const url = ORIGIN + docsPath(lang, id);
+        expect(url).not.toContain('.html');
         expect(doc.documentElement.lang).toBe(lang);
         expect(doc.querySelectorAll('h1')).toHaveLength(1);
         expect(doc.querySelectorAll('title')).toHaveLength(1);
@@ -42,7 +46,7 @@ describe('public documentation build', () => {
         expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(url);
         for (const code of ['en', 'ja', 'x-default']) {
           expect(doc.querySelector(`link[hreflang="${code}"]`)?.getAttribute('href')).toBe(
-            `${ORIGIN}/${code === 'x-default' ? 'en' : code}/${id}.html`,
+            ORIGIN + docsPath(code === 'x-default' ? 'en' : code, id),
           );
         }
         for (const field of ['title', 'description', 'url', 'image'])

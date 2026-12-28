@@ -4,8 +4,7 @@
 
 What a static host must do to serve the build in `dist/` made by `web/`.
 The browser works on any static host meeting this list. Previews and device push are optional.
-`web/scripts/serve.ts` is the reference implementation and what the smoke
-test runs against.
+`web/scripts/serve.ts` is the reference implementation and what the smoke test runs against.
 
 ## Files
 
@@ -18,7 +17,8 @@ test runs against.
 | `engine-<hash>.js` | Real Transport adapter, or the mock worker in a mock build |
 | `engine-{wasm,shared,worker}-<hash>.js`, `translation-worker-<hash>.js` | WASM glue, both engine worker entries, the translator |
 | `engine-<hash>.wasm` | Only in a build made with `--engine=<dir>` |
-| `privacy.html`, `LICENSE.txt`, `BERGAMOT-LICENSE.txt` | Static pages linked from the About tab |
+| `docs/<language>/**/index.html`, `docs/privacy/index.html` | The [public pages](#public-documents), one directory each |
+| `LICENSE.txt`, `BERGAMOT-LICENSE.txt` | Licence texts |
 | `sw.js` | Real builds only: integrity-checked offline shell and atomic updates |
 | `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable.png`, `apple-touch-icon.png`, `favicon.ico`, `manifest.webmanifest`, `icon-bot.png` | Icons and the web app manifest; `icon-bot.png` is lava89bot's profile picture, so its address stays, and it is not in the offline shell |
 | `install-wide.png`, `install-narrow.png`, `guide/*.webp` | Real-build install dialog screenshots; the guide's pictures (`pnpm guide-media`), not in the offline shell |
@@ -28,7 +28,8 @@ The site is served from `/` over HTTPS, with the [translation models](interface-
 ## Routing
 
 - A path that names an existing file serves that file.
-- A missing path without a dot serves `index.html` with status 200. This
+- A directory below `/docs/` serves its `index.html`; anything else missing there is a 404.
+- Any other missing path without a dot serves `index.html` with status 200. This
   includes `/<bech32>`, `/nostr:<bech32>` and the `/n/`, `/p/` and `/a/`
   deep links, along with `/post`, `/notifications`, `/messages` and `/share`. Keep the original path in the browser until the app opens it.
   The app then replaces the address with `/`.
@@ -41,8 +42,7 @@ The site is served from `/` over HTTPS, with the [translation models](interface-
   record query strings for /share in access logs. The app makes a local draft,
   never publishes on arrival, and removes the URL after opening. The app
   cannot guarantee private sharing through a browser or host history.
-- A missing path with a dot is a 404, so a stale hashed file never comes back
-  as HTML.
+- A missing path with a dot is a 404, so a stale hashed file never comes back as HTML.
 
 ## Content types
 
@@ -66,10 +66,8 @@ X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 ```
 
-- `'wasm-unsafe-eval'` is what lets the engine instantiate WebAssembly; there
-  is no inline script and no `eval`.
-- `'unsafe-inline'` for styles covers the `style` attributes that size media
-  boxes and avatars before they load.
+- `'wasm-unsafe-eval'` is what lets the engine instantiate WebAssembly; there is no inline script and no `eval`.
+- `'unsafe-inline'` for styles covers the `style` attributes that size media boxes and avatars before they load.
 - `connect-src 'self' https: wss:` covers relays, media and the [translation asset sources](interface-translate.md#same-origin-asset-hosting).
   `img-src` and `media-src` cover media in notes.
   `worker-src 'self' blob:` permits the same-origin engine and translation
@@ -96,13 +94,11 @@ with `COEP: credentialless` and a fallback for browsers without it.
 | Files with a content hash in the name (`*-<16 hex>.js`, `.css`, `.wasm`) | `public, max-age=31536000, immutable` |
 | Everything else, `index.html` above all | `no-cache` (revalidate every time) |
 
-A deploy is then atomic for the reader: a new `index.html` names new files,
-and old tabs keep working from the files they already hold. Keep the previous
-build's hashed files for a while after a deploy so a tab that loaded the old
+A deploy is then atomic for the reader: a new `index.html` names new files, and old tabs keep working from the files
+they already hold. Keep the previous build's hashed files for a while after a deploy so a tab that loaded the old
 `index.html` can still fetch its worker.
 
-Compression (brotli or gzip) for `.js`, `.css`, `.html` and `.wasm` is
-expected of the host; nothing is precompressed.
+Compression (brotli or gzip) for `.js`, `.css`, `.html` and `.wasm` is expected of the host; nothing is precompressed.
 
 ## What the host does not need
 
@@ -160,24 +156,28 @@ See [push.md](push.md) for the deployment commands and retention bounds.
 
 ## Public documents
 
-Serve `/en/*.html` and `/ja/*.html` as `text/html`. Serve `/sitemap.txt`, `/robots.txt`, `/llms.txt`
-and the public IndexNow key file as `text/plain; charset=utf-8`. Serve `/sitemap.xml` as
-`application/xml`. Public HTML, `site.css` and discovery files revalidate with `no-cache`, like
-`privacy.html`. The sitemaps list the canonical root, privacy policy and eight translated page pairs.
-Each translated page links to both languages and the English default. The root and bilingual privacy
-policy use their own `x-default`. XML `lastmod` dates come from the latest tracked source change. Root and
-About carry inert JSON-LD. `/en`, `/en/` and `/en/index.html` redirect (301) to `/en/about.html`; `/ja` does the same.
+A public page's address is a directory, without a file name (owner Post 438063): `/docs/en/` and `/docs/ja/` are the
+introductions, `/docs/<language>/<page>/` the other pages, `/docs/privacy/` the privacy policy in both languages. Serve
+the directory's `index.html` as `text/html`. These redirect (301) to them:
 
-Keep these concrete paths ahead of any app fallback. Set `X-Robots-Tag: noindex` on app-only HTML
-routes, including share queries, backup, move and deep links. Check that all 18 sitemap URLs,
-including `/en/nostr.html` and `/ja/nostr.html`, allow indexing. Allow crawlers to read `noindex` on app-only URLs.
-The previous origin retains its local workspace migration. Its public metadata points to the new
-origin, including a canonical `Link` header on the migration document.
+- the former names, `/<language>/<page>.html` and `/privacy.html`; `about.html` leads to the introduction
+- `/en`, `/en/` and `/en/index.html` to `/docs/en/`, and `/ja` the same way; `/docs` and `/docs/` to `/docs/en/`
+- a page's address without its last slash, or with `index.html` at its end
 
-The archive accepts only `/sitemap.xml` as an XML file. The root can reference the fixed canonical
-public URLs using `canonical` and `hreflang` links. JSON-LD blocks must use only the data MIME type
-and parse as schema.org JSON objects. Executable inline scripts, event attributes, base elements
-and external executable references remain forbidden. Keep the workspace CSP.
+Serve `/sitemap.txt`, `/robots.txt`, `/llms.txt` and the public IndexNow key file as `text/plain; charset=utf-8`, and
+`/sitemap.xml` as `application/xml`. Public HTML, `site.css` and discovery files revalidate with `no-cache`. The sitemaps
+list the canonical root, privacy policy and eight translated page pairs. Each translated page links to both languages and
+the English default; the root and the privacy policy use their own `x-default`. XML `lastmod` dates come from the latest
+tracked source change. Root and About carry inert JSON-LD.
+
+Keep these paths ahead of any app fallback. Set `X-Robots-Tag: noindex` on app-only HTML routes, including share
+queries, backup, move and deep links, and let crawlers read it. All 18 sitemap URLs allow indexing. The previous origin
+keeps its local workspace migration; its public metadata, with a canonical `Link` header, points to the new origin.
+
+The archive accepts only `/sitemap.xml` as an XML file. The root can reference the fixed canonical public URLs using
+`canonical` and `hreflang` links, and a public page by its directory. JSON-LD blocks must use only the data MIME type and
+parse as schema.org JSON objects. Executable inline scripts, event attributes, base elements and external executable
+references remain forbidden. Keep the workspace CSP.
 
 ## Release archive graph
 

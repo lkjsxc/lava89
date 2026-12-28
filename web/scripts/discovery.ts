@@ -27,13 +27,20 @@ const BOTS = [
 // IndexNow ownership key: deliberately public and stable across releases.
 const INDEXNOW = '03a4657de4826cffcc923f447aa8877d';
 
+/** The address of a public page: a directory, so no file name shows (owner Post 438063). About is the language's own. */
+export const docsPath = (lang: string, id: string): string =>
+  id === 'about' ? `/docs/${lang}/` : `/docs/${lang}/${id}/`;
+export const PRIVACY_PATH = '/docs/privacy/';
+/** The file a public address is served from, below the build directory. */
+export const fileOf = (path: string): string => `${path.slice(1)}index.html`;
+
 export function alternates(path: string): { code: string; href: string }[] {
-  const pair = /^\/(en|ja)\/(.+)$/.exec(path);
+  const pair = /^\/docs\/(en|ja)\/(.*)$/.exec(path);
   // The shell and privacy policy are single bilingual URLs, not translated copies.
   return pair
     ? LANGS.map((code) => ({
         code,
-        href: `${ORIGIN}/${code === 'x-default' ? 'en' : code}/${pair[2]}`,
+        href: `${ORIGIN}/docs/${code === 'x-default' ? 'en' : code}/${pair[2]}`,
       }))
     : [{ code: 'x-default', href: ORIGIN + path }];
 }
@@ -79,7 +86,7 @@ function lastmod(path: string): string {
   const sources =
     path === '/'
       ? ['web/src/index.html', 'web/scripts/discovery.ts']
-      : path === '/privacy.html'
+      : path === PRIVACY_PATH
         ? ['web/src/static/privacy.html']
         : [
             'web/scripts/site.ts',
@@ -130,13 +137,13 @@ export function buildDiscovery(out: string, paths: string[], about: string): voi
       'The public documentation is available in English and Japanese.\n\n' +
       '## Documentation\n\n' +
       paths
-        .filter((path) => /^\/(en|ja)\//.test(path))
+        .filter((path) => /^\/docs\/(en|ja)\//.test(path))
         .map((path) => {
-          const [, lang = '', page = ''] = path.split('/');
-          return `- [${page.replace('.html', '')} (${lang})](${ORIGIN + path})`;
+          const [, , lang = '', page = ''] = path.split('/');
+          return `- [${page || 'about'} (${lang})](${ORIGIN + path})`;
         })
         .join('\n') +
-      `\n- [Privacy policy](${ORIGIN}/privacy.html)\n- [Source code](https://github.com/lkjsxc/lava89)\n`,
+      `\n- [Privacy policy](${ORIGIN + PRIVACY_PATH})\n- [Source code](https://github.com/lkjsxc/lava89)\n`,
   );
   writeFileSync(join(out, `${INDEXNOW}.txt`), INDEXNOW);
 }

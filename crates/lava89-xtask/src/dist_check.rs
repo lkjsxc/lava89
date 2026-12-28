@@ -18,19 +18,21 @@ pub fn check(root: &Path) -> Result<(), String> {
     }
     let html = graph::text(&dist, Path::new("index.html"))?;
     for lang in ["en", "ja"] {
+        // The language's own address is its introduction.
         for page in [
-            "about",
-            "features",
-            "guide",
-            "nostr",
-            "shortcuts",
-            "faq",
-            "nips",
-            "changelog",
+            "",
+            "features/",
+            "guide/",
+            "nostr/",
+            "shortcuts/",
+            "faq/",
+            "nips/",
+            "changelog/",
         ] {
-            let path = format!("{lang}/{page}.html");
+            let address = format!("docs/{lang}/{page}");
+            let path = format!("{address}index.html");
             let body = graph::text(&dist, Path::new(&path))?;
-            let canonical = format!("https://lava89.lkjsxc.com/{path}");
+            let canonical = format!("https://lava89.lkjsxc.com/{address}");
             if !body.contains(&format!("rel=\"canonical\" href=\"{canonical}\"")) {
                 return Err(format!("dist/{path}: missing canonical"));
             }

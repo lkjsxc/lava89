@@ -261,7 +261,7 @@ try {
         try {
           await docs(state.page, 'ja', Boolean(output));
           for (const locale of ['en', 'ja']) {
-            await state.page.goto(`${fixture.base}/${locale}/shortcuts.html`);
+            await state.page.goto(`${fixture.base}/docs/${locale}/shortcuts/`);
             await state.page
               .getByRole('heading', {
                 name: locale === 'en' ? 'Link hints' : 'リンクヒント',

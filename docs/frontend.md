@@ -190,9 +190,9 @@ Root pnpm build and quiet release gates build this frontend with that Worker.
 
 ## Public pages
 
-Build-time scripts/site.ts emits eight page pairs at /en/*.html and /ja/*.html, sitemap.txt and sitemap.xml (including / and privacy.html), llms.txt, and
-robots.txt. Public copy lives in the paired site-words-en.ts and site-words-ja.ts tables. Shared About, Docs prose and shortcuts come from the app string tables
-and key definitions. The shared card image is icon-512.png. No reading script or new dependency is needed.
+Build-time scripts/site.ts emits eight page pairs under /docs/en/ and /docs/ja/, one directory each so that no address shows a file name,
+/docs/privacy/, sitemap.txt, sitemap.xml, llms.txt and robots.txt. Public copy lives in the paired site-words-en.ts and site-words-ja.ts;
+shared About, Docs prose and shortcuts come from the app string tables and key definitions. The shared card image is icon-512.png.
 
 The About page of Docs links to every public page and the static privacy policy.
 The app shell supplies crawler metadata and bilingual noscript links.

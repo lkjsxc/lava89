@@ -15,7 +15,14 @@ ORIGIN = "https://lava89.lkjsxc.com"
 PAGES = ("about", "features", "guide", "nostr", "shortcuts", "faq", "nips", "changelog")
 S = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 X = "{http://www.w3.org/1999/xhtml}"
-paths = ["/", "/privacy.html"] + [f"/{lang}/{page}.html" for lang in ("en", "ja") for page in PAGES]
+PRIVACY = "/docs/privacy/"
+
+
+def address_of(lang, page):
+    return f"/docs/{lang}/" if page == "about" else f"/docs/{lang}/{page}/"
+
+
+paths = ["/", PRIVACY] + [address_of(lang, page) for lang in ("en", "ja") for page in PAGES]
 
 
 class Page(HTMLParser):
@@ -48,10 +55,10 @@ class Page(HTMLParser):
 
 
 def expected_alternates(path):
-    if path in ("/", "/privacy.html"):
+    if path in ("/", PRIVACY):
         return {"x-default": ORIGIN + path}
-    page = path.rsplit("/", 1)[1]
-    return {lang: f"{ORIGIN}/{lang if lang != 'x-default' else 'en'}/{page}"
+    page = path.split("/", 3)[3]
+    return {lang: f"{ORIGIN}/docs/{lang if lang != 'x-default' else 'en'}/{page}"
             for lang in ("en", "ja", "x-default")}
 
 
@@ -61,7 +68,7 @@ xml = ET.parse(DIST / "sitemap.xml").getroot()
 assert xml.tag == S + "urlset"
 assert [entry.findtext(S + "loc") for entry in xml] == expected
 for path, entry in zip(paths, xml):
-    html = Page((DIST / (path[1:] or "index.html")).read_text())
+    html = Page((DIST / path[1:] / "index.html").read_text())
     assert not html.blocked, path
     if path == "/":  # Without scripts the front page still leads to every other public page of the app.
         text = (DIST / "index.html").read_text()
@@ -71,7 +78,7 @@ for path, entry in zip(paths, xml):
             if link.get("rel") == "alternate"} == expected_alternates(path)
     assert {link.attrib["hreflang"]: link.attrib["href"] for link in entry.findall(X + "link")} == expected_alternates(path)
     assert date.fromisoformat(entry.findtext(S + "lastmod")) <= date.today()
-    if path == "/" or path.endswith("/about.html"):
+    if path == "/" or path in ("/docs/en/", "/docs/ja/"):
         assert len(html.schemas) == 1
         assert html.schemas[0]["@context"] == "https://schema.org"
         nodes = {node["@type"]: node for node in html.schemas[0]["@graph"]}
@@ -99,21 +106,28 @@ try:
         with urlopen(address + path, timeout=5) as response:
             assert response.status == 200 and not response.headers.get("X-Robots-Tag"), path
     for path in ("/messages", "/post", "/n/crawl-test", "/?lava89-backup=1", "/move.html",
-                 "/index.html", "/share?text=fixture", "/en/nostr.html?source=test"):
+                 "/index.html", "/share?text=fixture", "/docs/en/nostr/?source=test"):
         with urlopen(address + path, timeout=5) as response:
             assert response.status == 200 and response.headers["X-Robots-Tag"] == "noindex", path
+    moved = {"/privacy.html": PRIVACY, "/docs/privacy": PRIVACY, "/docs": "/docs/en/", "/docs/": "/docs/en/"}
     for lang in ("en", "ja"):
         for path in (f"/{lang}", f"/{lang}/", f"/{lang}/index.html"):
-            with urlopen(address + path, timeout=5) as response:
-                assert response.url == f"{address}/{lang}/about.html", (path, response.url)
+            moved[path] = f"/docs/{lang}/"
+        for page in PAGES:
+            to = address_of(lang, page)
+            moved |= {f"/{lang}/{page}.html": to, to[:-1]: to, to + "index.html": to}
+    for path, to in moved.items():
+        with urlopen(address + path, timeout=5) as response:
+            assert response.url == address + to, (path, response.url)
     with urlopen(address + "/sitemap.xml", timeout=5) as response:
         assert response.headers.get_content_type() == "application/xml"
-    try:
-        urlopen(address + "/missing.xml", timeout=5)
-        raise AssertionError("missing XML served")
-    except HTTPError as error:
-        assert error.code == 404
+    for path in ("/missing.xml", "/ja/missing.html", "/docs/ja/missing/", "/docs/fr/"):
+        try:
+            urlopen(address + path, timeout=5)
+            raise AssertionError(f"missing {path} served")
+        except HTTPError as error:
+            assert error.code == 404, path
 finally:
     server.terminate()
     server.wait(timeout=10)
-print(f"ok discoverability: {len(paths)} canonical URLs, XML alternates, schema, crawler policy, HTTP noindex")
+print(f"ok discoverability: {len(paths)} canonical URLs, {len(moved)} redirects, XML alternates, schema, crawler policy, HTTP noindex")

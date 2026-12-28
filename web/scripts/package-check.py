@@ -37,7 +37,7 @@ def local_url_path(url, source):
 
 
 PUBLIC_ROOT = "https://lava89.lkjsxc.com"
-PUBLIC_PATH = re.compile(r"/(?:privacy\.html|(?:en|ja)/(?:about|features|guide|nostr|shortcuts|faq|nips|changelog)\.html)?")
+PUBLIC_PATH = re.compile(r"/(?:docs/(?:privacy|(?:en|ja)(?:/(?:features|guide|nostr|shortcuts|faq|nips|changelog))?)/)?")
 
 def discovery_link(tag, attrs):
     # Only the fixed public canonical/alternate links are metadata, not assets.
@@ -74,7 +74,11 @@ def create_page_check(name, files):
                 return
             for key in ("href", "src"):
                 if key in attrs:
-                    target = local_name(local_url_path(attrs[key] or "", name), name)
+                    path = local_url_path(attrs[key] or "", name)
+                    # A link to a public page names its directory; the host serves the index.html in it.
+                    if tag == "a" and path.startswith("docs/") and path.endswith("/"):
+                        path += "index.html"
+                    target = local_name(path, name)
                     if target not in files:
                         fail(name, f"missing packaged reference {target}")
                     references.add(target)

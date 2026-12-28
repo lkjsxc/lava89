@@ -41,13 +41,7 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
         .arg(root.path())
         .output()?;
     assert!(output.status.success(), "public-page generation failed");
-    for name in [
-        "privacy.html",
-        "LICENSE.txt",
-        "favicon.ico",
-        "icon.svg",
-        "icon-512.png",
-    ] {
+    for name in ["LICENSE.txt", "favicon.ico", "icon.svg", "icon-512.png"] {
         write(root.path(), name, b"linked asset fixture")?;
     }
     let app = lava89_host::app(root.path())?;
@@ -57,10 +51,10 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
     let urls: Vec<_> = sitemap.lines().collect();
     assert_eq!(urls.iter().collect::<BTreeSet<_>>().len(), urls.len());
     assert!(urls.contains(&"https://lava89.lkjsxc.com/"));
-    assert!(urls.contains(&"https://lava89.lkjsxc.com/privacy.html"));
+    assert!(urls.contains(&"https://lava89.lkjsxc.com/docs/privacy/"));
     let xml = read(&app, "/sitemap.xml", "text/xml").await?;
     assert!(xml.contains("<urlset"));
-    for missing in ["/missing.xml", "/en/missing.html", "/ja/missing.html"] {
+    for missing in ["/missing.xml", "/docs/en/missing.html", "/ja/about.html"] {
         let response = app
             .clone()
             .oneshot(Request::builder().uri(missing).body(Body::empty())?)
@@ -75,13 +69,13 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
             .strip_prefix("https://lava89.lkjsxc.com")
             .ok_or("origin")?;
         let html = read(&app, path, "text/html").await?;
-        if path == "/" || path == "/privacy.html" {
+        if path == "/" || path == "/docs/privacy/" {
             continue;
         }
         assert!(html.contains(&format!("<link rel=\"canonical\" href=\"{url}\">")));
         assert_eq!(html.matches("<h1>").count(), 1, "{path}");
         assert_eq!(html.matches("<title>").count(), 1, "{path}");
-        if path.ends_with("/about.html") {
+        if matches!(path, "/docs/en/" | "/docs/ja/") {
             assert!(html.contains("<script type=\"application/ld+json\">"));
             assert_eq!(html.matches("<script").count(), 1);
         } else {
@@ -89,14 +83,14 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
         }
         for code in ["en", "ja", "x-default"] {
             let lang = if code == "x-default" { "en" } else { code };
-            let page = path.rsplit('/').next().ok_or("page")?;
-            assert!(html.contains(&format!("rel=\"alternate\" hreflang=\"{code}\" href=\"https://lava89.lkjsxc.com/{lang}/{page}\"")));
+            let page = path.splitn(4, '/').nth(3).ok_or("page")?;
+            assert!(html.contains(&format!("rel=\"alternate\" hreflang=\"{code}\" href=\"https://lava89.lkjsxc.com/docs/{lang}/{page}\"")));
         }
         let title = values(&html, "<title>", "</title>")[0];
         assert!(titles.insert(title.to_owned()), "duplicate title: {path}");
-        if let Some(page) = path.strip_prefix("/en/") {
+        if let Some(page) = path.strip_prefix("/docs/en/") {
             en.insert(page);
-        } else if let Some(page) = path.strip_prefix("/ja/") {
+        } else if let Some(page) = path.strip_prefix("/docs/ja/") {
             ja.insert(page);
         } else {
             return Err("unexpected sitemap language".into());
@@ -126,14 +120,14 @@ async fn sitemap_pages_are_real_bilingual_documents_and_links_resolve() -> Resul
     assert_eq!(
         en,
         BTreeSet::from([
-            "about.html",
-            "changelog.html",
-            "faq.html",
-            "features.html",
-            "guide.html",
-            "nips.html",
-            "nostr.html",
-            "shortcuts.html",
+            "",
+            "changelog/",
+            "faq/",
+            "features/",
+            "guide/",
+            "nips/",
+            "nostr/",
+            "shortcuts/",
         ])
     );
     Ok(())
