@@ -1,13 +1,21 @@
 // Build-time HTML only: public pages share the app's Docs prose, translations and key table.
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIGURES, figureOf, figureSrc, openOf } from '../src/shared/guide-figures.ts';
 import { GUIDE_PARTS, settingsReference } from '../src/shared/guide-parts.ts';
 import { getLang, type Key, setLang, t } from '../src/shared/i18n.ts';
 import { groupText, KEY_GROUPS, KEYS, type KeyId, keyCaps, keyText } from '../src/shared/keys.ts';
 import { NOSTR_PARTS } from '../src/shared/nostr-parts.ts';
-import { alternateLinks, appSchema, buildDiscovery, ORIGIN } from './discovery.ts';
+import {
+  alternateLinks,
+  appSchema,
+  buildDiscovery,
+  docsPath,
+  fileOf,
+  ORIGIN,
+  PRIVACY_PATH,
+} from './discovery.ts';
 import { siteEn } from './site-words-en.ts';
 import { siteJa } from './site-words-ja.ts';
 
@@ -54,16 +62,23 @@ const prose = (s: string, depth: 2 | 3 = 2): string =>
     })
     .join('\n');
 
+/** Writes one public page at the file its address is served from. */
+function put(out: string, path: string, html: string): void {
+  const file = join(out, fileOf(path));
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, html);
+}
+
 export function buildPublicPages(out: string): void {
-  const paths = ['/', '/privacy.html'];
+  const paths = ['/', PRIVACY_PATH];
+  put(out, PRIVACY_PATH, readFileSync(join(here, 'src/static/privacy.html'), 'utf8'));
   for (const lang of ['en', 'ja'] as const) {
     setLang(lang);
     const words = lang === 'en' ? siteEn : siteJa;
-    mkdirSync(join(out, lang), { recursive: true });
     for (const id of PAGE_IDS) {
       const [heading, description] = words.pages[id];
       const title = `${heading} | lava89`;
-      const path = `/${lang}/${id}.html`;
+      const path = docsPath(lang, id);
       const url = ORIGIN + path;
       const other = lang === 'en' ? 'ja' : 'en';
       // The Nostr page is the app's chapter "Nostr, explained": each part's title is an h2, its sections h3.
@@ -111,9 +126,10 @@ export function buildPublicPages(out: string): void {
           ).join('\n') +
           prose(`## ${t('docs.hints')}\n${t('docs.hints.b')}`);
       if (id === 'about' || id === 'guide')
-        body += `<p class="more"><a href="/${lang}/nostr.html">${escapeHtml(words.nostrLink)}</a></p>`;
-      writeFileSync(
-        join(out, path),
+        body += `<p class="more"><a href="${docsPath(lang, 'nostr')}">${escapeHtml(words.nostrLink)}</a></p>`;
+      put(
+        out,
+        path,
         `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -144,10 +160,10 @@ ${id === 'about' ? appSchema(description!) : ''}
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header><a class="brand" href="/${lang}/about.html">lava89</a><a href="/${other}/${id}.html" lang="${other}" hreflang="${other}">${words.language}</a><a class="open" href="/">${words.open}</a></header>
-<nav aria-label="${t('view.docs')}">${PAGE_IDS.map((page) => `<a href="/${lang}/${page}.html"${page === id ? ' aria-current="page"' : ''}>${escapeHtml(words.pages[page][0]!)}</a>`).join('')}</nav>
+<header><a class="brand" href="${docsPath(lang, 'about')}">lava89</a><a href="${docsPath(other, id)}" lang="${other}" hreflang="${other}">${words.language}</a><a class="open" href="/">${words.open}</a></header>
+<nav aria-label="${t('view.docs')}">${PAGE_IDS.map((page) => `<a href="${docsPath(lang, page)}"${page === id ? ' aria-current="page"' : ''}>${escapeHtml(words.pages[page][0]!)}</a>`).join('')}</nav>
 <main><article><h1>${escapeHtml(heading!)}</h1><p class="lede">${escapeHtml(description!)}</p>${body}</article></main>
-<footer><a href="/privacy.html">${words.privacy}</a><a href="/LICENSE.txt">${words.licence}</a><a href="https://github.com/lkjsxc/lava89">${words.source}</a></footer>
+<footer><a href="${PRIVACY_PATH}">${words.privacy}</a><a href="/LICENSE.txt">${words.licence}</a><a href="https://github.com/lkjsxc/lava89">${words.source}</a></footer>
 </body>
 </html>
 `,

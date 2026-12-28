@@ -163,7 +163,7 @@ async function run(browser, name, width, theme, format = 'gif') {
       await page.screenshot({ path: `${shots}/${name}-${width}-${theme}-on.png` });
     // A second same-origin document exercises the actual browser storage event.
     const peer = await context.newPage();
-    await peer.goto(`${base}/privacy.html`);
+    await peer.goto(`${base}/docs/privacy/`);
     const toggle = (on) =>
       peer.evaluate((on) => {
         const key = 'lkjstr:settings';

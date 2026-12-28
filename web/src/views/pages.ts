@@ -50,7 +50,7 @@ export function mountAbout(el: HTMLElement, env: ViewEnv): () => void {
       h('dt', null, t('about.previous')),
       h('dd', null, link('https://lkjstr.lkjsxc.com/?lava89-backup=1', t('about.previous.link'))),
       h('dt', null, t('docs.privacy')),
-      h('dd', null, link('/privacy.html', t('docs.privacy'))),
+      h('dd', null, link('/docs/privacy/', t('docs.privacy'))),
       h('dt', null, t('view.docs')),
       h(
         'dd',

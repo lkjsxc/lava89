@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { toneUrl } from '../src/engine/mock/fixtures-media.ts';
+import { docsPath, fileOf, PRIVACY_PATH } from './discovery.ts';
 import { isNappletRunner } from './napplet-policy.ts';
 import { siteEn } from './site-words-en.ts';
 
@@ -21,9 +22,22 @@ const port = Number(process.argv.find((a) => a.startsWith('--port='))?.slice(7) 
 // Use the same page IDs as the sitemap so a new translation pair is indexable.
 const publicPages = new Set([
   '/',
-  '/privacy.html',
-  ...Object.keys(siteEn.pages).flatMap((id) => [`/en/${id}.html`, `/ja/${id}.html`]),
+  PRIVACY_PATH,
+  ...Object.keys(siteEn.pages).flatMap((id) => [docsPath('en', id), docsPath('ja', id)]),
 ]);
+/** Where a former or incomplete address of a public page leads: the old `.html` names, a language or /docs alone, a
+ * missing last slash, a spelled-out index.html. */
+function movedTo(path: string): string | undefined {
+  if (path === '/privacy.html') return PRIVACY_PATH;
+  if (/^\/docs(\/(index\.html)?)?$/.test(path)) return docsPath('en', 'about');
+  const old = /^\/(en|ja)(?:\/(?:([a-z]+)\.html)?)?$/.exec(path);
+  const to = old
+    ? docsPath(old[1] as string, !old[2] || old[2] === 'index' ? 'about' : old[2])
+    : path.startsWith('/docs/')
+      ? `${path.replace(/\/(index\.html)?$/, '')}/`
+      : path;
+  return to !== path && publicPages.has(to) ? to : undefined;
+}
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -109,16 +123,14 @@ const server = createServer((req, res) => {
     }
   }
   const path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname));
-  // A language alone leads to its introduction, as on the host (docs/hosting-needs.md).
-  const language = /^\/(en|ja)(?:\/(?:index\.html)?)?$/.exec(path)?.[1];
-  if (language)
-    return void res
-      .writeHead(301, { Location: `/${language}/about.html`, 'Cache-Control': 'no-cache' })
-      .end();
-  let file = join(dist, path);
+  // Former and incomplete addresses of the public pages, as on the host (docs/hosting-needs.md).
+  const moved = movedTo(path);
+  if (moved) return void res.writeHead(301, { Location: moved, 'Cache-Control': 'no-cache' }).end();
+  let file = join(dist, publicPages.has(path) ? fileOf(path) : path);
   if (!file.startsWith(dist)) return void res.writeHead(400).end();
   if (!existsSync(file) || statSync(file).isDirectory()) {
-    if (path.slice(1).includes('.')) return void res.writeHead(404).end('not found');
+    if (path.slice(1).includes('.') || path.startsWith('/docs/'))
+      return void res.writeHead(404).end('not found');
     file = join(dist, 'index.html');
   }
   const url = new URL(req.url ?? '/', 'http://x');

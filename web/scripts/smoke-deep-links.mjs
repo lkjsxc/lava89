@@ -118,7 +118,7 @@ export async function deepLinkChecks({
   const toast = '.toast';
   const index = await fetch(base).then((response) => response.text());
   assert.equal((await fetch(`${base}/missing-deep-link-asset.js`)).status, 404);
-  for (const path of ['/en/about.html', '/ja/about.html', '/privacy.html']) {
+  for (const path of ['/docs/en/', '/docs/ja/', '/docs/privacy/']) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
     assert.notEqual(await response.text(), index, path);

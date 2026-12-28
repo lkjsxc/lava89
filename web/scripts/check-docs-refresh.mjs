@@ -8,17 +8,23 @@ import { join } from 'node:path';
 const out = process.argv[2];
 const problems = [];
 const fail = (text) => problems.push(text);
-const page = (lang, id) => readFileSync(join(out, lang, `${id}.html`), 'utf8');
+const folder = (lang, id) => (id === 'about' ? `docs/${lang}/` : `docs/${lang}/${id}/`);
+const page = (lang, id) => readFileSync(join(out, folder(lang, id), 'index.html'), 'utf8');
+// About is the language's own index.html; every other page is a directory beside it.
+const pages = (lang) =>
+  readdirSync(join(out, 'docs', lang))
+    .map((name) => (name === 'index.html' ? 'about' : name))
+    .sort();
 const text = (html) =>
   html
     .replace(/<script[\s\S]*?<\/script>/g, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ');
 
-const en = readdirSync(join(out, 'en')).sort();
-const ja = readdirSync(join(out, 'ja')).sort();
+const en = pages('en');
+const ja = pages('ja');
 if (JSON.stringify(en) !== JSON.stringify(ja)) fail(`page sets differ: en ${en} / ja ${ja}`);
-const ids = en.map((f) => f.replace(/\.html$/, ''));
+const ids = en;
 for (const id of ['about', 'features', 'guide', 'nostr', 'shortcuts', 'faq', 'nips', 'changelog'])
   if (!ids.includes(id)) fail(`missing page ${id}`);
 
@@ -66,7 +72,7 @@ for (const lang of ['en', 'ja']) {
 
 for (const lang of ['en', 'ja']) {
   for (const id of ['about', 'guide'])
-    if (!page(lang, id).includes(`href="/${lang}/nostr.html"`))
+    if (!page(lang, id).includes(`href="/docs/${lang}/nostr/"`))
       fail(`${lang}/${id}: no link to the Nostr page`);
   const h2 = page(lang, 'nostr').match(/<h2>/g)?.length ?? 0;
   if (h2 !== 11) fail(`${lang}/nostr has ${h2} parts, expected 11`);
@@ -75,7 +81,7 @@ const sitemap = existsSync(join(out, 'sitemap.txt'))
   ? readFileSync(join(out, 'sitemap.txt'), 'utf8')
   : '';
 for (const lang of ['en', 'ja'])
-  if (!sitemap.includes(`/${lang}/nostr.html`)) fail(`sitemap lacks ${lang}/nostr`);
+  if (!sitemap.includes(`/docs/${lang}/nostr/`)) fail(`sitemap lacks ${lang}/nostr`);
 
 if (problems.length) {
   console.error(problems.join('\n'));

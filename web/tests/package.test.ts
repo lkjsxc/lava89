@@ -134,7 +134,7 @@ describe('release package preflight', () => {
   it('accepts only the sitemap XML path, inert JSON-LD and public canonical metadata', () => {
     const meta =
       '<link rel="canonical" href="https://lava89.lkjsxc.com/"><link rel="alternate" hreflang="x-default" href="https://lava89.lkjsxc.com/">' +
-      '<link rel="alternate" hreflang="ja" href="https://lava89.lkjsxc.com/ja/nostr.html">';
+      '<link rel="alternate" hreflang="ja" href="https://lava89.lkjsxc.com/docs/ja/nostr/">';
     const ld = '<script type="application/ld+json">{"@context":"https://schema.org"}</script>';
     expect(check(valid(shell + meta + ld, [['sitemap.xml', '<urlset/>']])).status).toBe(0);
     rejects(valid(shell, [['other.xml', '<xml/>']]), 'other.xml', 'suffix');
@@ -199,6 +199,17 @@ describe('release package preflight', () => {
   });
   it.each(['href', 'src'])('checks %s on arbitrary tags, including missing files', (attr) => {
     rejects(valid(`${shell}<custom-tag ${attr}="/missing.png">`), 'index.html', 'missing.png');
+  });
+  it('takes a link to a public page as the index.html of its directory', () => {
+    const page: Entry = ['docs/ja/guide/index.html', '<h1>guide</h1>'];
+    const link = `${shell}<a href="/docs/ja/guide/">`;
+    expect(check(valid(link, [page])).status).toBe(0);
+    rejects(valid(link), 'index.html', 'docs/ja/guide/index.html');
+    rejects(
+      valid(`${shell}<script src="/docs/ja/guide/"></script>`, [page]),
+      'index.html',
+      'missing',
+    );
   });
   it('accepts local references with decoded entities and case-insensitive attributes', () => {
     expect(check(valid(`${shell}<IMG SRC=/&#97;pp.js>`)).status).toBe(0);

@@ -1269,7 +1269,7 @@ straight into the Japanese after it (「{name}をミュート」, 「{n}件」),
 
 ## Public documentation
 
-The script-free English and Japanese pages at /en/*.html and /ja/*.html use
+The script-free English and Japanese pages under /docs/en/ and /docs/ja/ use
 the same paper, background, ink and action tokens. A plain header offers the
 name, a language switch and Open lava89. Navigation wraps at phone width; prose
 keeps a readable measure. System light/dark preference chooses the palette.

@@ -24,19 +24,21 @@ impl Fixture {
         f.put("NOTICE.txt", "Original creator: lkjsxc\n")?;
         for lang in ["en", "ja"] {
             for page in [
-                "about",
-                "features",
-                "guide",
-                "nostr",
-                "shortcuts",
-                "faq",
-                "nips",
-                "changelog",
+                "",
+                "features/",
+                "guide/",
+                "nostr/",
+                "shortcuts/",
+                "faq/",
+                "nips/",
+                "changelog/",
             ] {
-                let path = format!("{lang}/{page}.html");
+                let address = format!("docs/{lang}/{page}");
                 f.put(
-                    &path,
-                    format!("<link rel=\"canonical\" href=\"https://lava89.lkjsxc.com/{path}\">"),
+                    &format!("{address}index.html"),
+                    format!(
+                        "<link rel=\"canonical\" href=\"https://lava89.lkjsxc.com/{address}\">"
+                    ),
                 )?;
             }
         }
@@ -183,12 +185,13 @@ fn refuses_symlinks_outside_dist() -> Result {
 #[test]
 fn preserves_public_page_and_static_asset_checks() -> Result {
     let f = Fixture::new()?;
-    for path in ["ja/about.html", "en/nostr.html", "ja/nostr.html"] {
+    for address in ["docs/ja/", "docs/en/nostr/", "docs/ja/nostr/"] {
+        let path = &format!("{address}index.html");
         f.put(path, "missing canonical")?;
         f.fails("missing canonical");
         f.put(
             path,
-            format!("<link rel=\"canonical\" href=\"https://lava89.lkjsxc.com/{path}\">"),
+            format!("<link rel=\"canonical\" href=\"https://lava89.lkjsxc.com/{address}\">"),
         )?;
     }
     f.put("robots.txt", "")?;

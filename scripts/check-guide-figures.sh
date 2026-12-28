@@ -9,6 +9,6 @@ pnpm --dir web build
 pnpm --dir web exec vitest run tests/guide-figures.test.ts tests/guide.test.ts tests/site.test.ts
 for f in static/guide/*.webp; do cmp -s "$f" "dist/guide/${f##*/}" || { echo "dist lacks $f" >&2; exit 1; }; done
 for lang in en ja; do
-  grep -q "/guide/tiles-split-$lang-light.webp" "dist/$lang/guide.html" || { echo "$lang guide page lacks its picture" >&2; exit 1; }
+  grep -q "/guide/tiles-split-$lang-light.webp" "dist/docs/$lang/guide/index.html" || { echo "$lang guide page lacks its picture" >&2; exit 1; }
 done
 echo "ok guide figures"
