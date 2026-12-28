@@ -37,7 +37,7 @@ def local_url_path(url, source):
 
 
 PUBLIC_ROOT = "https://lava89.lkjsxc.com"
-PUBLIC_PATH = re.compile(r"/(?:privacy\.html|(?:en|ja)/(?:about|features|guide|shortcuts|faq|nips|changelog)\.html)?")
+PUBLIC_PATH = re.compile(r"/(?:privacy\.html|(?:en|ja)/(?:about|features|guide|nostr|shortcuts|faq|nips|changelog)\.html)?")
 
 def discovery_link(tag, attrs):
     # Only the fixed public canonical/alternate links are metadata, not assets.

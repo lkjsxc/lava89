@@ -248,7 +248,7 @@ subscription that has reached EOSE stays open without using a read slot, unless
 the relay refuses more subscriptions. A relay that is slow to answer is not
 asked again for 30 seconds, or 5 while another read waits for a slot. Each
 subscription uses the caller's configured relays and filters. Author-based
-Following shards and relay discovery belong to the lava89 app.
+Following shards and relay discovery belong to the [lava89 app](https://lava89.lkjsxc.com/).
 A live subscription reconnects after a socket loss. When its Worker timer
 resumes after suspension, the engine checks open relays and replaces
 unresponsive connections. An established read can replay with timestamp

@@ -183,7 +183,7 @@ real Worker harness; native cases cover pure decisions and failure races. Public
 limitations. See [status history](status-history.md#earlier-verification-and-shipping) for dated checks.
 The owner's 2026-11-16 delegation authorizes rebased pushes and the prescribed ship script. Tests use fresh ports and fixture data, clean their
 processes and never publish to public relays or touch a saved owner account. The public hour uses REQ/CLOSE only.
-Docker and unrelated host services remain untouched.
+Docker and unrelated host services remain untouched. `scripts/check-discoverability.sh` checks 18 [public URLs](hosting-needs.md#public-documents) locally.
 
 Native Cashu wallet read path (NIP-60/61, draft): protocol 27, account-scoped Worker-only decrypt for device and bunker signers,
 finite relay discovery, rollover/deletion and NUT-07 balance projection. Unverified and pending amounts are separate from state-checked

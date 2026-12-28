@@ -27,6 +27,7 @@ impl Fixture {
                 "about",
                 "features",
                 "guide",
+                "nostr",
                 "shortcuts",
                 "faq",
                 "nips",
@@ -182,12 +183,14 @@ fn refuses_symlinks_outside_dist() -> Result {
 #[test]
 fn preserves_public_page_and_static_asset_checks() -> Result {
     let f = Fixture::new()?;
-    f.put("ja/about.html", "missing canonical")?;
-    f.fails("missing canonical");
-    f.put(
-        "ja/about.html",
-        "<link rel=\"canonical\" href=\"https://lava89.lkjsxc.com/ja/about.html\">",
-    )?;
+    for path in ["ja/about.html", "en/nostr.html", "ja/nostr.html"] {
+        f.put(path, "missing canonical")?;
+        f.fails("missing canonical");
+        f.put(
+            path,
+            format!("<link rel=\"canonical\" href=\"https://lava89.lkjsxc.com/{path}\">"),
+        )?;
+    }
     f.put("robots.txt", "")?;
     f.fails("robots.txt");
     Ok(())
