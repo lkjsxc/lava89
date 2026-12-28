@@ -4,7 +4,6 @@
 import type { Row } from '../engine/protocol.ts';
 import { dayOf } from '../shared/format.ts';
 import { h } from '../shared/h.ts';
-import { captureMenuScroll } from '../wm/menus.ts';
 import { activityRow } from './activity-row.ts';
 import { reuseAvatars } from './avatars.ts';
 import { onCountAction } from './count-actions.ts';
@@ -101,7 +100,6 @@ export function createRowList(
   const drawn: RowList = {
     draw(rows, beforeFit) {
       source = rows;
-      const capture = captureMenuScroll(list);
       const lazyReferences = canMeasureReferenceViewport();
       dated = typeof dates === 'function' ? dates() : dates;
       const as = env.engine.accounts.get().active ?? '';
@@ -231,7 +229,6 @@ export function createRowList(
       beforeFit?.();
       folds.fit(unfitted);
       fitXCards(unfitted);
-      capture();
     },
     node: (key) => nodes.get(key)?.el,
     row: (key) => shown.find((r) => r.key === key),

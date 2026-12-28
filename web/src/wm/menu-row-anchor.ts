@@ -1,12 +1,15 @@
-// Only the three-dot menus of an exact note or act in a feed follow its redraws.
+// The three-dot menu and the emoji picker of an exact note or act in a feed follow its redraws.
 // Scope the identity to the owning list row, not every appearance of the event.
 export function createRowMenuAnchor(initial: HTMLElement) {
   const owner = initial.closest<HTMLElement>('.list > [data-key]');
   const list = owner?.parentElement;
   const view = list?.closest<HTMLElement>('.view');
   const key = owner?.dataset.key;
-  const isAct = initial.classList.contains('actx-more');
-  const selector = isAct ? 'button.actx-more:not(.off)' : 'button.a-more';
+  const which = ['actx-more', 'actx-pick', 'a-more', 'a-smile'].find((c) =>
+    initial.classList.contains(c),
+  );
+  const isAct = which?.startsWith('actx') ?? false;
+  const selector = `button.${which}${isAct ? ':not(.off)' : ''}`;
   const identity = (button: HTMLElement): string | undefined =>
     isAct
       ? button.dataset.act
@@ -14,10 +17,9 @@ export function createRowMenuAnchor(initial: HTMLElement) {
         (button.closest<HTMLElement>('.ref-acts')?.dataset.ref ??
         button.closest<HTMLElement>('[data-note]')?.dataset.note);
   const id = identity(initial);
-  if (!list || !view || !key || !id) return undefined;
+  if (!which || !list || !view || !key || !id) return undefined;
 
   let anchor = initial;
-  let expected: number | undefined;
   const matches = (button: HTMLElement): boolean =>
     button.matches(selector) && identity(button) === id;
   return {
@@ -38,18 +40,6 @@ export function createRowMenuAnchor(initial: HTMLElement) {
       // Never attach to a different occurrence of the event or a different act in a grouped row.
       if (candidates.length === 1 && candidates[0]) return (anchor = candidates[0]);
       return undefined;
-    },
-    captureScroll(): () => void {
-      const before = view.scrollTop;
-      return () => {
-        if (view.scrollTop !== before) expected = view.scrollTop;
-      };
-    },
-    correctedScroll(event: Event): boolean {
-      if (event.type !== 'scroll' || event.target !== view) return false;
-      const corrected = expected !== undefined && view.scrollTop === expected;
-      expected = undefined;
-      return corrected;
     },
   };
 }

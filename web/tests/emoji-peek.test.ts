@@ -153,3 +153,21 @@ describe('the popover over a Unicode emoji', () => {
     }
   });
 });
+
+it('what a tap opened stays while its list moves by itself and when its row is drawn anew', () => {
+  const chip = document.createElement('button');
+  chip.className = 'rchip';
+  const crab = mark('🦀');
+  chip.append(crab);
+  document.body.append(chip);
+  crab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  expect(peek()).not.toBeNull();
+  document.body.dispatchEvent(new Event('scroll'));
+  expect(peek()).not.toBeNull();
+  chip.remove();
+  document.body.dispatchEvent(new Event('scroll'));
+  expect(peek()).not.toBeNull();
+  // The reader's own next press still puts it away.
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  expect(peek()).toBeNull();
+});

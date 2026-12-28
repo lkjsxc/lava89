@@ -277,16 +277,18 @@ export function installEmojiPeek(layer: HTMLElement, env?: EmojiEnv): void {
     },
     true,
   );
-  // Focus scrolls what it reaches into view: the keyboard's popover follows its emoji; any other goes.
+  // Focus scrolls what it reaches into view, and a list moves by itself as posts arrive (owner Post 435251): what was
+  // opened on purpose follows its emoji while that is on screen, and stays put when its row was drawn anew. A hover's
+  // goes, unless the pointer is already in it.
   const scrolled = (): void => {
     if (!el.isConnected) return;
-    if (by === 'key' && shown?.isConnected) place(shown);
-    else hide();
+    if (by === 'pointer') return void (el.matches(':hover') || hide());
+    if (!shown?.isConnected) return;
+    const at = shown.getBoundingClientRect();
+    if (at.bottom < 0 || at.top > innerHeight) hide();
+    else place(shown);
   };
-  window.addEventListener('scroll', scrolled, {
-    capture: true,
-    passive: true,
-  });
+  window.addEventListener('scroll', scrolled, { capture: true, passive: true });
   window.addEventListener('wheel', () => void (!el.isConnected || hide()), {
     capture: true,
     passive: true,

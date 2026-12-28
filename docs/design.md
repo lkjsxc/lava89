@@ -211,11 +211,12 @@ pill). Tokens live at the top of `web/src/ui/ui.css`. `--faint`, the weakest tex
   the filter still focuses it. The New tab shortcut focuses the filter on every device,
   and a fine primary pointer also focuses it when New tab opens.
   `N` goes to the Post tab that is open (a setting: always a new one).
-- Menus close on outside press, Escape, a reader's scroll and after choosing. The press that closes a menu does not
-  also open the row under it; a button under it still works. Only a scroll that carries the menu's
-  anchor counts: another tile's list settling (after a resize, a picture) leaves an open menu in place. A note's or act's three-dot menu
-  follows the exact row through redraws and reading-position corrections, keeping its keyboard focus; if its
-  target leaves the list, it closes. No close buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
+- Menus and panels close on outside press, Escape, a reader's scroll (a wheel or a drag) and after choosing. The press
+  that closes a menu does not also open the row under it; a button under it still works. A list that moves by itself, as
+  posts arrive or a picture settles, closes nothing (owner Post 435251). A note's or act's three-dot menu and its emoji
+  picker follow the exact row through redraws and reading-position corrections, keeping the keyboard focus; if the row
+  leaves the list, the menu closes and the picker stays. An emoji's own pop-up opened by a tap or a key stays too.
+  No close buttons on menus. Shortcuts are a page of Documentation, in the platform's names.
   Documentation ends in a chapter, "Nostr, explained": eleven short parts (nostr-what to nostr-more) for a reader
   who never learned Nostr. Each states only what lava89 does.
   Documentation also has "Guide to every feature" (owner, 2026-12-09): one part per area (`GUIDE_PARTS` in

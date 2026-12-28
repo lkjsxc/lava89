@@ -1,7 +1,7 @@
 // Where the reader is in a list: the first row on screen and how far its top is from the top of the tile. Not a
 // scroll offset, which means nothing once rows above change, a tile gets another width or a picture arrives. The
 // place is read from the screen whenever the reader scrolls and put back whenever anything else moves the rows.
-import { correctMenuScroll, menuRowKey } from '../wm/menus.ts';
+import { menuRowKey } from '../wm/menus.ts';
 import { nearestEdge, type Pin, pinned } from './feed-pin.ts';
 import { guardTaps } from './tap-guard.ts';
 
@@ -180,7 +180,7 @@ export function createKeeper(o: {
       readAt = before;
       shift(-delta), shifted();
     } else {
-      if (Math.abs(delta) >= 0.5) correctMenuScroll(el, before + delta);
+      if (Math.abs(delta) >= 0.5) el.scrollTop = before + delta;
       // Scroll positions can round to a device pixel even when row heights are fractional.
       readAt = el.scrollTop;
       const remainder = delta - (readAt - before);
@@ -206,7 +206,7 @@ export function createKeeper(o: {
     }
     if (at) return moveTo(at.key, at.off, false, at.slot) && (!resized || repin());
     if (top()) shift(0);
-    if (top() && el.scrollTop > 0 && !moving()) correctMenuScroll(el, 0);
+    if (top() && el.scrollTop > 0 && !moving()) el.scrollTop = 0;
     return true;
   };
   /** The list has come to rest: a shift that kept the rows in place while it moved goes into the scroll. */

@@ -73,7 +73,7 @@ function picker() {
     window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, pointerType }));
   const click = (el: Element) =>
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
-  return { picks, cells, frequent, arrive, press, release, click };
+  return { el: f.el, layer: f.env.layer, picks, cells, frequent, arrive, press, release, click };
 }
 
 it('leaves the pick under the finger in place when history reorders the row while open', () => {
@@ -104,4 +104,11 @@ it('keeps the row in place after a press it refreshed during', () => {
       done();
     }, 5),
   );
+});
+
+it('stays open while the list it was opened from moves as posts arrive (owner Post 435251)', async () => {
+  const p = picker();
+  await new Promise((r) => requestAnimationFrame(r));
+  p.el.dispatchEvent(new Event('scroll'));
+  expect(p.layer.querySelector('.epick')).not.toBeNull();
 });
