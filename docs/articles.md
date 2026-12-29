@@ -23,6 +23,7 @@ The wire shapes are `Article`, `ArticleBlock` and `Draft.longForm` in `web/src/e
 - `nostr:npub` and `nprofile` are mentions (open the profile); `note`, `nevent` and `naddr` are references that
   open a Thread tab, the same as a reference in a note. A resolved one shows the post as a card (design.md, Embedded posts).
 - The store keeps one revision per address, so lists and deep links show the newest event.
+  A comment that names a previous revision and the article address follows that address after an edit.
 - An article row has empty `segments`; `article.blocks` carries the body. Only the author's own rows carry
   `article.source`, the Markdown as written, for Edit.
 

@@ -19,9 +19,20 @@ fn resolve(store: &Store, event: &NostrEvent, prefix: &str) -> Option<String> {
     } else {
         ("e", "a")
     };
+    let addressed = || {
+        let coordinate = Coordinate::parse(value(event, address_key)?).ok()?;
+        if coordinate.kind.to_string() != kind {
+            return None;
+        }
+        store.addressed(&coordinate).map(|event| event.id.clone())
+    };
     if let Some(id) = value(event, event_key).filter(|id| is_event_id(id)) {
         if let Some(target) = store.get(id) {
             return (target.kind.to_string() == kind).then(|| id.to_owned());
+        }
+        // An edit replaces the revision the comment names; the address still finds it.
+        if let Some(current) = addressed() {
+            return Some(current);
         }
         // An absent parent can still be linked by its declared public kind.
         return kind
@@ -30,11 +41,7 @@ fn resolve(store: &Store, event: &NostrEvent, prefix: &str) -> Option<String> {
             .filter(|k| crate::kinds::policy(*k).openable)
             .map(|_| id.to_owned());
     }
-    let coordinate = Coordinate::parse(value(event, address_key)?).ok()?;
-    if coordinate.kind.to_string() != kind {
-        return None;
-    }
-    store.addressed(&coordinate).map(|event| event.id.clone())
+    addressed()
 }
 fn valid_root_scope(store: &Store, event: &NostrEvent) -> bool {
     let Some(kind) = value(event, "K") else {

@@ -109,8 +109,14 @@ pub(super) fn mute_thread(event: &NostrEvent) -> [Option<String>; 2] {
         // NIP-22 names the parent and the root by tag case, not by NIP-10 markers.
         return ["e", "E"].map(|name| tag_values(event, name).into_iter().next());
     }
+    // An act names its target by place; NIP-25 puts the author where a reply has its marker.
+    let parent = if super::acts::is_act(event.kind) {
+        super::acts::target(event)
+    } else {
+        reply_parent(event)
+    };
     [
-        reply_parent(event),
+        parent,
         (event.kind != 42).then(|| reply_root(event)).flatten(),
     ]
 }
