@@ -167,3 +167,23 @@ fn a_notification_says_it_is_unverified_and_raises_no_mark() {
     assert!(rows[0].get("acts").is_none());
     assert_eq!(wire::unread_count(&e, &account), 0);
 }
+
+#[test]
+fn an_unverified_zap_is_read_again_when_the_recipients_newer_profile_arrives() {
+    // The payer's client named the address the recipient has today; a relay sent the older profile first.
+    let z = Zap::default();
+    let mut request: lava89_nips::event::Event = serde_json::from_str(&request(&z)).unwrap();
+    request.data.tags.push(tag(&["lnurl", "alice@new.test"]));
+    let request = request.data.sign(&key(z.sender), &[8; 32]).unwrap();
+    let raw = receipt_with(&z, &request.to_json().unwrap(), "lnbc210000p", 4);
+    let mut e = Engine::new();
+    profile(&mut e.store, 2, "alice@old.test", 1);
+    e.store.insert(raw, None);
+    silent(&e.store, &mut e.zaps.providers, Failure::Network, 200);
+    assert!(flow(&mut e, "me", Some(2)).is_empty(), "another address");
+    profile(&mut e.store, 2, "alice@new.test", 2);
+    silent(&e.store, &mut e.zaps.providers, Failure::Network, 210);
+    let own = flow(&mut e, "me", Some(2));
+    assert_eq!(own.len(), 1, "{own:?}");
+    assert_eq!(own[0]["unverified"], true);
+}

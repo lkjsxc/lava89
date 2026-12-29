@@ -51,6 +51,8 @@ struct Entry {
     checked: Option<Checked>,
     /// What it says while nobody can be asked; any verdict replaces it.
     claim: Option<Checked>,
+    /// The recipient's profile the claim was read against; a newer one may name another address.
+    claim_profile: Option<String>,
     queued: Option<u64>,
 }
 impl Entry {
@@ -67,6 +69,7 @@ impl Entry {
             target: Target::claimed(raw),
             checked: None,
             claim: None,
+            claim_profile: None,
             queued: None,
         }
     }

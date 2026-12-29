@@ -22,11 +22,11 @@ impl Receipts {
             return self.settle(store, id);
         }
         let Some(proof) = providers.get(store, recipient, now) else {
-            if entry.claim.as_ref().is_some_and(Checked::unsettled) {
-                self.settle(store, id);
-            } else if let Some(binding) = providers.unasked(store, recipient) {
+            if let Some(binding) = providers.unasked(store, recipient) {
                 let result = receipt::claim(store, &raw, binding, now);
-                self.claim(id, result, store, now);
+                self.claim(id, &binding.profile, result, store, now);
+            } else if entry.claim.as_ref().is_some_and(Checked::unsettled) {
+                self.settle(store, id);
             }
             return;
         };

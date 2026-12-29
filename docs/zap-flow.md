@@ -103,6 +103,8 @@ of the rest had a server that did not answer. A receipt is **unverified**
 usable answer, and everything else about the receipt holds. The next real answer
 confirms or removes it. A server that says it has no zaps, a recipient without an
 address and a browser that is offline make nothing unverified.
+The engine rechecks a claim when the recipient profile changes or a refused address receives a new revision.
+The relay event limit is 1 MiB, including long articles. The 64 KiB limit applies to provider responses.
 
 Notifications, Me and a profile's Zaps show it, marked, without controls. It is in
 no total or ranking and raises no unread mark. Everyone and Following leave it to

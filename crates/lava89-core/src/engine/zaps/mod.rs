@@ -44,6 +44,8 @@ pub const MAX_RECIPIENTS: usize = 32;
 pub const PROVIDER_TTL: u64 = 10 * 60;
 pub const FAILURE_TTL: u64 = 60;
 pub const MAX_RESPONSE_BYTES: usize = 64 * 1024;
+/// A relay message may hold 1 MiB, so an event such as a long article can be larger than a server's answer.
+const MAX_EVENT_BYTES: usize = 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "k", rename_all = "lowercase")]
@@ -146,7 +148,7 @@ fn public_author(store: &crate::store::Store, pubkey: &str) -> serde_json::Value
 
 fn event(raw: &lava89_protocol::NostrEvent) -> Result<lava89_nips::event::Event> {
     let json = serde_json::to_string(raw).map_err(|_| Failure::Rejected)?;
-    lava89_nips::event::Event::parse(&json, MAX_RESPONSE_BYTES).map_err(|error| {
+    lava89_nips::event::Event::parse(&json, MAX_EVENT_BYTES).map_err(|error| {
         if error == lava89_nips::Error::Size {
             Failure::TooLarge
         } else {

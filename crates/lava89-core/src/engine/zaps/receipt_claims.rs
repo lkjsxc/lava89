@@ -19,17 +19,24 @@ impl Entry {
     pub(super) fn held(&self, store: &Store) -> bool {
         self.target.as_ref().is_some_and(|t| t.held(store))
     }
-    /// Only a receipt with no verdict, for a server that could not be asked, and once more when its event arrives.
+    /// Only a receipt with no verdict, for a server that could not be asked, and once more when its event, a newer
+    /// profile of its recipient or, after a refusal, another revision of its address arrives.
     pub(super) fn claimable(&self, store: &Store, providers: &Providers) -> bool {
-        self.checked.is_none()
-            && self
-                .claim
-                .as_ref()
-                .is_none_or(|c| c.unsettled() && self.held(store))
-            && self
-                .recipient
-                .as_deref()
-                .is_some_and(|r| providers.unasked(store, r).is_some())
+        let binding = self
+            .recipient
+            .as_deref()
+            .and_then(|r| providers.unasked(store, r));
+        let Some(binding) = binding.filter(|_| self.checked.is_none()) else {
+            return false;
+        };
+        self.claim.as_ref().is_none_or(|c| {
+            (c.unsettled() && self.held(store))
+                || self.claim_profile.as_ref() != Some(&binding.profile)
+                || (c.result.is_err() && c.revision != self.revision(store))
+        })
+    }
+    fn revision(&self, store: &Store) -> Option<String> {
+        self.target.as_ref().and_then(|t| t.revision(store))
     }
 }
 impl Receipts {
@@ -75,17 +82,19 @@ impl Receipts {
     pub(super) fn claim(
         &mut self,
         id: &str,
+        profile: &str,
         result: Result<TrustedReceipt>,
         store: &Store,
         now: u64,
     ) {
         if let Some(entry) = self.entries.get_mut(id) {
+            entry.claim_profile = Some(profile.to_owned());
             entry.claim = Some(Checked {
                 attempt: Weak::new(),
                 provisional: result.as_ref().is_ok_and(|v| !v.target.held(store)),
                 result,
                 retry_capacity: false,
-                revision: None,
+                revision: entry.revision(store),
                 at: now,
             });
             self.revision = self.revision.saturating_add(1);

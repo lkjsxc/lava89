@@ -155,3 +155,20 @@ fn a_refusal_saved_by_older_rules_is_checked_again_and_replaced() {
     assert!(!saved.zaps[0].pending());
     assert_eq!(saved.zaps[0].digest, fresh.zaps[0].digest);
 }
+
+#[test]
+fn a_zap_of_a_long_article_is_counted() {
+    // 22,000 Japanese characters: 66,000 bytes, more than a wallet server may answer with.
+    let tags = vec![tag(&["d", "long"]), tag(&["title", "Long"])];
+    let article = event(2, 30023, tags, &"あ".repeat(22_000), 90);
+    let (mut store, providers, id) = zapping("e", &article.id);
+    let target = Target::Event {
+        id: article.id.clone(),
+    };
+    let mut receipts = Receipts::default();
+    assert!(check(&mut receipts, &store, &providers, &id));
+    store.insert(article, None);
+    assert!(check(&mut receipts, &store, &providers, &id), "kept");
+    let total = receipts.total(&store, &providers, &target, 120);
+    assert_eq!((total.sats, total.receipts, total.unverified), (21, 1, 0));
+}
