@@ -126,7 +126,15 @@ function encode(key: Key, value: string): string {
   return key === 'text' ? literal : `${key}:${literal}`;
 }
 
-function append(line: string, piece: string): string {
+/** An open quote reaches the end of the line, so it is closed before anything is written after it. */
+function closed(line: string): string {
+  const open = (text: string): boolean => [...pieces(text)].some((p) => p.open);
+  // A backslash at the end would take the first quote as its own.
+  return ['', '"', '\\"'].map((end) => line + end).find((text) => !open(text)) ?? line;
+}
+
+function append(typed: string, piece: string): string {
+  const line = closed(typed);
   return line && !/\s$/.test(line) ? `${line} ${piece}` : line + piece;
 }
 
@@ -147,8 +155,8 @@ export function setTerm(
     if (p.cuts.length) {
       const left = index ? (p.cuts[index - 1] as number) : p.offset;
       const right = index ? (p.cuts[index] ?? end) : (p.cuts[0] as number) + 1;
-      const extra = state === 'any' ? '' : ` ${sign}${encode(key, value)}`;
-      return line.slice(0, left) + line.slice(right, end) + extra + line.slice(end);
+      const kept = line.slice(0, left) + line.slice(right, end);
+      return (state === 'any' ? kept : append(kept, sign + encode(key, value))) + line.slice(end);
     }
     if (state !== 'any') return line.slice(0, start) + sign + line.slice(p.body);
     if (/\s/.test(line.charAt(end))) return line.slice(0, start) + line.slice(end + 1);

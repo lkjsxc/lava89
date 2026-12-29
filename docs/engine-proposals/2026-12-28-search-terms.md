@@ -22,8 +22,8 @@ calendar and hours ago use elapsed time. Saved filters with an exact instant use
 Relays receive positive words and phrases together, with applicable authors,
 p and t tags, kinds and time bounds. Only the local check uses exclusions, language,
 media and the distinction between posts and replies. A repost uses the wrapper's
-timestamp and author, and the displayed note's content. Excluded authors also
-suppress their notes carried by others.
+timestamp and author, and the displayed note's content. Exclusions for author, recipient,
+hashtag and kind apply to both the wrapper and the displayed note.
 
 On 2026-12-28 at 04:31 UTC a read-only REQ/CLOSE comparison used a common
 upper timestamp, kind 1 and 100 results per query. On search.nos.today the

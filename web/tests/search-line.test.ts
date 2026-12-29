@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { type Key, setLang, t } from '../src/shared/i18n.ts';
-import { parseSearch } from '../src/shared/search-query.ts';
+import { fromOldFilter, parseSearch, setTerm } from '../src/shared/search-query.ts';
 import { type BarState, mountFeedBar } from '../src/views/feed-bar.ts';
 import { feedQuery } from '../src/views/feed-query.ts';
 import { setEdge } from '../src/views/search-panel.ts';
@@ -102,4 +102,36 @@ it('moves old controls into the line once and asks with the whole line', () => {
     '-has',
   ]);
   off();
+});
+
+it('keeps a choice out of a phrase whose quote is still open', () => {
+  const x = setup();
+  const slot = document.createElement('div');
+  x.el.append(slot);
+  const state: BarState = { text: '"blue sky', filter: { open: true } };
+  const bar = { kind: 'search', el: x.el, slot, state, env: x.env, save() {}, reopen() {} };
+  const off = mountFeedBar(bar);
+  const image = [...slot.querySelectorAll<HTMLButtonElement>('.schoices button')].find(
+    (button) => button.textContent === t('search.has.image' as Key),
+  )!;
+  image.click();
+  const asked = () =>
+    feedQuery('search', '', state, x.engine).terms?.map(({ key, values, not }) => [
+      `${not ? '-' : ''}${key}`,
+      ...values,
+    ]);
+  expect(asked()).toEqual([
+    ['text', 'blue sky'],
+    ['has', 'image'],
+  ]);
+  expect(image.className).toBe('chip on');
+  image.click();
+  expect(asked()?.[1]).toEqual(['-has', 'image']);
+  off();
+  // An older tab's controls are written after the text it kept, so they need the same care.
+  const old = fromOldFilter('"blue sky', { people: ['alice'], replies: false });
+  expect(parseSearch(old).terms.map((term) => term.key)).toEqual(['text', 'from', 'is']);
+  // A backslash at the end must not swallow the quote that closes the phrase.
+  for (const line of ['"blue sky\\', '"blue sky\\\\', 'cat "', 'from:"two words'])
+    expect(parseSearch(setTerm(line, 'lang', 'ja', 'only')).terms.at(-1)?.key).toBe('lang');
 });

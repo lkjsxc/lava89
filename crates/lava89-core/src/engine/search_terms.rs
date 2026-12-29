@@ -74,31 +74,35 @@ impl Plan {
         let note = target.as_deref().unwrap_or(event);
         let text = OnceCell::new();
         // The signed wrapper supplies placement, author and routing tags. Content
-        // conditions use the note the reader sees, never the wrapper's JSON.
+        // conditions use the note the reader sees, never the wrapper's JSON. An
+        // exclusion covers both, since the reader sees the note either way.
         self.0.iter().all(|t| {
-            let tag = |name: &str, v: &str| {
-                event.tags.iter().any(|tag| {
+            let tag = |e: &NostrEvent, name: &str, v: &str| {
+                e.tags.iter().any(|tag| {
                     tag.first().is_some_and(|k| k == name)
                         && tag.get(1).is_some_and(|s| s.to_lowercase() == v)
                 })
             };
+            let routed = |e: &NostrEvent, v: &str| match (t.key.as_str(), v) {
+                ("from", _) => e.pubkey == v,
+                ("to", _) => tag(e, "p", v),
+                ("tag", _) => tag(e, "t", v),
+                ("is", "post") => matches!(e.kind, 1 | 1068) && !answers(e),
+                ("is", "reply") => matches!(e.kind, 1 | 1111) && answers(e),
+                ("is", "repost") => acts::is_repost(e.kind),
+                ("is", "article") => e.kind == 30023,
+                _ => false,
+            };
             let at = event.created_at.saturating_mul(1000);
             t.values.iter().any(|v| match t.key.as_str() {
                 "text" => text.get_or_init(|| note.content.to_lowercase()).contains(v),
-                "from" => event.pubkey == *v || t.not && note.pubkey == *v,
-                "to" => tag("p", v),
-                "tag" => tag("t", v),
+                "from" | "to" | "tag" | "is" => {
+                    routed(event, v) || t.not && repost && routed(note, v)
+                }
                 "has" => rich::has(note, v),
                 "lang" => language(note, v),
                 "since" => v.parse::<i128>().is_ok_and(|ms| i128::from(at) >= ms),
                 "until" => v.parse::<i128>().is_ok_and(|ms| i128::from(at) <= ms),
-                "is" => match v.as_str() {
-                    "post" => matches!(event.kind, 1 | 1068) && !answers(event),
-                    "reply" => matches!(event.kind, 1 | 1111) && answers(event),
-                    "repost" => repost,
-                    "article" => event.kind == 30023,
-                    _ => false,
-                },
                 _ => false,
             }) != t.not
         })
