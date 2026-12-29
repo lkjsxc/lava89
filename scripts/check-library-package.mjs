@@ -29,6 +29,7 @@ assert.equal(createHash('sha256').update(text).digest('hex'),
   '7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c',
   'Expected the complete memchr 2.8.1 UNLICENSE');
 for (const name of ['nip19.js', 'nip19.d.ts']) assert.equal(member(name), source(name));
+await import('./check-library-nip19.mjs');
 // Published NIP-19 vectors, then a mistyped character and a secret key.
 const nip19 = await import(new URL('../lib/nip19.js', import.meta.url));
 const hex = '3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d';
