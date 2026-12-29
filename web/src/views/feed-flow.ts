@@ -26,7 +26,8 @@ export function createFlow(o: {
   let slide: Animation | undefined;
   /** The rows on screen before a draw, waiting for the list's new layout. */
   let before: { node: Element; top: number }[] = [];
-  let held: Place | undefined; // where this file, not the reader, left the list
+  /** Where this file, not the reader, left the list: the reading place, and the first row below the top edge. */
+  let held: readonly (Place | undefined)[] = [];
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const using = (): boolean => {
@@ -81,14 +82,30 @@ export function createFlow(o: {
   });
   watch.observe(list);
 
+  const spot = (): typeof held => {
+    const edge = el.getBoundingClientRect().top;
+    for (const node of list.children as HTMLCollectionOf<HTMLElement>) {
+      const off = node.getBoundingClientRect().top - edge;
+      const key = node.dataset.key;
+      if (key && off >= 0) return [o.keeper().get(), { key, off }];
+    }
+    return [o.keeper().get()];
+  };
   const release = (): void => {
-    const place = o.keeper().get();
-    // The reader went somewhere, or went back up: the place is theirs.
-    const theirs = place?.key !== held?.key || Math.abs((place?.off ?? 0) - (held?.off ?? 0)) > 2;
+    const now = spot();
+    // The reader went somewhere, or went back up: the place is theirs. A row that only grew leaves one of the two.
+    const theirs =
+      !now[0] ||
+      !now.some((at, i) => {
+        const was = held[i];
+        return at && was && at.key === was.key && Math.abs(at.off - was.off) <= 2;
+      });
+    if (!theirs) held = now;
     if (!theirs && using()) return;
     if (!theirs && !o.follows()) return;
     clearInterval(timer);
-    timer = held = undefined;
+    timer = undefined;
+    held = [];
     if (theirs) return;
     const from = rows().filter((r) => r.top >= el.getBoundingClientRect().top);
     o.toTop();
@@ -121,10 +138,11 @@ export function createFlow(o: {
       // Heard in this frame even if this draw changes no height.
       if (before.length) watch.unobserve(list), watch.observe(list);
       return () => {
-        if (!top || el.scrollTop < TOP_PX) return;
+        // Under a finger the keeper shifts the rows and leaves the scroll at 0: its place says that they are held.
+        if (!top || !o.keeper().get()) return;
         before = [];
-        held = o.keeper().get();
-        if (held) timer ??= setInterval(release, CHECK_MS);
+        held = spot();
+        timer ??= setInterval(release, CHECK_MS);
       };
     },
     dispose(): void {
