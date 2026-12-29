@@ -123,10 +123,15 @@ pub(super) fn tally(store: &Store, id: &str, poll: &Poll<'_>, account: Option<&s
     tally
 }
 
-fn votes_filter(id: &str) -> NostrFilter {
+/// A relay sends its newest first, so votes after the end would push out the ones that count.
+fn votes_filter(event: &NostrEvent) -> NostrFilter {
     NostrFilter {
         kinds: Some(vec![VOTE]),
-        tags: BTreeMap::from([("e".to_owned(), vec![id.to_owned()])]),
+        tags: BTreeMap::from([("e".to_owned(), vec![event.id.clone()])]),
+        // Relays read it as a signed number.
+        until: poll(event)
+            .and_then(|poll| poll.ends_at)
+            .filter(|end| i64::try_from(*end).is_ok()),
         limit: Some(500),
         ..Default::default()
     }
@@ -167,8 +172,17 @@ impl Network {
         let owner = format!("{OWNER}{sub}");
         let mut strangers = BTreeSet::new();
         for event in polls {
-            let filter = votes_filter(&event.id);
+            let filter = votes_filter(event);
+            // The reader's own vote can be older than all that one answer carries.
             wants.push((owner.clone(), filter.clone(), view.clone()));
+            if let Some(account) = &view.account
+                && self.votes_read(event) == Read::Partial
+            {
+                let mut own = filter.clone();
+                own.authors = Some(vec![account.clone()]);
+                own.limit = Some(1);
+                wants.push((owner.clone(), own, view.clone()));
+            }
             let mut relays = Vec::new();
             for url in named(event) {
                 let stranger = !self.configured_reads.contains_key(&url);
@@ -189,18 +203,34 @@ impl Network {
                     source: Source::Custom,
                     account: view.account.clone(),
                     filters: Filters {
-                        custom_relays: Some(relays),
+                        custom_relays: Some(relays.clone()),
                         ..Default::default()
                     },
                     ..Default::default()
                 };
+                // A poll author can name any relay. Never identify a reader there just
+                // for opening the view. Ask for one older public page instead.
+                for r in self.requests.values().filter(|r| {
+                    (r.page_eose || r.eose)
+                        && r.received.len() >= r.page_limit
+                        && want_key::same(&r.page_filter, &filter)
+                        && relays.contains(&r.relay)
+                }) {
+                    if let Some(until) = r.oldest.and_then(|at| at.checked_sub(1)) {
+                        let mut older = query.clone();
+                        older.filters.custom_relays = Some(vec![r.relay.clone()]);
+                        let mut page = filter.clone();
+                        page.until = Some(until);
+                        wants.push((owner.clone(), page, older));
+                    }
+                }
                 wants.push((owner.clone(), filter, query));
             }
         }
     }
 
-    pub(super) fn votes_read(&self, id: &str) -> Read {
-        let filter = votes_filter(id);
+    pub(super) fn votes_read(&self, poll: &NostrEvent) -> Read {
+        let filter = votes_filter(poll);
         let mut read = Read::Unread;
         for r in self.requests.values() {
             if (r.page_eose || r.eose) && want_key::same(&r.page_filter, &filter) {

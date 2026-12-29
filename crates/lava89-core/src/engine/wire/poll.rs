@@ -38,9 +38,9 @@ pub(super) fn project(event: &NostrEvent, row: &Row) -> Option<Value> {
 
 pub(in crate::engine::wire) fn settle(row: &mut Value, e: &Engine) {
     if row["poll"].is_object()
-        && let Some(id) = row["id"].as_str()
+        && let Some(poll) = row["id"].as_str().and_then(|id| e.store.get(id))
     {
-        let read = match e.network.votes_read(id) {
+        let read = match e.network.votes_read(&poll) {
             Read::Unread => "no",
             Read::Done => "yes",
             Read::Partial => "partial",
