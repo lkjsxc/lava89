@@ -778,7 +778,12 @@ explains how built-in hints coexist with Vimium.
   when available. Edit and Remove remain available.
 - A draft's files stand in one row of 64px pictures under the text, scrolling sideways (at most eight), so the field keeps
   its room however many there are (owner Post 442473, 2026-12-28; `compose-media.css`). One line under a picture says how
-  its upload goes, then where it is or that its place was left out. A failure is a wider card in the same row.
+  its upload goes, then where it is or that its place was left out.
+- A file that did not upload keeps its place and size there, outlined in red. Under the row one line per reason (owner Post
+  463361, 2026-12-30) says how many files, which server and why, with Retry and Use another server for all of them at once.
+  Another server is a menu that starts the upload when chosen: the reader's servers, then known ones under "Not in your
+  server list", never the one that just failed. It is absent where a server is not the cause (signer, offline, a file that
+  could not be read); a file over 20 MB offers only Remove. No server is named before the engine has tried it.
 - Pressing Post leaves the caret in the field. On a touch screen a tap puts the keyboard away; the send key keeps the caret (owner, 2026-11-25).
   With uploads underway, the draft stays in the composer with a wait line and Cancel until every attachment is ready (owner, 2026-11-27).
   Editing cancels the wait. An upload failure or removal stops the post and keeps the draft. Otherwise posting empties the field and shows the pending draft.

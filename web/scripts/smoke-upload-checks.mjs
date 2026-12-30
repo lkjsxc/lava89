@@ -17,7 +17,7 @@ const serverMarks = [
   'root CORS failure never changes server mark',
   'required upload failure marks down with the compose reason',
   'saved state with an old down verdict loads as unknown',
-  'compose picker shares the fresh down mark',
+  'another server never offers the one that just failed',
   'optional unsupported BUD-06 never marks down',
   'row retry recovers when BUD-06 answers again',
   'required NIP-96 discovery retry recovers',
@@ -53,7 +53,7 @@ function extensionChecks(quick, shots) {
       `upload extension ${mode} sends no HTTP upload`,
       `upload extension ${mode} retries the retained file`,
     ]),
-    'upload failure and picker fit a narrow compose tile',
+    'upload failure and its buttons fit a narrow compose tile',
     'upload failure is plain Japanese with its server',
     'upload Japanese retry retains the file',
   ];

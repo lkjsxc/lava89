@@ -106,8 +106,7 @@ export const ja: Record<keyof typeof en, string> = {
     '「lava89をインストール」またはページをアプリとしてインストールする項目があれば選びます。',
   'compose.uploadWait': '添付ファイルのアップロードが終わるまでお待ちください。',
   'compose.uploadQueued': '添付ファイルのアップロード完了後に投稿します…',
-  'compose.uploadPostFailed':
-    '添付ファイルをアップロードできなかったため、投稿していません。文章は残っています。添付を再試行するか削除してから投稿してください。',
+  'compose.uploadPostFailed': 'まだ投稿していません。文章は残っています。',
   'mute.person': '人',
   'mute.thread': 'スレッド',
   'compose.saveFailed':
@@ -1847,8 +1846,7 @@ export const ja: Record<keyof typeof en, string> = {
   'upload.readFailed': 'ファイルを読み取れませんでした。もう一度試してください。',
   'upload.failedUnknown':
     'アップロードが途中で中断されました。もう一度試すか、別のメディアサーバーを選んでください。',
-  'upload.refused':
-    'メディアサーバーがアップロードを受け付けませんでした。別のメディアサーバーを選ぶか、再試行してください。',
+  'upload.refused': 'メディアサーバーがこのファイルを受け付けませんでした。',
   'upload.tooLarge':
     'ファイルサイズがメディアサーバーの上限を超えているか、すでに4件をアップロード中です。完了してから再試行するか、別のメディアサーバーを選んでください。',
   'upload.over': '20MBを超えるファイルは添付できません。小さいファイルを選んでください。',
@@ -1858,7 +1856,15 @@ export const ja: Record<keyof typeof en, string> = {
   'upload.signing': '{server}へのアップロードの承認を待っています…',
   'upload.uploading': '{server}にアップロードしています…',
   'upload.processing': '{server}でファイルを処理しています…',
-  'upload.failed': '{server}へのアップロード: {reason}',
+  'upload.failed': 'アップロードできませんでした',
+  'upload.failedSome': '{all}件中{n}件をアップロードできませんでした',
+  'upload.notDone': '失敗',
+  'upload.waiting': 'アップロード待ち…',
+  'upload.retry': '再試行',
+  'upload.other': '別のサーバーを使う',
+  'upload.failedBefore': '前回は失敗しました',
+  'upload.notListed': '設定にないサーバー',
+  'upload.overServer': 'ファイルがこのサーバーの上限を超えています。',
   'error.upload-network':
     'メディアサーバーに接続できないか、このページからのアップロードが許可されていません。',
   'error.upload-timeout':

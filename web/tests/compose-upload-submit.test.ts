@@ -20,8 +20,10 @@ describe('a post waiting for attachments', () => {
     queued.hold('author');
     expect(queued.advance('failed', 'author', true)).toBe(false);
     expect(queued.el.dataset.phase).toBe('failed');
-    expect(queued.el.querySelector('.error')?.textContent).toBeTruthy();
+    expect(queued.el.textContent).toBeTruthy();
     expect(queued.waiting()).toBe(false);
+    expect(queued.advance('uploading', 'author', true)).toBe(false);
+    expect(queued.el.textContent).toBe('');
     expect(queued.advance('ready', 'author', true)).toBe(false);
     queued.hold('author');
     expect(queued.advance('ready', 'author', true)).toBe(true);

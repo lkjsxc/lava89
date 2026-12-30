@@ -12,19 +12,23 @@
 .thumb .x { position: absolute; top: 2px; right: 2px; background: var(--raised); border-radius: 50%; }
 .thumb .x::before { content: ""; position: absolute; inset: -2px -2px -8px -8px; }
 .thumb.done .prog { visibility: hidden; }
-.thumb:not(.failed):has(> .tpic:not([hidden])) > .clip { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-.thumb:not(.failed):has(> .tpic:not([hidden])) > .prog { position: absolute; top: 58px; left: 4px; right: 4px; }
-.thumb:not(.failed, :has(> .tpic:not([hidden]))) { width: 168px; min-height: 64px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
-.thumb:not(.failed, :has(> .tpic:not([hidden]))) > .clip { padding-inline-end: 16px; font-size: 12.5px; }
-/* A failure says why and offers another server beside the picture, not under it. */
-.thumb.failed { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; width: 300px; max-width: 100%; padding: 6px; border: 1px solid var(--danger); border-radius: 6px; }
-.thumb.failed > .tpic { grid-area: 1 / 1 / 4 / 2; width: 64px; }
-.thumb.failed > .ed { top: 47px; left: 10px; }
-.thumb.failed > .prog { display: none; }
-.thumb.failed > .clip { grid-area: 1 / 2 / 2 / 4; padding-inline-end: 18px; font-size: 12.5px; }
-.thumb.failed:not(:has(> .tpic:not([hidden]))) { column-gap: 0; }
-.thumb.failed > .btn { margin-inline-start: 6px; }
-.thumb.failed > [role="status"] { grid-area: 2 / 2 / 3 / 4; white-space: normal; }
-.thumb.failed > .place { display: none; }
-.thumb.failed > select { grid-area: 3 / 2; min-width: 0; max-width: 100%; }
-.thumb.failed > .btn { grid-area: 3 / 3; }
+.thumb:has(> .tpic:not([hidden])) > .clip { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.thumb:has(> .tpic:not([hidden])) > .prog { position: absolute; top: 58px; left: 4px; right: 4px; }
+.thumb:not(:has(> .tpic:not([hidden]))) { width: 168px; min-height: 64px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.thumb:not(:has(> .tpic:not([hidden]))) > .clip { padding-inline-end: 16px; font-size: 12.5px; }
+/* A failed file keeps its place and size in the row, marked; why, and what to do, is said once under the row for every
+   file it holds for (owner Post 463361). */
+.thumb.failed .prog, .thumb.failed .place { display: none; }
+.thumb.failed > [role="status"] { display: block; font-weight: 600; }
+.thumb.failed .tpic { outline: 2px solid var(--danger); outline-offset: -2px; border-radius: 6px; }
+.thumb.failed .tpic img { opacity: 0.55; }
+.thumb.failed:not(:has(> .tpic:not([hidden]))) { border-color: var(--danger); }
+.upfails { display: flex; flex: none; flex-direction: column; gap: 8px; font-size: 12.5px; line-height: 1.5; }
+.upfails:empty { display: none; }
+.upfail { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; }
+.upwhy { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; color: var(--muted); }
+.upwhy > .error { font-weight: 600; }
+:lang(ja) .upwhy { word-break: auto-phrase; }
+.updo { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; }
+.updo .btn { max-width: 100%; white-space: normal; }
+@media (pointer: coarse) { .updo .btn { min-height: 40px; } }

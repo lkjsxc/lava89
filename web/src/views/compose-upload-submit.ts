@@ -13,7 +13,7 @@ export function createUploadSubmit(onCancel: () => void) {
     replaceChildren(
       el,
       phase === 'waiting' ? [t('compose.uploadQueued'), ' ', cancelButton] : null,
-      phase === 'failed' ? h('div', { class: 'error' }, t('compose.uploadPostFailed')) : null,
+      phase === 'failed' ? h('div', null, t('compose.uploadPostFailed')) : null,
     );
   };
   const clear = (): void => {
@@ -37,7 +37,10 @@ export function createUploadSubmit(onCancel: () => void) {
       show('waiting');
     },
     advance(state: AttachmentState, account: string, writable: boolean): boolean {
-      if (pending === undefined) return false;
+      if (pending === undefined) {
+        if (state !== 'failed') show(); // what stopped the post is being retried, or is gone
+        return false;
+      }
       if (state === 'failed') {
         pending = undefined;
         show('failed');

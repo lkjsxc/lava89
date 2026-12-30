@@ -7,6 +7,7 @@ import type { ActResult, ActWatch, Transport } from './client.ts';
 import { type ActionWindowRetry, createActionWindows } from './client-action-window.ts';
 import { recordSuccessfulAction } from './my-activity-local.ts';
 import type { Action, FromEngine } from './protocol.ts';
+import { createUploadLane } from './upload-lane.ts';
 
 type SentCue = 'dm' | 'tink' | 'react' | 'repost';
 
@@ -50,6 +51,7 @@ export function createActionRequests(
   const pending = new Map<string, Pending>(); // <=64 requests allowed by transport
   const posting = createSignal(false);
   const windows = createActionWindows(transport);
+  const lane = createUploadLane(next);
   const sound = (entry: Pending, accepted: boolean): void => {
     if (entry.sound && !entry.sounded && !entry.cancelled && accepted) {
       entry.sounded = true;
@@ -146,7 +148,11 @@ export function createActionRequests(
       pending.get(req)?.watch?.fallback?.();
     },
     result: finish,
-    act(action: Action, watch?: ActWatch, retry?: ActionWindowRetry): Promise<ActResult> {
+    act: (action: Action, watch?: ActWatch, retry?: ActionWindowRetry): Promise<ActResult> =>
+      action.a === 'upload'
+        ? lane.run(watch?.uploadSignal, () => requests.send(action, watch, retry))
+        : requests.send(action, watch, retry),
+    send(action: Action, watch?: ActWatch, retry?: ActionWindowRetry): Promise<ActResult> {
       const req = next();
       const upload = action.a === 'upload' || action.a === 'media.delete';
       const zap = action.a === 'zap.invoice' || action.a === 'wallet.pay';
@@ -234,6 +240,7 @@ export function createActionRequests(
       });
     },
     dispose(): void {
+      lane.close();
       for (const [req, entry] of pending) {
         finish({ t: 'result', req, ok: false, error: { code: 'offline' } });
         if (entry.upload) transport.post({ t: 'upload.cancel', req });

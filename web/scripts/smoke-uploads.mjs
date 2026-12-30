@@ -141,7 +141,8 @@ export async function uploadScenarios(options) {
                 .locator(`${compose} .thumb.failed`)
                 .last()
                 .waitFor({ timeout: mode === 'hang' ? 120_000 : 45_000 });
-              const failure = await thumb.innerText();
+              const strip = page.locator(`${compose} .upfail`);
+              const failure = await strip.innerText();
               if (process.env.LKJSTR_SHOTS === '1' && mode === 'refuse')
                 await page.locator(compose).screenshot({
                   path: smokePath(`screens/upload-failed-${signer}-${protocol}-en.png`),
@@ -155,15 +156,17 @@ export async function uploadScenarios(options) {
               check(
                 `upload ${signer} ${protocol} ${mode} preserves draft and file`,
                 (await page.locator(`${compose} textarea`).inputValue()) === text &&
-                  (await thumb.innerText()).includes(file.name),
+                  (await thumb.textContent()).includes(file.name),
               );
-              await thumb
-                .getByRole('combobox', { name: 'Media server' })
-                .selectOption(mode === 'refuse' ? alternate : origin);
               media.set(protocol, 'ok');
               media.set(protocol === 'blossom' ? 'nip96' : 'blossom', 'ok');
               phase += ' retry';
-              await thumb.getByRole('button', { name: 'Retry', exact: true }).click();
+              if (mode === 'refuse') {
+                await strip.getByRole('button', { name: 'Use another server' }).click();
+                await page
+                  .getByRole('menuitem', { name: alternate.replace('https://', '') })
+                  .click();
+              } else await strip.getByRole('button', { name: 'Retry', exact: true }).click();
               await done.waitFor({ timeout: 45000 });
               check(`upload ${signer} ${protocol} ${mode} retry completes`);
             }
@@ -187,7 +190,7 @@ export async function uploadScenarios(options) {
             await page.locator(`${compose} .thumb.failed`).waitFor({ timeout: 75000 });
             check(
               `upload extension ${mode} is visible`,
-              (await page.locator(`${compose} .thumb.failed`).innerText()).includes('sign'),
+              (await page.locator(`${compose} .upfail`).innerText()).includes('sign'),
             );
             check(
               `upload extension ${mode} sends no HTTP upload`,
@@ -239,29 +242,33 @@ export async function uploadScenarios(options) {
           await page.locator(`${compose} input[type=file]`).setInputFiles(file);
           const failed = page.locator(`${compose} .thumb.failed`);
           await failed.waitFor();
-          const card = await failed.boundingBox();
+          const strip = page.locator(`${compose} .upfail`);
+          const card = await strip.boundingBox();
           const tile = await page.locator(compose).boundingBox();
-          const select = await failed.getByRole('combobox').boundingBox();
+          const buttons = await Promise.all(
+            ['再試行', '別のサーバーを使う'].map((name) =>
+              strip.getByRole('button', { name, exact: true }).boundingBox(),
+            ),
+          );
           check(
-            'upload failure and picker fit a narrow compose tile',
+            'upload failure and its buttons fit a narrow compose tile',
             card &&
               tile &&
-              select &&
               card.x >= tile.x &&
               card.x + card.width <= tile.x + tile.width &&
-              select.x + select.width <= tile.x + tile.width,
+              buttons.every((b) => b && b.x >= tile.x && b.x + b.width <= tile.x + tile.width),
           );
           check(
             'upload failure is plain Japanese with its server',
-            (await failed.innerText()).includes('送信') &&
-              (await failed.innerText()).includes(media.origins.nip96.replace('https://', '')),
+            (await strip.innerText()).includes('アップロードできませんでした') &&
+              (await strip.innerText()).includes(media.origins.nip96.replace('https://', '')),
           );
           if (process.env.LKJSTR_SHOTS === '1')
             await page
               .locator(compose)
               .screenshot({ path: smokePath('screens/upload-failed-extension-390-ja.png') });
           media.set('nip96', 'ok');
-          await failed.getByRole('button', { name: '再送信', exact: true }).click();
+          await strip.getByRole('button', { name: '再試行', exact: true }).click();
           await page.locator(`${compose} .thumb.done`).waitFor();
           check('upload Japanese retry retains the file');
         }

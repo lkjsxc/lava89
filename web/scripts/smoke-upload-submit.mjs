@@ -99,13 +99,13 @@ export async function queuedUploadScenarios({ page, check, media, fake, file }) 
     (await signatures(1)) &&
       fake.published.every((event) => !event.content.includes(text)) &&
       (await area.inputValue()) === text &&
-      (await attachment.innerText()).includes(file.name) &&
+      (await attachment.textContent()).includes(file.name) &&
       (await view.locator('.thumb:not(.done, .failed)').count()) === 1 &&
       (await post.isDisabled()),
   );
   other();
   await done.waitFor();
-  await attachment.getByRole('button', { name: 'Retry', exact: true }).click();
+  await view.locator('.upfail').getByRole('button', { name: 'Retry', exact: true }).click();
   await done.nth(1).waitFor();
   if (!(await signatures(1))) throw new Error('file retry restarted the canceled Post');
   await post.click();

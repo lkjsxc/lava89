@@ -11,8 +11,9 @@ attachment-only draft. The mounted composer owns the wait until every
 attachment succeeds. Cancel or an edit drops that intent and keeps the files.
 Only a complete draft enters the outbox for signing. Failure or removal while
 waiting stops the post, shows a failure and retains the remaining draft. A
-failed File stays in the mounted composer with Retry and a server selector.
-Retry the upload or remove the failed file, then submit again. Successful
+failed File stays in the mounted composer. One line per reason under the files
+offers Retry and, where it can help, another server (docs/design.md); choosing one
+starts the upload. Retry or remove the failed file, then submit again. Successful
 attachments become URLs and imeta tags when the post is sent.
 Retries preserve the chosen destination when an error message is plain text;
 only a reported server URL replaces it.
@@ -32,7 +33,7 @@ configured host. An explicit destination stays fixed. Permanent refusals and
 signer errors end the upload. Fallback uses the current request's evidence.
 If every destination is down, the first configured server and its failure are
 returned. An empty owner list returns not-found.
-Settings and the composer picker share the same session evidence. Unknown/checking rows are muted
+Settings and the composer's server menu share the same session evidence. Unknown/checking rows are muted
 and show their known protocol or Not confirmed. A failure shows Not answering,
 its translated upload reason and a row Retry. Success clears the failure at once.
 Verdicts are never persisted or restored. Retry checks required NIP-96 discovery
@@ -75,7 +76,9 @@ Refusals, payment requirements and invalid metadata are visible failures.
 A Blossom answer of `application/octet-stream` means an unknown type (BUD-02);
 the file keeps the type it was sent with.
 
-There are four concurrent Worker uploads, each at most 20 MiB. An implicit
+There are four concurrent Worker uploads, each at most 20 MiB. The page starts at
+most four and queues the rest (`web/src/engine/upload-lane.ts`), so a draft of eight
+files never meets the Worker's refusal of a fifth. An implicit
 server-list lookup waits at most 15 seconds. Signers wait at most 60 seconds;
 Uploads share a 30-second abort deadline for headers and response bodies,
 with a 64 KiB response limit; required discovery and processing GETs also

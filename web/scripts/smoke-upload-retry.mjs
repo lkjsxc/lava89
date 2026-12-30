@@ -141,8 +141,11 @@ export async function uploadRetryScenarios({ page, media, file, check, fake, con
     statuses(puts()) === '415' &&
       posts().length === 0 &&
       (await area.inputValue()) === draft &&
-      (await failed.innerText()).includes(file.name) &&
-      (await failed.getByRole('button', { name: 'Retry', exact: true }).isEnabled()),
+      (await failed.textContent()).includes(file.name) &&
+      (await view
+        .locator('.upfail')
+        .getByRole('button', { name: 'Retry', exact: true })
+        .isEnabled()),
   );
   await failed.locator('button.x').click();
   await attach(blossom);
