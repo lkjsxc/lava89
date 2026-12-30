@@ -32,6 +32,7 @@ export function createComposeMedia(
   // Files that were still uploading went with the page that held them.
   if (state.attaching) (state.attaching = undefined), save();
   return {
+    failures: media.failures,
     add: (files: FileList | undefined | null) => media.add(files ?? []),
     status: media.status,
     count: media.count,

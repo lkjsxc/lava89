@@ -224,6 +224,23 @@ async function textRoom(browser, base, viewport, touch) {
       room[0] - room[1] <= 96 && room[1] - room[4] <= 1 && room[4] >= 200,
       `${size}: the text keeps its room with pictures (${JSON.stringify(room)})`,
     );
+    // Eight files, twice what the engine takes at once: the rest wait, and only the refused one fails (Post 463361).
+    await compose.locator('input[type="file"]').setInputFiles(
+      ['a', 'b', 'c', 'fail'].map((n) => ({
+        name: `${n}.png`,
+        mimeType: 'image/png',
+        buffer: png,
+      })),
+    );
+    await page.waitForFunction(() => document.querySelectorAll('.thumb.done').length === 7);
+    await compose.locator('.thumb.failed').waitFor();
+    assert.equal(await compose.locator('.upfail').count(), 1, `${size}: one line says what failed`);
+    // The menu opens above the phone's full-screen composer: a press reaches it.
+    await compose.locator('.upfail .btn').last().click();
+    await shoot(page, `${size}-post-failed-menu`);
+    await page.locator('.menu button:enabled').first().click();
+    assert.equal(await page.locator('.menu').count(), 0);
+    await compose.locator('.upfail').waitFor();
   } finally {
     await context.close();
   }

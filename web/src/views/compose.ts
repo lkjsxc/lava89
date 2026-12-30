@@ -174,7 +174,7 @@ export function mountCompose(
   const media = createComposeMedia(thumbs, env, state, save, refresh, edited);
   function refresh(removed = false): void {
     const postNow = queued.advance(
-      removed ? 'failed' : media.status(),
+      removed && queued.waiting() ? 'failed' : media.status(),
       env.engine.me(),
       ability(env.engine) === 'ok' && !outbox.full(),
     );
@@ -247,6 +247,7 @@ export function mountCompose(
     mentions.el,
     mentions.preview,
     thumbs,
+    media.failures,
     quoted,
     h(
       'div',

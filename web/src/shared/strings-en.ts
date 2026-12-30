@@ -105,8 +105,7 @@ export const en = {
   'install.desktopAdd': 'Choose Install lava89 or Install page as app if offered.',
   'compose.uploadWait': 'Wait for the attachments to finish uploading.',
   'compose.uploadQueued': 'Posting once attachments finish uploading…',
-  'compose.uploadPostFailed':
-    'Not posted: an attachment did not upload. Your text is still here; retry or remove the attachment, then post.',
+  'compose.uploadPostFailed': 'Not posted yet. Your text is still here.',
   'mute.person': 'Person',
   'mute.thread': 'Thread',
   'compose.saveFailed':
@@ -1819,7 +1818,7 @@ export const en = {
     'Up to eight attachments fit in one post. Remove one and choose the remaining files again.',
   'upload.readFailed': 'The file could not be read. Try again.',
   'upload.failedUnknown': 'The upload stopped unexpectedly. Try again or choose another server.',
-  'upload.refused': 'The media server did not accept this upload. Choose another server, or retry.',
+  'upload.refused': 'The media server did not accept this file.',
   'upload.tooLarge':
     'The file is larger than the media server takes, or four uploads are already running. Retry once they finish, or choose another server.',
   'upload.over': 'Files over 20 MB cannot be attached. Choose a smaller file.',
@@ -1829,7 +1828,15 @@ export const en = {
   'upload.signing': 'Waiting for your signer to approve the upload to {server}…',
   'upload.uploading': 'Uploading to {server}…',
   'upload.processing': '{server} is processing the file…',
-  'upload.failed': 'Upload to {server}: {reason}',
+  'upload.failed': 'Not uploaded',
+  'upload.failedSome': '{n} of {all} files not uploaded',
+  'upload.notDone': 'Not uploaded',
+  'upload.waiting': 'Waiting to upload…',
+  'upload.retry': 'Retry',
+  'upload.other': 'Use another server',
+  'upload.failedBefore': 'Failed last time',
+  'upload.notListed': 'Not in your server list',
+  'upload.overServer': 'The file is larger than this server takes.',
   'error.upload-network':
     'The server could not be reached, or it does not allow uploads from this page.',
   'error.upload-timeout': 'The upload took too long. Try again or choose another server.',

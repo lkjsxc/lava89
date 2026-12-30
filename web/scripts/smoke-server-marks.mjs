@@ -61,7 +61,7 @@ export async function serverMarkScenarios(options) {
   media.set('blossom', 'dead');
   await page.locator(`${compose} input[type=file]`).setInputFiles(file);
   await page.locator(`${compose} .thumb.failed`).waitFor();
-  const reason = await page.locator(`${compose} .thumb.failed [role=status]`).innerText();
+  const reason = await page.locator(`${compose} .upfail`).innerText();
   await settings();
   await row().locator('.bad', { hasText: 'Not answering' }).waitFor();
   const title = await row().locator('.bad').getAttribute('title');
@@ -89,16 +89,18 @@ export async function serverMarkScenarios(options) {
   await post();
   await page.locator(`${compose} input[type=file]`).setInputFiles(file);
   await page.locator(`${compose} .thumb.failed`).waitFor();
+  await page
+    .locator(`${compose} .upfail`)
+    .getByRole('button', { name: 'Use another server' })
+    .click();
   check(
-    'compose picker shares the fresh down mark',
+    'another server never offers the one that just failed',
     await page
-      .waitForFunction(() =>
-        [...document.querySelectorAll('.thumb select option:checked')].some((o) =>
-          o.textContent.includes('Not answering'),
-        ),
-      )
-      .then(() => true),
+      .locator('.menu')
+      .innerText()
+      .then((words) => words.includes('nostr.build') && !words.includes(origin.slice(8))),
   );
+  await page.keyboard.press('Escape');
   await settings();
   media.set('blossom', 'no-head');
   await row().getByRole('button', { name: 'Retry', exact: true }).click();
@@ -111,7 +113,10 @@ export async function serverMarkScenarios(options) {
     (await row().locator('.bad').count()) === 0,
   );
   await post();
-  await page.locator(`${compose} .thumb.failed button.btn`).click();
+  await page
+    .locator(`${compose} .upfail`)
+    .getByRole('button', { name: 'Retry', exact: true })
+    .click();
   await page.locator(`${compose} .thumb.done`).waitFor();
   await page.locator(`${compose} .thumb button.x`).click();
   media.set('blossom', 'dead');

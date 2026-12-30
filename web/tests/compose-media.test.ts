@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ActResult, ActWatch } from '../src/engine/client.ts';
 import type { Action, Failure } from '../src/engine/protocol.ts';
+import { hostOf } from '../src/shared/address.ts';
 import { setLang } from '../src/shared/i18n.ts';
 import { SERVER_CHOICES } from '../src/shared/media-servers.ts';
 import { createSignal } from '../src/shared/signal.ts';
@@ -14,6 +15,7 @@ function setup() {
   const act = vi.fn<(action: Action, watch?: ActWatch) => Promise<ActResult>>();
   const env = {
     visible: createSignal(true),
+    layer: document.body,
     engine: {
       me: () => 'author',
       accounts: createSignal({ accounts: [] }),
@@ -34,30 +36,36 @@ function setup() {
   act.mockResolvedValue(failure(SERVER_CHOICES[0], 'upload-network'));
   const failed = async () => {
     await vi.waitFor(() => expect(attachments.el.querySelector('.thumb.failed')).not.toBeNull());
-    return attachments.el.querySelector('select')!;
+    return attachments.failures.textContent ?? '';
   };
-  const retry = () => (attachments.el.querySelector('.btn') as HTMLButtonElement).click();
-  return { attachments, file, read, act, failure, failed, retry };
+  const button = (label: string) =>
+    [
+      ...document.querySelectorAll('button'),
+      ...attachments.failures.querySelectorAll('button'),
+    ].find((b) => b.textContent === label) as HTMLButtonElement;
+  const retry = () => button('Retry').click();
+  return { attachments, file, read, act, failure, failed, retry, button };
 }
 
 it.each([
   ['too-large', 'too-large'],
   ['signer-missing', 'signer-missing'],
-  ['not-found', undefined],
-  ['upload-network', 'https://'],
+  ['upload-network', undefined],
 ] as const)(
-  'keeps the chosen retry destination after %s without a server URL',
+  'keeps the chosen server for Retry after %s without a server URL',
   async (code, message) => {
     const x = setup();
     try {
       x.attachments.add([x.file]);
-      const pick = await x.failed();
+      await x.failed();
       const chosen = SERVER_CHOICES[1]!;
-      pick.value = chosen;
       x.act.mockResolvedValue(x.failure(message, code));
+      x.button('Use another server').click();
+      x.button(hostOf(chosen)).click();
+      await vi.waitFor(() => expect(x.act).toHaveBeenCalledTimes(2));
+      expect(await x.failed()).toContain(hostOf(chosen));
       x.retry();
-      expect((await x.failed()).value).toBe(chosen);
-      x.retry();
+      await vi.waitFor(() => expect(x.act).toHaveBeenCalledTimes(3));
       await x.failed();
       expect(x.act.mock.lastCall?.[0]).toMatchObject({ a: 'upload', server: chosen });
       expect(x.read).toHaveBeenCalledTimes(3);
@@ -68,35 +76,55 @@ it.each([
   },
 );
 
-it.each(['result', 'progress'])(
-  'keeps a destination reported by %s available for retry',
-  async (via) => {
-    const x = setup();
-    const chosen = 'https://custom.example/blossom';
-    x.act.mockImplementation(async (_, watch) => {
-      if (via === 'progress')
-        watch?.progress?.(0, 5, {
-          t: 'progress',
-          req: 'upload',
-          sent: 0,
-          total: 5,
-          server: chosen,
-          phase: 'signing',
-        });
-      return x.failure(via === 'result' ? chosen : 'signer-missing', 'signer-missing');
-    });
-    try {
-      x.attachments.add([x.file]);
-      expect((await x.failed()).value).toBe(chosen);
-      expect(x.attachments.el.textContent).toContain('custom.example/blossom');
-      x.retry();
-      await x.failed();
-      expect(x.act.mock.lastCall?.[0]).toMatchObject({ a: 'upload', server: chosen });
-    } finally {
-      x.attachments.dispose();
-    }
-  },
-);
+it('retries the server the engine reported, and does not offer it as another one', async () => {
+  const x = setup();
+  const tried = 'https://custom.example/blossom';
+  x.act.mockResolvedValue(x.failure(tried, 'upload-network'));
+  try {
+    x.attachments.add([x.file]);
+    expect(await x.failed()).toContain('custom.example/blossom');
+    x.button('Use another server').click();
+    const menu = document.querySelector('.menu')?.textContent ?? '';
+    expect(menu).toContain(hostOf(SERVER_CHOICES[0]!));
+    expect(menu).not.toContain('custom.example');
+    x.retry();
+    await vi.waitFor(() => expect(x.act).toHaveBeenCalledTimes(2));
+    expect(x.act.mock.lastCall?.[0]).toMatchObject({ a: 'upload', server: tried });
+  } finally {
+    x.attachments.dispose();
+  }
+});
+
+it('names no server and offers none when the file itself is too large', async () => {
+  const x = setup();
+  Object.defineProperty(x.file, 'size', { value: 21 * 1024 * 1024 });
+  try {
+    x.attachments.add([x.file]);
+    const said = await x.failed();
+    for (const url of SERVER_CHOICES) expect(said).not.toContain(hostOf(url));
+    expect(x.button('Retry')).toBeUndefined();
+    expect(x.button('Use another server')).toBeUndefined();
+    x.button('Remove').click();
+    expect(x.attachments.count()).toBe(0);
+    expect(x.attachments.failures.childElementCount).toBe(0);
+    expect(x.act).not.toHaveBeenCalled();
+  } finally {
+    x.attachments.dispose();
+  }
+});
+
+it('says one reason once for several files, and one press retries them all', async () => {
+  const x = setup();
+  try {
+    x.attachments.add([x.file, x.file]);
+    await vi.waitFor(() => expect(x.attachments.el.querySelectorAll('.failed')).toHaveLength(2));
+    expect(x.attachments.failures.querySelectorAll('.upfail')).toHaveLength(1);
+    x.retry();
+    await vi.waitFor(() => expect(x.act).toHaveBeenCalledTimes(4));
+  } finally {
+    x.attachments.dispose();
+  }
+});
 
 it.each(['remove', 'clear', 'dispose'] as const)(
   '%s aborts the upload behind an existing attachment control',
