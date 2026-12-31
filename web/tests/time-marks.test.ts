@@ -49,6 +49,34 @@ it('puts the local new year above its older UTC month and merges a local day acr
   expect(firstDay.end).toBeGreaterThan(bands[1]!.y);
 });
 
+it('keeps finer labels below a year or month boundary at every pixel offset', () => {
+  // Post 482461: 2026 began at a fractional pixel, its first month rounded to just under the gap, and all of 2026
+  // went blank. Sweep the notes above the boundary and the rail's height.
+  for (const [tz, boundary] of [
+    ['Asia/Tokyo', Date.UTC(2026, 11, 31, 15)],
+    ['UTC', Date.UTC(2027, 0, 1)],
+    ['Asia/Tokyo', Date.UTC(2026, 10, 30, 15)],
+    ['UTC', Date.UTC(2026, 11, 1)],
+  ] as const) {
+    inZone(tz);
+    for (let fresh = 1; fresh <= 20; fresh++)
+      for (const height of [500, 617, 640]) {
+        const plan = from(
+          [
+            ...Array.from({ length: fresh }, (_, i) => boundary + (fresh - i) * 2 * M),
+            ...Array.from({ length: 120 - fresh }, (_, i) => boundary - (i * 4 + 1) * M),
+          ],
+          height,
+        );
+        const older = plan.labels.filter((l) => !l.major && l.y > 0 && l.key < boundary);
+        const clocks = plan.labels.filter((l) => /:/.test(l.text) && l.key < boundary);
+        const at = `${tz} ${fresh} above, ${height}px`;
+        expect(older.length, at).toBeGreaterThan(5);
+        expect(clocks.at(-1)?.centre, at).toBeGreaterThan(height * 0.8);
+      }
+  }
+});
+
 it('keeps the two occurrences of the repeated local hour in a fall-back day', () => {
   inZone('America/New_York');
   const { months, days, clock } = shape([
@@ -106,7 +134,7 @@ it('dates a run of quiet days below a busy day, each shorter than a label line, 
     }
     const loose = plan.labels.filter((l) => !l.major);
     for (let i = 1; i < loose.length; i++)
-      expect(loose[i]!.centre - loose[i - 1]!.centre).toBeGreaterThanOrEqual(22);
+      expect(loose[i]!.centre - loose[i - 1]!.centre).toBeGreaterThan(22 - 1e-6);
   }
 });
 
