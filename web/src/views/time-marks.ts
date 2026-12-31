@@ -14,6 +14,8 @@ export const GAP = 14;
  * cramped (owner, 2026-12-12, Post 233956). The dots still mark the units between. */
 const LOOSE_GAP = 22;
 const DOT_GAP = 2;
+/** Centres are fractional pixels, so a label moved by exactly one gap can measure a hair under it. */
+const near = (a: number, b: number, gap: number): boolean => Math.abs(a - b) < gap - 1e-6;
 const SNAP = 6;
 // A lens label stands clear of the pointer's line by its own 12px and a little air.
 const LINE_GAP = 20;
@@ -35,12 +37,12 @@ export function planMarks(years: readonly Span[], height: number, wide: boolean)
     const gap = major ? GAP : LOOSE_GAP;
     if (!major) {
       // When a parent and its newest child begin together, the child can use the next free line.
-      for (const l of labels) if (Math.abs(l.centre - centre) < gap) centre = l.centre + gap;
+      for (const l of labels) if (near(l.centre, centre, gap)) centre = l.centre + gap;
       // A moved label must stay inside its own period. At its boundary it may overhang a period shorter than its
       // line: a run of quiet days still gets dates where the rail has room (owner, 2026-12-16, Post 233956).
       if (centre !== natural && centre > s.end - HALF) return false;
     }
-    if (centre < HALF || centre > bottom || labels.some((l) => Math.abs(l.centre - centre) < gap))
+    if (centre < HALF || centre > bottom || labels.some((l) => near(l.centre, centre, gap)))
       return false;
     labels.push({ ...s, centre, major });
     labels.sort((a, b) => a.centre - b.centre);
