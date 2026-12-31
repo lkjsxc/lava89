@@ -2,6 +2,7 @@
 import type { Uploaded } from '../engine/protocol.ts';
 import type { ComposeState } from './compose-draft.ts';
 import { createAttachments } from './compose-media.ts';
+import { pastedFiles } from './compose-paste.ts';
 import type { ViewEnv } from './registry.ts';
 
 export function createComposeMedia(
@@ -33,7 +34,7 @@ export function createComposeMedia(
   if (state.attaching) (state.attaching = undefined), save();
   return {
     failures: media.failures,
-    add: (files: FileList | undefined | null) => media.add(files ?? []),
+    add: media.add,
     status: media.status,
     count: media.count,
     uploaded: media.media,
@@ -53,10 +54,12 @@ export function takeFiles(
   el: HTMLElement,
   area: HTMLTextAreaElement,
   file: HTMLInputElement,
-  add: (files: FileList | null | undefined) => void,
+  add: (files: FileList | File[] | null | undefined) => void,
 ): void {
   area.addEventListener('paste', (e) => {
-    if (e.clipboardData?.files.length) e.preventDefault(), add(e.clipboardData.files);
+    if (!e.clipboardData) return;
+    const files = pastedFiles(e.clipboardData);
+    if (files.length) e.preventDefault(), add(files);
   });
   el.addEventListener('dragover', (e) => (e.preventDefault(), el.classList.add('drop-on')));
   el.addEventListener('dragleave', () => el.classList.remove('drop-on'));
