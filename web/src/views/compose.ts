@@ -230,7 +230,7 @@ export function mountCompose(
     if (!outbox.publish(draft, clear, pressed, draftId))
       result.textContent = t('compose.saveFailed');
   }
-  const add = (files: FileList | null | undefined): void => {
+  const add = (files: FileList | File[] | null | undefined): void => {
     if (files?.length && able(env)) edited(), media.add(files), ready();
   };
   area.addEventListener('input', () => ((state.text = area.value), edited()));

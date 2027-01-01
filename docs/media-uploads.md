@@ -18,6 +18,12 @@ attachments become URLs and imeta tags when the post is sent.
 Retries preserve the chosen destination when an error message is plain text;
 only a reported server URL replaces it.
 
+Post and Reply paste native files first, then image file items if the file list
+is empty. A single embedded base64 raster image in HTML or a URI list also
+works up to 20 MiB. Only one representation is used. A paste never retrieves
+a remote, file or blob URL. Plain text stays with the browser. See
+`web/tests/compose-paste.test.ts`.
+
 Progress names discovery, signer permission, upload or deferred processing.
 The sent-byte field stays zero while completion is unknown, then becomes the
 original file length after a validated successful response. These endpoints do
