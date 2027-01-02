@@ -16,6 +16,7 @@ fn paged(v: &View) -> bool {
             Source::Thread
                 | Source::Followers
                 | Source::Channel
+                | Source::Stream
                 | Source::Global
                 | Source::Home
                 | Source::TheirHome

@@ -18,6 +18,9 @@ Everything is client-side over the read relays; no indexer or service.
 - `stream`: kind 1311 `#a` the coordinate, limit 200, plus the activity's own
   address filter (`authors`, `#d`, limit 1) whatever chat page is open.
 
+The directory, activity and chat heads stay subscribed after EOSE. Older
+chat pages can fill a window even if muted authors occupy the first page.
+
 The store indexes kind 1311 by room (`store/live_rooms.rs`), one entry per
 retained message. A message's room is its one valid kind 30311 `a`
 coordinate, key in lowercase: `root`-marked tags decide when present, else
