@@ -59,7 +59,7 @@ paid, not independent proof of settlement.
   (public and private mute lists).
 - Anonymous zaps name nobody; private (DIP-03) zaps also keep their comment
   encrypted. Public comments are cut at 500 characters.
-- A named zap carries `act`, the exact receipt its Reply and reactions go to
+- A named zap carries `act`, the exact receipt its Reply goes to
   ([act-rows.md](act-rows.md#zaps)); an unnamed one has none.
 - `eventContext` holds one `zap` link to the zapped event, the same link a
   notification has: ok, loading, missing, deleted, muted and so on. A zap of a

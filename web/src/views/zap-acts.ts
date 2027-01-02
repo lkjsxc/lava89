@@ -1,5 +1,5 @@
-// What a reader can do on a zap where it is a row of its own (owner Post 418302): the same reaction, emoji, Reply and ⋯ as
-// in Notifications (act-controls.ts), on the zap itself. An anonymous or private zap names nobody to answer, so its row
+// What a reader can do on a zap where it is a row of its own (owner Post 418302): the same Reply and ⋯ as in
+// Notifications (act-controls.ts), on the zap itself. An anonymous or private zap names nobody to answer, so its row
 // has none.
 import type { ActRef, EventContextLink, NoteRow } from '../engine/protocol.ts';
 import { h } from '../shared/h.ts';
@@ -47,7 +47,8 @@ export function zapActions(
   return actions;
 }
 
-/** A zap drawn as a note has its own reactions under it, so an emoji picked there can be seen and taken back. */
+/** A zap has no reaction button (owner Post 499585). In its own thread the reactions it already has are chips under it, so
+ * one sent from another client or before can be seen, and the reader's own taken back. */
 export function withZapReactions(row: NoteRow, env: ViewEnv): NoteRow {
   if (row.selfAct?.type !== 'zap') return row;
   const { reactions } = withCountActions(row.selfAct, env.engine.accounts.get().active ?? '');

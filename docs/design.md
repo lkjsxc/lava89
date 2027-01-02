@@ -902,16 +902,16 @@ Activity, the Zaps tab and a profile's Zaps, and under the zap in its own thread
 
 | Action | Offered | Where, or why not |
 | --- | --- | --- |
-| Reply | yes | in Repost's place; opens the zap's thread with the field ready ([tags](act-rows.md#zaps)) |
-| React, emoji | yes | as on a reaction or repost; in "…" on a narrow row, until the heart is on |
+| Reply | yes | opens the zap's thread with the field ready ([tags](act-rows.md#zaps)) |
+| React, emoji | no | a heart beside a payment does not say what it likes (owner Post 499585) |
 | Repost, quote | no | other clients show a receipt as a bare event |
 | Zap back | yes | in "…", to the zapper's profile; a zap of the receipt would pay the wallet server |
 | Open profile | yes | the face and the name, as everywhere; no second button |
 | Copy link | yes | in "…"; no raw ID (owner Post 196288) |
 | Mute | yes | in "…", the zapper |
 
-- The heart and the emoji stay in the columns they have on every act row. In the zap's own thread Reply leads, as on a
-  post, with a post's button size, and the reactions are chips under it, so an emoji picked there can be taken back.
+- Reply and "…" stay in the columns they have on every act row. In the zap's own thread they have a post's button size.
+  Reactions a zap already has (other clients send them) are chips under it there, and the reader's own can be taken back.
 - "…" also opens the zap itself (not in its own thread) and its moment, as on other acts. The reader's own zap offers
   neither a zap nor a mute of themselves.
 - An anonymous or private zap has no controls: nobody is named to receive an answer.

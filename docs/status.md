@@ -85,7 +85,7 @@ Protocol 6 introduced DM, encrypted-key and relay authentication operations. Pro
   Discovery requires its pending page action. Native signer fixtures check exact ownership,
   cancellation and absent fields against the mock, page and real Worker loopback.
   See [private-lists.md](private-lists.md) and [signing-latency.md](signing-latency.md).
-- NIP-57 providers authorize zappers and totals. The Zaps tab is a ranked [flow](zap-flow.md); named zaps take [replies and reactions](act-rows.md#zaps).
+- NIP-57 providers authorize zappers and totals. The Zaps tab is a ranked [flow](zap-flow.md); named zaps take [replies](act-rows.md#zaps).
   HTTPS-only invoice requests return unpaid intents; the Zap tab uses NWC, WebLN or invoice handoff ([zaps.md](zaps.md)).
 - Profile More opens [Posting rhythm](interface-profile.md#p5-posting-rhythm): the latest 200-800 loaded posts, replies or events by local weekday and hour.
 - NIP-52 calendar events and RSVPs from the reader's relays: the Calendars tab and RSVP publishing ([calendar-events.md](calendar-events.md)).
