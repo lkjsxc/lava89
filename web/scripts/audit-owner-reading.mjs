@@ -33,20 +33,22 @@ export async function auditReading({ page, find, fact, view, peopleToken, messag
   await fact(14, 'query-works', (await global.locator('.note').count()) === 1);
   await global.locator('.rclear').click();
   await global.locator('.rtoggle').click();
+  // From the clock: with fixed years the fixture's fresh posts fell outside the period from 2027-01-02.
+  const year = new Date().getFullYear();
   await global.getByLabel('From', { exact: true }).fill('2023/01/01');
   await global.getByLabel('From', { exact: true }).press('Tab');
-  await global.getByLabel('To', { exact: true }).fill('2027/01/01');
+  await global.getByLabel('To', { exact: true }).fill(`${year + 1}/01/01`);
   await global.getByLabel('To', { exact: true }).press('Tab');
   await fact(4, 'two-days', (await global.locator('.pdays input').count()) === 2);
-  await global.getByLabel('From', { exact: true }).fill('2030/01/01');
+  await global.getByLabel('From', { exact: true }).fill(`${year + 3}/01/01`);
   await global.getByLabel('From', { exact: true }).press('Tab');
-  await global.getByLabel('To', { exact: true }).fill('2031/01/01');
+  await global.getByLabel('To', { exact: true }).fill(`${year + 4}/01/01`);
   await global.getByLabel('To', { exact: true }).press('Tab');
   await page.waitForFunction(() => !document.querySelector('.view[data-kind="global"] .note'));
   await fact(4, 'period-narrows', (await global.locator('.note').count()) === 0);
   await global.getByLabel('From', { exact: true }).fill('2023/01/01');
   await global.getByLabel('From', { exact: true }).press('Tab');
-  await global.getByLabel('To', { exact: true }).fill('2027/01/01');
+  await global.getByLabel('To', { exact: true }).fill(`${year + 1}/01/01`);
   await global.getByLabel('To', { exact: true }).press('Tab');
   await global.locator('.note').first().waitFor();
 
