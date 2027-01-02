@@ -75,6 +75,12 @@ pub(in crate::engine) fn wants(store: &Store, view: &View) -> Vec<(NostrFilter, 
     wants
 }
 
+// Only coordinate leaves give a custom feed a one-event limit. Applets
+// can set that same page size on an arbitrary timeline.
+fn coordinate_read(view: &View, filter: &NostrFilter) -> bool {
+    view.query.filters.applet.is_none() && filter.limit == Some(1)
+}
+
 pub(in crate::engine) fn exhausted(network: &Network, store: &Store, view: &View) -> bool {
     let plan = compile(store, &view.query);
     !network.verifying
@@ -88,15 +94,19 @@ pub(in crate::engine) fn exhausted(network: &Network, store: &Store, view: &View
                 .iter()
                 .find(|(head, _)| head == &branch.filter)
                 .map_or(&branch.filter, |(_, page)| page);
-            let immutable = active.ids.as_ref().is_some_and(|ids| {
-                ids.iter().all(|id| {
-                    store.lease(id).is_some()
-                        && branch.relays.as_ref().is_none_or(|relays| {
-                            store.seen_on(id).iter().any(|relay| relays.contains(relay))
-                        })
-                })
-            });
-            immutable || (store.eviction_gap(active).is_none() && network.page_exhausted(active))
+            if let Some(ids) = &active.ids {
+                return ids.iter().all(|id| {
+                    network.lookup_settled(id)
+                        || store.lease(id).is_some()
+                            && branch.relays.as_ref().is_none_or(|relays| {
+                                store.seen_on(id).iter().any(|relay| relays.contains(relay))
+                            })
+                });
+            }
+            if coordinate_read(view, active) {
+                return network.page_finished(active);
+            }
+            store.eviction_gap(active).is_none() && network.page_exhausted(active)
         })
 }
 
@@ -107,6 +117,9 @@ pub(in crate::engine) fn advance(network: &Network, store: &Store, view: &mut Vi
     let mut changed = false;
     for branch in plan.branches {
         let head = branch.filter;
+        if head.ids.is_some() || coordinate_read(view, &head) {
+            continue;
+        }
         let prior = view
             .custom_history
             .iter_mut()

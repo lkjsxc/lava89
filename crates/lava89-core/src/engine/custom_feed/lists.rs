@@ -9,18 +9,19 @@ use serde_json::Value;
 impl Builder<'_> {
     pub(super) fn lists(&mut self, args: &[Value]) -> Nodes {
         let mut matching = Vec::new();
-        let mut supported = false;
+        let mut supported = args.is_empty();
         for arg in args {
             let entry = arg.as_object().ok_or("invalid")?;
             if entry.contains_key("mappings") {
                 self.unsupported("list-mappings")?;
                 continue;
             }
-            for raw in entry
+            let addresses = entry
                 .get("addresses")
                 .and_then(Value::as_array)
-                .ok_or("invalid")?
-            {
+                .ok_or("invalid")?;
+            supported |= addresses.is_empty();
+            for raw in addresses {
                 let coordinate = coordinate(raw.as_str().ok_or("invalid")?)?;
                 if !matches!(coordinate.kind, 30000 | 30015 | 10015) {
                     self.unsupported("list-kind")?;
