@@ -96,7 +96,7 @@ Reuse never promotes the entry's original public-provenance bit; Worker storage 
 | Lookup / derived payload / store credits | 4 each |
 | Raw payload credits and fetches | 8 globally, 6 per normalized requested hostname |
 | Fetches open to rank 1 / rank 2 | 6 / 4 globally, 4 / 3 per hostname |
-| Host backoff | 256 hosts; two failed reads in a row answer fallback at once for 60 seconds |
+| Host backoff | 256 hosts; two consecutive failures (including fetch expiry) send queued fetches and new requests to fallback for 60 seconds |
 | Decode and encode | 1 active operation |
 | Original body | 2 MiB, checked while reading actual bytes |
 | Derived image | At most 160 by 160 pixels and 128 KiB |

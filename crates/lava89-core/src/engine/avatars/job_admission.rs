@@ -1,5 +1,10 @@
 use super::*;
 impl Book {
+    pub(super) fn host_backed_off(&self, host: &str, now: u64) -> bool {
+        self.hosts
+            .get(host)
+            .is_some_and(|(failures, until)| *failures >= 2 && *until > now)
+    }
     /// Request IDs are unique within a client connection; transport replay is idempotent while pending.
     pub fn want(&mut self, owner: Owner, key: &str, now: u64) -> Vec<Command> {
         self.want_observed(owner, key, now, false)
@@ -55,12 +60,7 @@ impl Book {
         }
         // Two failed reads in a row mean the host does not serve anonymous CORS just now: the page's
         // plain image starts at once instead of waiting for a third failure.
-        if !self.urls.contains_key(key)
-            && self
-                .hosts
-                .get(&host)
-                .is_some_and(|(failures, until)| *failures >= 2 && *until > now)
-        {
+        if !self.urls.contains_key(key) && self.host_backed_off(&host, now) {
             return respond(Failure::Transient.result());
         }
         let client: Vec<_> = self
