@@ -1,5 +1,5 @@
 #!/bin/sh
-# Reply and reaction on a zap, against a loopback relay and wallet server (docs/act-rows.md).
+# Reply to a zap, against a loopback relay and wallet server (docs/act-rows.md).
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 pnpm install --frozen-lockfile

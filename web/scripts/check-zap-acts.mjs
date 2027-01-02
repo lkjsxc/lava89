@@ -233,39 +233,19 @@ async function scenario(browser, width, height, theme) {
         .evaluateAll((all) =>
           all.map((b) => /actx-(reply|react|pick|repost|more)/.exec(b.className)[1]),
         );
-    assert.deepEqual(await kinds(row), ['react', 'pick', 'reply', 'more']);
+    assert.deepEqual(await kinds(row), ['reply', 'more']);
 
-    // React: the reaction names the receipt and tells the zapper, and the row keeps its place.
-    // The zap is listed before its note is here; the card comes in under it, so measure the settled row.
+    // The card of the zapped note comes in under the zap: capture the settled row.
     await row.locator('.nsrc').filter({ hasText: 'A note worth a zap' }).waitFor();
-    const box = await row.boundingBox();
-    if (width < 460) {
-      // A narrow row folds the heart into ⋯ until it is on.
-      await row.locator('.actx-more').click();
-      await page
-        .locator('.menu:visible')
-        .getByRole('menuitem', { name: /^React to/ })
-        .click();
-    } else await row.locator('.actx-react').click();
-    await row.locator('.actx-react.on').waitFor();
-    const reaction = await arrived(7);
-    assert.deepEqual(values(reaction, 'e'), [named.id]);
-    assert.deepEqual(values(reaction, 'p'), [pub(ZAPPER)]);
-    assert.deepEqual(values(reaction, 'k'), ['9735']);
-    await row.locator('.actx-react.on').waitFor();
-    // A redraw may swap the node between finding and measuring it: null is not a position, so measure again.
-    let after = null;
-    for (let i = 0; i < 20 && !after; i++) after = await row.boundingBox();
-    assert.deepEqual(after, box, 'the row moved when the reaction was sent');
     await shot('notification');
 
-    // ⋯: what else is offered, and no repost, quote or raw id.
+    // ⋯: what else is offered, and no reaction (owner Post 499585), repost, quote or raw id.
     await row.locator('.actx-more').click();
     const menu = page.locator('.menu:visible');
     const items = (await menu.getByRole('menuitem').allTextContents()).map((s) => s.trim());
     for (const item of ['Open this zap', 'Zap Zapper', 'Copy link', 'Mute Zapper'])
       assert(items.includes(item), `${item} is missing: ${items}`);
-    assert(!items.some((s) => /repost|quote|\bid\b|json/i.test(s)), String(items));
+    assert(!items.some((s) => /react|emoji|repost|quote|\bid\b|json/i.test(s)), String(items));
     await page.keyboard.press('Escape');
 
     // Reply: a kind 1 note under the zap, in the zapped note's conversation, to the zapper (owner Post 434153).
@@ -299,19 +279,19 @@ async function scenario(browser, width, height, theme) {
       .filter({ hasText: `Thank you ${width}` });
     await listed.first().waitFor();
     await listed.filter({ hasText: 'Lovely words' }).first().waitFor();
+    assert.equal(await listed.first().locator('.actx-react').count(), 0);
     await shot('home');
 
-    // Zaps tab: the same four on a named zap, none on an anonymous one.
+    // Zaps tab: the same two on a named zap, none on an anonymous one.
     await page.locator('.tab[data-view^="zaps"]').first().click();
     const flow = page.locator('.view[data-kind="zaps"]:visible .zflow');
     const words = flow.filter({ hasText: 'Lovely words' });
     await words.waitFor();
-    assert.deepEqual(await kinds(words), ['react', 'pick', 'reply', 'more']);
+    assert.deepEqual(await kinds(words), ['reply', 'more']);
     assert.deepEqual(await kinds(flow.filter({ hasText: 'From nobody' })), []);
-    assert(await words.locator('.actx-react.on').count(), 'the reaction shows here too');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await shot('zaps');
-    assert.equal(published.filter((e) => [1, 7, 1111].includes(e.kind)).length, 2);
+    assert.equal(published.filter((e) => [1, 7, 1111].includes(e.kind)).length, 1);
     assert.deepEqual(errors, []);
     console.log('ok zap acts', width, theme);
   } catch (error) {

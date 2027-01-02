@@ -46,21 +46,16 @@ const kinds = (el: Element): string[] =>
   [...el.querySelectorAll('.actx-btn')].map((b) => b.classList[1] ?? '');
 
 describe('actions on a zap', () => {
-  it('offers reaction, emoji, reply in the place of repost, and more', () => {
-    const { env, open, sent } = signedIn();
+  it('offers reply and more, and no reaction, whose target would be unclear (owner Post 499585)', () => {
+    const { env, open } = signedIn();
     const el = actControls(zap(), env);
     document.body.append(el);
-    expect(kinds(el)).toEqual(['actx-react', 'actx-pick', 'actx-reply', 'actx-more']);
+    expect(kinds(el)).toEqual(['actx-reply', 'actx-more']);
     el.querySelector<HTMLElement>('.actx-reply')?.click();
     expect(open).toHaveBeenCalledWith('thread', { id: zap().id, title: 'Alice', reply: true });
-    el.querySelector<HTMLElement>('.actx-react')?.click();
-    expect(sent).toEqual([
-      {
-        a: 'publish',
-        as: reader.pubkey,
-        what: { k: 'reaction', id: zap().id, emoji: '❤️', url: undefined },
-      },
-    ]);
+    el.querySelector<HTMLElement>('.actx-more')?.click();
+    expect(env.layer.textContent).toContain('Mute Alice');
+    expect(env.layer.textContent).not.toMatch(/react|emoji/i);
   });
 
   it('zaps back and mutes the zapper from the menu, never the reader', () => {
@@ -99,7 +94,7 @@ describe('actions on a zap', () => {
       renderZapFlow({ ...flow, sender: actor, act: zap() }, env),
       renderProfileDetail({ ...detail, actor, act: zap() }, env),
     ])
-      expect(kinds(el)).toHaveLength(4);
+      expect(kinds(el)).toHaveLength(2);
     for (const el of [
       head(news()),
       renderZapFlow({ ...flow, anonymous: 'anonymous' }, env),
@@ -130,7 +125,7 @@ describe('actions on a zap', () => {
     expect(reply).toHaveBeenCalledOnce();
   });
 
-  it('leads with Reply in its own thread, with its reactions as chips and no second way in', () => {
+  it('keeps reactions it already has as chips in its own thread, with no second way in', () => {
     const { env, sent } = signedIn();
     const star = { emoji: '⭐', count: 1, mine: true };
     const act = zap({ counts: { reactions: 1, reposts: 0 }, reactions: [star], recipient: other });
@@ -149,12 +144,11 @@ describe('actions on a zap', () => {
     document.body.append(el);
     expect(el.querySelector('.act-to bdi')?.textContent).toBe(other.name);
     const acts = el.querySelector('.acts') as HTMLElement;
-    expect(kinds(acts)).toEqual(['actx-reply', 'actx-react', 'actx-pick', 'actx-more']);
-    expect(acts.querySelector('.actx-react')?.textContent).not.toContain('1');
+    expect(kinds(acts)).toEqual(['actx-reply', 'actx-more']);
     acts.querySelector<HTMLElement>('.actx-more')?.click();
     expect(env.layer.textContent).toContain('Copy link');
     expect(env.layer.textContent).not.toContain('Open this zap');
-    // The emoji picked here can be taken back.
+    // The reader's own can be taken back.
     el.querySelector<HTMLElement>('.chips .rchip.mine, .chips .rchip.on')?.click();
     expect(sent).toMatchObject([{ what: { id: act.id, emoji: '⭐' } }]);
   });

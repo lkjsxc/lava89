@@ -17,9 +17,6 @@
   .ashort-more > .ashort-words { display: none; }
   .ashort-more > .ashort-mark { display: inline-block; }
 }
-/* A zap's amount cannot go, and one from before today has a long date: its heart and emoji fold into "…", Reply stays, and a
-   heart that is on shows. */
-@container arow (max-width: 460px) { .actx-zap > :is(.actx-react:not(.on), .actx-pick) { display: none; } }
 .ashort-mark > .i { width: 12px; height: 12px; margin-right: 1px; vertical-align: -2px; }
 /* Still short: the target mark goes (its words stay in the row's title) before the name is cut below its minimum. */
 @container arow (max-width: 250px) { .nwho .ashort-target { display: none; } }

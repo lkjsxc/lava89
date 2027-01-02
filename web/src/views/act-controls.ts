@@ -2,8 +2,9 @@
 // Repost and then ⋯ sit at the end of the single row that shows the act (a notification, an Activity row, the act
 // context line, a reactor), and act on THAT act's exact event id (`ActRef.id`), never on the note under it. ⋯ opens the
 // act itself and offers what a note's ⋯ offers that applies to an act (owner: 「like絵文字リポストの並びに３点が一番右に」).
-// A zap has Reply where the others have Repost: other clients would show a repost of it as a bare receipt, while its
-// words are something to answer (owner Post 418302). ⋯ also zaps the zapper.
+// A zap has Reply and ⋯ only. A heart beside a payment does not say what it likes, the payment, its words or the post
+// zapped (owner Post 499585), and other clients would show a repost as a bare receipt; its words are something to answer
+// (owner Post 418302). ⋯ also zaps the zapper.
 // Pressed state and counts include publications still awaiting the engine's result.
 import type { Action, ActRef } from '../engine/protocol.ts';
 import { countText } from '../shared/format.ts';
@@ -101,14 +102,14 @@ export function actControls(
     placement?: 'row' | 'line';
     refresh?: (id: string) => void;
     moment?: MomentTarget;
-    /** A zap as the post its own thread is about: Reply leads, as on a post, and writes in the field under it; its
-     *  reactions are chips under it, and ⋯ does not offer to open it again. */
+    /** A zap as the post its own thread is about: Reply writes in the field under it, and ⋯ does not offer to open it
+     *  again. */
     focus?: { reply(): void };
   } = {},
 ): HTMLElement {
   const { placement = 'row', refresh, moment, focus } = options;
   const wrap = h('span', {
-    class: `actx actx-${placement}${target?.type === 'zap' ? ' actx-zap' : ''}`,
+    class: `actx actx-${placement}`,
   });
   let confirmed = target;
   const draw = (quick = quickOf(env)): void => {
@@ -203,7 +204,7 @@ export function actControls(
         'actx.react',
         isHeart(quick) ? undefined : `${t('actx.react', { name, what })} ${quickText(quick)}`,
       ),
-      focus ? 0 : (live?.counts.reactions ?? 0),
+      live?.counts.reactions ?? 0,
       Boolean(likes),
       (_, e) => {
         if (e.detail > 1) return;
@@ -221,7 +222,6 @@ export function actControls(
       if (focus) focus.reply();
       else env.open('thread', { id, title: plainName(target.actor), reply: true });
     };
-    const zap = target?.type === 'zap';
     const repost = button(
       'repost',
       'repost',
@@ -236,9 +236,12 @@ export function actControls(
       id !== undefined && countActionPending(as, id, { k: 'repost' }),
     );
     const pick = button('pick', 'smile', say('actx.react'), 0, false, pickAt);
-    const third = zap ? button('reply', 'reply', say('actx.reply'), 0, false, reply) : repost;
+    const shown =
+      target?.type === 'zap'
+        ? [button('reply', 'reply', say('actx.reply'), 0, false, reply)]
+        : [like, pick, repost];
     wrap.replaceChildren(
-      ...(focus ? [third, like, pick] : [like, pick, third]),
+      ...shown,
       button(
         'more',
         'more',
@@ -247,9 +250,9 @@ export function actControls(
         false,
         (el) => {
           const items = target?.id ? actMenuItems(target, env, momentItem, el, !!focus) : [];
-          // Where a row is too short for them (a phone's repost line, a person in Who reacted and reposted, a zap's
-          // heart and emoji) CSS folds buttons away; ⋯ then holds exactly those.
-          const acts: MenuItem[] = [like, pick, third]
+          // Where a row is too short for them (a phone's repost line, a person in Who reacted and reposted) CSS folds
+          // buttons away; ⋯ then holds exactly those.
+          const acts: MenuItem[] = shown
             .filter((b) => getComputedStyle(b).display === 'none')
             .map((b) =>
               b === pick

@@ -17,7 +17,8 @@ inside a nested card and each reactor in the reactors list use it.
 ## Zaps
 
 A named, provider-confirmed zap is an act too (owner Post 418302; what is offered and why:
-[Answering a zap](design.md#answering-a-zap)). Its row has Reply where the others have Repost.
+[Answering a zap](design.md#answering-a-zap)). Its row has Reply and "...", no reaction button
+(owner Post 499585) and no Repost.
 
 - A reply is an ordinary kind 1 reply (owner Post 434153, 2026-12-28: many clients do not support kind 1111, so by
   default lava89 writes as little of it as it can). This departs from NIP-10, which keeps kind 1 replies to kind 1.
@@ -28,10 +29,11 @@ A named, provider-confirmed zap is an act too (owner Post 418302; what is offere
 - A thread lists the answers to a zap under what was zapped, since the zap itself is no row there.
 - Only a reply to somebody's comment (kind 1111) is still a comment: whoever wrote it reads that kind, and its
   conversation is found by NIP-22 tags. There is no setting. Comments on a zap by other clients are read as before.
-- A reaction is kind 7 with `e` the receipt, `k` 9735 and `p` the zapper, not the wallet server that signed it.
+- The interface starts no reaction to a zap. One that is already there can be added to or taken back from its chip in
+  the zap's thread. It is kind 7 with `e` the receipt, `k` 9735 and `p` the zapper, not the wallet server that signed it.
 - An unnamed or unconfirmed receipt is refused (`target-unavailable`): nobody known would receive the answer.
 
-Check: `scripts/check-zap-acts.sh` (reply and reaction from the real Worker to a loopback relay, 390 and 1440 px).
+Check: `scripts/check-zap-acts.sh` (reply from the real Worker to a loopback relay, 390 and 1440 px).
 
 ## When the row runs out of room
 
@@ -43,9 +45,8 @@ Kept longest first (lead, 2026-12-03):
 3. " and 4 others" becomes a muted "+4".
 4. " - your reaction" / " - your repost" becomes the reader's own reaction emoji (or the repost icon); it goes away
    when the row is narrower than 250px.
-5. A zap keeps its amount, as a small zap mark and the number. Under 460px its heart (until it is on) and emoji
-   fold into the "..." menu and Reply stays: a zap from before today shows its whole date, which with four buttons left the
-   name 4px on a phone.
+5. A zap keeps its amount, as a small zap mark and the number. Its two buttons
+   leave room for the whole date of a zap from before today.
 
 The row's own width decides (container query `arow`, not the viewport): the target mark under 520px, "+N" under 460px.
 The repost line follows its view's width. The words stay in the mark's `title` and accessible name and in the row's
