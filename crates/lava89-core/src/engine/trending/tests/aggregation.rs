@@ -82,6 +82,18 @@ fn spam_limits_votes_before_dictionary_and_deduplicates_modalities() {
 }
 
 #[test]
+fn a_hashtag_ending_in_sigma_is_one_key_in_any_case() {
+    let mut e = engine();
+    for (n, text) in [(1, "ΕΛΛΆΣ"), (2, "Ελλάς"), (3, "ελλάς")] {
+        put(&mut e, event(n, n, 1, "", vec![tag("t", text)]));
+    }
+    assert_eq!(
+        sample(&e)["result"]["hashtags"],
+        json!([{"kind":"hashtag","key":"ελλάς","uniqueAuthors":3}])
+    );
+}
+
+#[test]
 fn multilingual_normalization_fragments_exclusions_and_namespace_ties() {
     let mut e = engine();
     let text = "最高の天気、Nostrで分散型SNS ＮＯＳＴＲ";
@@ -154,5 +166,19 @@ fn multilingual_normalization_fragments_exclusions_and_namespace_ties() {
                 "japaneseFragment"
             }
         );
+    }
+}
+
+#[test]
+fn repost_word_mutes_apply_to_the_note_and_ignore_serialization_fields() {
+    for (word, count) in [("content", 1), ("orchard", 0)] {
+        let mut e = engine();
+        let msg = note(1, 1, "orchard");
+        let json = serde_json::to_string(&msg).expect("json");
+        put(&mut e, msg);
+        put(&mut e, event(2, 900, 10000, "", vec![tag("word", word)]));
+        put(&mut e, act(3, 3, 7, 1));
+        put(&mut e, event(4, 4, 6, &json, vec![tag("e", &id(1))]));
+        assert_eq!(sample(&e)["coverage"]["admittedReposts"], count);
     }
 }
