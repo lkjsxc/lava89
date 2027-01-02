@@ -113,7 +113,7 @@ impl PendingEvents {
     pub(crate) fn take_public_act(&mut self, id: &str) -> Option<Lease> {
         let id = crate::store::compact::decode_id(id)?;
         let reserved = self.reserved.get(&id)?;
-        if !matches!(reserved.kind, 6 | 7 | 16 | 1018) {
+        if !matches!(reserved.kind, 6 | 7 | 16 | 41 | 42 | 1018) {
             return None;
         }
         let lease = self.reserved.remove(&id)?;

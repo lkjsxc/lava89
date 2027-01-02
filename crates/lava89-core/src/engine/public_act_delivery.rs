@@ -1,4 +1,4 @@
-//! A local reaction, repost or poll vote joins the read model once a relay accepts it.
+//! A local reaction, repost, channel edit, message or poll vote joins the read model once a relay accepts it.
 use super::*;
 use crate::engine::publication_plan::Destination;
 use crate::store::Inserted;
@@ -113,6 +113,9 @@ mod tests {
             (7, "rejected"),
             (6, "timeout"),
             (16, "accepted"),
+            (41, "rejected"),
+            (42, "timeout"),
+            (42, "accepted"),
             (7, "accepted"),
         ] {
             let event = finalize_event(
