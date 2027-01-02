@@ -62,9 +62,6 @@ impl Engine {
             accepted = true;
             if self.store.lease(id).is_some() {
                 self.store.note_seen(id, &relay.relay);
-                if lease.kind == 7 {
-                    self.note_emoji_history_publish(&lease.pubkey_hex());
-                }
                 continue;
             }
             let event = lease.materialize();
@@ -72,9 +69,6 @@ impl Engine {
                 .store
                 .insert_accepted_act(&event, lease.clone(), &relay.relay);
             if outcome == Inserted::New {
-                if event.kind == 7 {
-                    self.note_emoji_history_publish(&event.pubkey);
-                }
                 self.read_contexts.changed(&event);
                 self.pending.push_lease(lease);
                 changed = true;

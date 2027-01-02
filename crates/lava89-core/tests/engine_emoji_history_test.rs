@@ -104,8 +104,11 @@ fn custom_history_keeps_exact_url_source_and_set_provenance() {
         .iter()
         .find(|pick| pick.url.as_deref() == Some("https://img.test/blue.png"))
         .expect("blue");
-    assert_eq!(blue.address.as_deref(), Some(address.as_str()));
-    assert_eq!(blue.source.as_deref(), Some(address.as_str()));
+    assert!(
+        blue.address.is_none(),
+        "the reaction target is not evidence of membership"
+    );
+    assert_eq!(blue.source, Some(format!("10030:{account}:")));
 }
 
 #[test]

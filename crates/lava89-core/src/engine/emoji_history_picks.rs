@@ -50,22 +50,25 @@ fn picked(store: &Store, event: &NostrEvent, account: &str) -> Option<Pick> {
                 tag.get(1) == Some(&code) && tag.get(2).is_some_and(|url| url.len() <= 2048)
             })
             .find_map(|tag| lava89_protocol::custom_emoji_tag(tag))?;
-        let address = emoji
-            .address
-            .or_else(|| {
-                event
-                    .tags
-                    .iter()
-                    .take(4096)
-                    .filter(|tag| tag.first().is_some_and(|name| name == "a"))
-                    .filter_map(|tag| tag.get(1))
-                    .find(|value| {
-                        value.len() <= 327 && lava89_protocol::valid_custom_emoji_address(value)
-                    })
-                    .cloned()
-            })
-            .filter(|address| address.len() <= 327);
-        let (_, set) = crate::engine::emoji::details(store, event, &code, &emoji.url);
+        let mut address = emoji.address.filter(|a| a.len() <= 327);
+        let mut set = address
+            .as_deref()
+            .and_then(|a| crate::engine::emoji::picture_set(store, a, &emoji.url));
+        // A bare a tag can name the reaction target. Only a retained set
+        // containing this emoji can corroborate the older shorthand.
+        if address.is_none()
+            && let Some(target) = event
+                .tags
+                .iter()
+                .take(4096)
+                .find(|t| t.first().is_some_and(|k| k == "a"))
+                .and_then(|t| t.get(1))
+                .filter(|v| v.len() <= 327)
+            && let Some(label) = crate::engine::emoji::picture_set(store, target, &emoji.url)
+        {
+            address = Some(target.clone());
+            set = Some(label);
+        }
         pick.source = Some(
             address
                 .clone()
@@ -91,7 +94,7 @@ fn newest(store: &Store, account: &str, until: u64) -> Vec<crate::store::Event> 
     })
 }
 
-/// How many of those the store holds, and the oldest date among them: where the next relay page starts.
+/// The local cutoff only matters once all 500 slots are full.
 pub(super) fn held(store: &Store, account: &str, until: u64) -> (usize, Option<u64>) {
     let events = newest(store, account, until);
     (

@@ -11,7 +11,7 @@ mod management;
 use super::{Engine, protocol::Query};
 use crate::store::{Event, Query as StoreQuery, Store};
 pub(crate) use discovery::{catalog, catalog_filter, catalog_mode, catalog_settled};
-pub(super) use entries::{Entry, details, reactions};
+pub(super) use entries::{Entry, details, picture_set, reactions};
 use entries::{entries, label};
 use lava89_nips::address::Coordinate;
 use lava89_protocol::{NostrEvent, NostrFilter};

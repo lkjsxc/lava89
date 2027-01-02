@@ -2,12 +2,12 @@
 use super::{Answer, Engine, owner, picks};
 
 // Relays send at most 200 events a REQ (Post 346760): three full pages reach the 500-event bound, a relay that
-// advertises a lower limit takes more, and one page that adds nothing ends the read. The deadline bounds them all.
+// advertises a lower limit takes more, and a stalled cursor ends the read. The deadline bounds them all.
 const MAX_PAGES: u8 = 6;
 
 impl Engine {
-    /// After a page: asks for the next older one while the last page added events, the 500-event bound is not
-    /// reached and time and pages remain. Waiters get the picks so far, still pending.
+    /// Each relay keeps its own wire cursor through Network::page_request.
+    /// A locally held old reaction cannot advance any relay past a gap.
     pub(super) fn next_emoji_history_page(&mut self, account: &str, now: u64) -> bool {
         let Some(entry) = self.emoji_history.pending.get(account) else {
             return false;
@@ -15,10 +15,33 @@ impl Engine {
         if now >= entry.deadline || entry.pages >= MAX_PAGES {
             return false;
         }
-        let (held, oldest) = picks::held(&self.store, account, entry.top);
-        let Some(oldest) = oldest.filter(|_| held > entry.held && held < picks::MAX_EVENTS) else {
+        let member = owner(account);
+        let mut pages = self
+            .network
+            .requests
+            .values()
+            .filter(|r| {
+                r.members.contains(&member)
+                    && r.page_filter.until == Some(entry.until)
+                    && r.answered_page()
+            })
+            .peekable();
+        let Some(first) = pages.peek() else {
             return false;
         };
+        // Prefer full pages. A relay may silently cap its replies below the
+        // advertised limit, so probe a short advancing page as well.
+        let cursor = self
+            .network
+            .page_cursor(&first.page_filter)
+            .or_else(|| pages.filter_map(|r| r.oldest).max());
+        let Some(oldest) = cursor.filter(|at| *at < entry.until) else {
+            return false;
+        };
+        let (held, floor) = picks::held(&self.store, account, entry.top);
+        if held == picks::MAX_EVENTS && floor.is_some_and(|at| at >= oldest) {
+            return false;
+        }
         let picks = picks::aggregate(&self.store, account, now);
         let refreshed_at = self
             .emoji_history
@@ -30,7 +53,6 @@ impl Engine {
         };
         // Inclusive: events sharing the oldest second can continue on the next page; the store keeps one of each.
         entry.until = oldest;
-        entry.held = held;
         entry.pages += 1;
         let answers = entry.waiters.iter().map(|(client, req)| Answer {
             client: *client,
