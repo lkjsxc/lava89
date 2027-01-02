@@ -103,9 +103,11 @@ All reads are client-side over the read relays; no indexer is involved.
 - Following: kind 8 `#p` up to 500 follows, limit 200. Rows, counts and their deletion
   fences use every follow, so a retained award from a later follow is still fenced. Signed out: nothing.
 - Recent: kind 8, limit 200, and kind 30009, limit 50.
-- Every view: kind 30009 by issuer `#d` for up to 64 badges it shows (ones
-  without a retained definition first, then in the view's order), kind 0 for
-  up to 64 issuers and recipients, and the kind-5 deletion reads above.
+- Every view: kind 30009 by issuer `#d` for up to 64 badges at a time,
+  missing definitions first in view order. Once every route answers or stops,
+  even a missing definition gives up its place to the next badge. The view
+  also asks for kind 0 for up to 64 issuers and recipients and for deletions.
+  A pinned award lookup settles when all its routes answer or stop.
 
 ## Bounds
 

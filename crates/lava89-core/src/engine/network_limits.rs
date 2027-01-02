@@ -43,31 +43,26 @@ impl Network {
     }
 }
 impl Network {
+    fn id_reads<'a>(&'a self, id: &'a str) -> impl Iterator<Item = &'a Request> {
+        self.requests.values().filter(move |r| {
+            r.filter
+                .ids
+                .as_ref()
+                .is_some_and(|ids| ids.iter().any(|key| key == id))
+        })
+    }
+    /// Display-only lookups settle once every route answered or stopped.
+    pub(in crate::engine) fn lookup_settled(&self, id: &str) -> bool {
+        let mut reads = self.id_reads(id).peekable();
+        reads.peek().is_some() && reads.all(|r| r.complete || r.eose)
+    }
     pub fn lookup_failed(&self, id: &str) -> bool {
-        let rs: Vec<_> = self
-            .requests
-            .values()
-            .filter(|r| {
-                r.filter
-                    .ids
-                    .as_ref()
-                    .is_some_and(|ids| ids.iter().any(|v| v == id))
-            })
-            .collect();
-        !rs.is_empty() && rs.iter().all(|r| r.complete || r.eose) && !rs.iter().any(|r| r.eose)
+        let mut reads = self.id_reads(id).peekable();
+        reads.peek().is_some() && reads.all(|r| r.complete && !r.eose)
     }
     pub fn lookup_complete(&self, id: &str) -> bool {
-        let matches: Vec<_> = self
-            .requests
-            .values()
-            .filter(|r| {
-                r.filter
-                    .ids
-                    .as_ref()
-                    .is_some_and(|ids| ids.iter().any(|key| key == id))
-            })
-            .collect();
-        !matches.is_empty() && matches.iter().all(|r| r.asked && r.eose)
+        let mut reads = self.id_reads(id).peekable();
+        reads.peek().is_some() && reads.all(|r| r.asked && r.eose)
     }
 }
 impl Network {

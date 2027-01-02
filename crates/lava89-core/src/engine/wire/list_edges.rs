@@ -53,8 +53,7 @@ pub(super) fn settled(q: Option<&super::Query>, e: &crate::engine::Engine) -> bo
             e.store.lease(id).is_some()
                 || e.store.verified_deleted(id)
                 || e.store.verified_expired(id)
-                || e.network.lookup_complete(id)
-                || e.network.lookup_failed(id)
+                || e.network.lookup_settled(id)
         });
     }
     let Some(q) = q.filter(|q| q.source == "bookmarks") else {
@@ -69,11 +68,7 @@ pub(super) fn settled(q: Option<&super::Query>, e: &crate::engine::Engine) -> bo
                 .filter(|t| t.first().is_some_and(|k| k == "e"))
                 .filter_map(|t| t.get(1))
                 .filter(|id| lava89_protocol::is_event_id(id))
-                .all(|id| {
-                    e.store.get(id).is_some()
-                        || e.network.lookup_complete(id)
-                        || e.network.lookup_failed(id)
-                })
+                .all(|id| e.store.get(id).is_some() || e.network.lookup_settled(id))
         })
 }
 
