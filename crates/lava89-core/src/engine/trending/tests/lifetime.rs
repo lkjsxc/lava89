@@ -80,6 +80,35 @@ fn stable_equal_time_cursor_frozen_window_changes_and_expiry() {
     );
 }
 
+// The Worker arms the next turn at wake_at, so turns cost request time.
+#[test]
+fn an_ordinary_japanese_sample_publishes_before_the_deadline() {
+    let text = "今日は朝から天気がとても良かったので近所の公園まで散歩に出かけて新しい喫茶店で珈琲を飲みました";
+    let mut e = engine();
+    for n in 1..=412 {
+        put(&mut e, note(n, 1 + n % 100, text));
+        for k in 1..=3 {
+            put(&mut e, act(1000 * k + n, 200 + (n + k) % 90, 7, n));
+        }
+    }
+    let account = id(900);
+    let mut s = Service::default();
+    launch(&mut s, &e, &account, Cohort::All);
+    let mut now = MS;
+    let out = loop {
+        now = s.wake_at(now).expect("running");
+        let out = s.pump(&e, Some(&account), || now);
+        assert!(s.last.operations <= budget::OPS);
+        if !out.is_empty() {
+            break wire(&out[0]);
+        }
+    };
+    assert_eq!(out["update"]["kind"], "snapshot", "{}", out["update"]);
+    assert_eq!(out["update"]["outcome"]["kind"], "completeBounded");
+    assert_eq!(out["update"]["coverage"]["admittedNotes"], 412);
+    assert_eq!(out["update"]["coverage"]["admittedReactions"], 1236);
+}
+
 #[test]
 fn port_ownership_busy_cancel_supersede_detach_and_account_epochs() {
     let mut e = paged();

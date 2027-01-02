@@ -49,7 +49,7 @@ pub fn reply_root(event: &NostrEvent) -> Option<String> {
 
 pub fn reply_parent(event: &NostrEvent) -> Option<String> {
     if event.kind == 42 {
-        return marker(&event.tags, "reply");
+        return marker(&event.tags, "reply").filter(|id| channel_id(event).as_ref() != Some(id));
     }
     if let Some(reply) = marker(&event.tags, "reply") {
         return Some(reply);

@@ -28,7 +28,8 @@ The frontend protocol and mock remain unchanged.
 7. Creation signs kind 40 with write relays, then signs a joined-list update.
    Its single result waits for both publications and returns the creation id.
    Editing signs kind 41 only for the creation's author; blank names reject.
-   Latest creator metadata wins, with ascending id breaking timestamp ties.
+   Only JSON objects from the creator update metadata. Newest wins, then lowest id.
+   Edits and messages enter the local store when a relay accepts them.
 
 ## Bounds and lifetime
 

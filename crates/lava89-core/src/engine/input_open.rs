@@ -49,6 +49,7 @@ impl Engine {
                 dirty: true,
                 history: None,
                 custom_history: vec![],
+                badge_reads: Default::default(),
                 notification_history: None,
                 history_horizon: None,
                 history_end_proved: false,

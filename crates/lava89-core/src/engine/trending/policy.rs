@@ -16,7 +16,13 @@ pub(super) struct Candidate {
 impl Candidate {
     pub fn new(body: NostrEvent, sources: u64, expires: Option<u64>, payload: usize) -> Self {
         Self {
-            lower: body.content.to_lowercase(),
+            // Kind 6 embeds serialized event JSON. Its target already passed
+            // the note policy before it can receive any repost votes.
+            lower: if body.kind == 6 {
+                String::new()
+            } else {
+                body.content.to_lowercase()
+            },
             thread: mute_thread(&body),
             body,
             sources,

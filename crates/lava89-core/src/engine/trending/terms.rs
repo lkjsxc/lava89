@@ -9,13 +9,14 @@ pub(super) const CANDIDATES: usize = 200;
 
 pub(super) fn normalize(value: &str) -> Option<String> {
     let mut s = String::new();
-    for c in value.nfkc().flat_map(char::to_lowercase) {
+    for c in value.nfkc() {
         if s.len() + c.len_utf8() > 8192 {
             return None;
         }
         s.push(c);
     }
-    Some(s)
+    let lower = s.to_lowercase();
+    (lower.len() <= 8192).then_some(lower)
 }
 
 fn control(c: char) -> bool {
@@ -65,10 +66,11 @@ fn japanese(c: char) -> bool {
 struct Extract {
     keys: Keys,
     work: usize,
+    limit: usize,
 }
 impl Extract {
     fn add(&mut self, kind: TermKind, key: String) -> Option<()> {
-        if self.work == CANDIDATES {
+        if self.work == self.limit {
             return None;
         }
         self.work += 1;
@@ -141,10 +143,30 @@ impl Extract {
     }
 }
 
-pub(super) fn extract(event: &NostrEvent, work: &mut usize) -> Option<Keys> {
-    let mut out = Extract::default();
-    // Precharge the maximum candidate work on normalization or budget failure.
-    *work += CANDIDATES;
+/// Reserve the key insertions, then use the remaining turn for extraction.
+/// A note that did not fit gets one fresh turn before we can call it oversized.
+pub(super) fn extract(event: &NostrEvent, work: &mut usize) -> Result<Option<Keys>, ()> {
+    let limit = CANDIDATES.min(super::budget::OPS.saturating_sub(*work + 16));
+    if limit == 0 {
+        return Err(());
+    }
+    let mut out = Extract {
+        limit,
+        ..Default::default()
+    };
+    if collect(event, &mut out).is_none() {
+        *work += limit;
+        return if limit < CANDIDATES {
+            Err(())
+        } else {
+            Ok(None)
+        };
+    }
+    *work += out.work;
+    Ok(Some(out.keys))
+}
+
+fn collect(event: &NostrEvent, out: &mut Extract) -> Option<()> {
     for tag in &event.tags {
         if !tag.first().is_some_and(|v| v == "t") {
             continue;
@@ -179,6 +201,5 @@ pub(super) fn extract(event: &NostrEvent, work: &mut usize) -> Option<Keys> {
             out.text(&normalized)?;
         }
     }
-    *work -= CANDIDATES - out.work;
-    Some(out.keys)
+    Some(())
 }

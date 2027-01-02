@@ -31,15 +31,14 @@ pub struct Answer {
     pub pending: bool,
 }
 struct Cached {
-    picks: Option<Vec<Pick>>,
+    picks: Vec<Pick>,
+    revision: u64,
     refreshed_at: u64,
 }
 struct Pending {
     /// The read's upper bound in seconds, and the current page's (inclusive) `until`.
     top: u64,
     until: u64,
-    /// Own kind-7 events held up to `top` when this page was asked for; pages asked so far.
-    held: usize,
     pages: u8,
     deadline: u64,
     waiters: Vec<(u64, String)>,
@@ -58,13 +57,6 @@ fn owner(account: &str) -> String {
 }
 
 impl Engine {
-    pub(super) fn note_emoji_history_publish(&mut self, pubkey: &str) {
-        if let Some(entry) = self.emoji_history.cached.get_mut(pubkey) {
-            // Keep the relay freshness window. The next request reprojects the verified store.
-            entry.picks = None;
-        }
-    }
-
     /// Always returns retained/cached choices immediately; a finite refresh arrives separately.
     pub fn ask_emoji_history(
         &mut self,
@@ -76,10 +68,14 @@ impl Engine {
         let valid = lava89_protocol::is_pubkey(account);
         let aggregate = || picks::aggregate(&self.store, account, now);
         let (picks, refreshed_at) = match self.emoji_history.cached.get_mut(account) {
-            Some(entry) => (
-                entry.picks.get_or_insert_with(aggregate).clone(),
-                Some(entry.refreshed_at),
-            ),
+            Some(entry) => {
+                // Relay freshness and the local reaction/set projection have separate lifetimes.
+                if entry.revision != self.store.revision() {
+                    entry.picks = aggregate();
+                    entry.revision = self.store.revision();
+                }
+                (entry.picks.clone(), Some(entry.refreshed_at))
+            }
             None if valid => (aggregate(), None),
             None => (vec![], None),
         };
@@ -102,7 +98,6 @@ impl Engine {
                     Pending {
                         top: now / 1000,
                         until: now / 1000,
-                        held: 0,
                         pages: 1,
                         deadline: now.saturating_add(DEADLINE_MS),
                         waiters: vec![(client, req.clone())],
@@ -201,7 +196,8 @@ impl Engine {
             self.emoji_history.cached.insert(
                 account.clone(),
                 Cached {
-                    picks: Some(picks.clone()),
+                    picks: picks.clone(),
+                    revision: self.store.revision(),
                     refreshed_at: now,
                 },
             );

@@ -65,7 +65,7 @@ pub(super) fn rows(e: &Engine, q: &Query) -> Vec<Value> {
     let person = |pubkey: &str| note::author(&rows::author_for(&e.store, pubkey, account));
     match &view {
         View::Holder(holder) => {
-            let looked = |id: &str| e.network.lookup_complete(id) || e.network.lookup_failed(id);
+            let looked = |id: &str| e.network.lookup_settled(id);
             badges::held(&e.store, holder, &hidden, looked)
                 .0
                 .into_iter()

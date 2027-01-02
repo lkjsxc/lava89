@@ -80,16 +80,16 @@ The owner's 2026-11-26 direction and lead's E8 design put management in Settings
 Picker opening immediately draws device choices; Core returns cached or retained
 own kind-7 choices without holding the picker open. Only the newest 500 reactions
 count, including skipped empty, `+`, `-` and non-emoji entries within that bound.
-Custom choices keep their exact URL and valid set address; source is that address
-or the account's `10030` coordinate. The newest choice leads, then a count with a
+Custom choices keep their URL and explicit set address. A bare `a` counts only
+if the retained set contains that URL. Otherwise the source defaults to `10030`. The newest choice leads, then a count with a
 14-day half-life. The UI merges source/code/URL identities and keeps 16 visible.
 An older history count keeps its age when merged with a recent device choice.
 Core keeps 48 picks for at most 32 accounts. Up to eight reads share 64 waiting requests.
 Each read has one reserved slot. The other 56 go to requests as they arrive.
-Relays send at most 200 events a REQ, so the read pages back from the oldest held
-second until 500 are held, a page adds none or eight seconds pass (Post 346760).
-Opening refreshes relay history older than ten minutes. A newly signed local
-reaction refreshes the projection on the next request. Last-waiter close releases
+Each relay pages from its own response (up to 200 events per REQ) until the
+500th reaction, a stalled cursor, six pages or eight seconds (Post 346760).
+Opening refreshes relay history older than ten minutes. Changes to the store,
+including deletes and set edits, refresh picks on demand. Last-waiter close releases
 its wants. An ended observation is not proof that every public reaction was available.
 
 The `emoji-list` source projects up to 4,096 direct entries, then 32 referenced

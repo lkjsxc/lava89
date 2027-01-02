@@ -147,6 +147,8 @@ pub struct View {
     notification_history: Option<lava89_protocol::NostrFilter>,
     // At most one historical page per custom-feed branch (16).
     custom_history: Vec<(lava89_protocol::NostrFilter, lava89_protocol::NostrFilter)>,
+    // Only addresses still in the badge view (at most BADGES).
+    badge_reads: std::collections::HashSet<String>,
     history_horizon: Option<u64>,
     history_end_proved: bool,
     history_scope: Option<even_history::ProofScope>,

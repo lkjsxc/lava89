@@ -27,7 +27,7 @@ fn evidence(q: &Query, engine: &Engine) -> Evidence {
             if !crate::kinds::policy(event.kind).openable {
                 result.unavailable += 1;
             }
-        } else if engine.network.lookup_complete(&id) || engine.network.lookup_failed(&id) {
+        } else if engine.network.lookup_settled(&id) {
             result.unavailable += 1;
         } else {
             result.pending += 1;

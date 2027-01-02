@@ -1,5 +1,15 @@
 use super::*;
 impl Book {
+    pub(super) fn fetch_failed(&mut self, host: String, now: u64) {
+        self.hosts.retain(|_, (_, until)| *until > now);
+        if self.hosts.len() < MAX_HOSTS || self.hosts.contains_key(&host) {
+            let entry = self.hosts.entry(host).or_insert((0, 0));
+            *entry = (
+                entry.0.saturating_add(1),
+                now.saturating_add(HOST_BACKOFF_MS),
+            );
+        }
+    }
     pub fn complete(&mut self, ticket: Ticket, result: Completion, now: u64) -> Vec<Command> {
         let mut commands = self.expire(now);
         commands.extend(self.settled(ticket, result, now));
@@ -29,14 +39,7 @@ impl Book {
                 }
                 Completion::Failed(Failure::Transient) => {
                     let host = job.host.clone();
-                    self.hosts.retain(|_, (_, until)| *until > now);
-                    if self.hosts.len() < MAX_HOSTS || self.hosts.contains_key(&host) {
-                        let entry = self.hosts.entry(host).or_insert((0, 0));
-                        *entry = (
-                            entry.0.saturating_add(1),
-                            now.saturating_add(HOST_BACKOFF_MS),
-                        );
-                    }
+                    self.fetch_failed(host, now);
                 }
                 _ => {}
             }

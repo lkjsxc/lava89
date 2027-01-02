@@ -92,7 +92,7 @@ impl Engine {
                 let hidden =
                     super::zap_flow::muted_people(&self.store, &v.query, &self.private_lists);
                 wants.extend(
-                    super::badges::wants(&self.store, &v.query, &hidden)
+                    super::badges::wants(&self.store, &self.network, sub, v, &hidden)
                         .into_iter()
                         .map(|(filter, query)| (sub.clone(), filter, query)),
                 );

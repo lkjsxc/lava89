@@ -175,12 +175,8 @@ impl Scan {
             return true;
         }
         let note = candidate.body.kind == 1;
-        if note && work.operations + terms::CANDIDATES + 16 > OPS {
-            return false;
-        }
         let c = &mut self.coverage;
         let accepted = if note {
-            c.scoped_notes += 1;
             // After mute rules: a muted note changes no published count.
             if self.votes.author_full(&candidate.body.pubkey) {
                 c.author_capped += 1;
@@ -188,13 +184,19 @@ impl Scan {
             } else if self.votes.notes.len() == NOTES {
                 c.resource_omitted += 1;
                 false
-            } else if let Some(mut keys) = terms::extract(&candidate.body, &mut work.operations) {
-                keys.retain(|(_, key)| !self.policy.suppressed.contains(key));
-                self.votes.note(&candidate.body, keys, c, work);
-                true
             } else {
-                c.resource_omitted += 1;
-                false
+                match terms::extract(&candidate.body, &mut work.operations) {
+                    Err(()) => return false,
+                    Ok(Some(mut keys)) => {
+                        keys.retain(|(_, key)| !self.policy.suppressed.contains(key));
+                        self.votes.note(&candidate.body, keys, c, work);
+                        true
+                    }
+                    Ok(None) => {
+                        c.resource_omitted += 1;
+                        false
+                    }
+                }
             }
         } else {
             if candidate.body.kind == 7 {
@@ -205,6 +207,7 @@ impl Scan {
             work.operations += 1;
             self.votes.act(&candidate.body, c)
         };
+        c.scoped_notes += u32::from(note);
         if accepted {
             self.sources |= candidate.sources;
             c.source_relays = self.sources.count_ones() as u16;

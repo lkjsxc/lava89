@@ -120,3 +120,26 @@ fn the_read_stops_at_its_500_event_bound() {
     assert_eq!(n(":old:"), Some(json!(100)));
     assert_eq!(pages, 3);
 }
+
+#[test]
+fn an_older_reaction_already_held_does_not_hide_the_newer_ones_between() {
+    let store = reactions(450, 250);
+    let account = store[0].pubkey.clone();
+    let mut engine = Engine::new();
+    // Held from elsewhere, for example an old thread: the oldest reaction only.
+    engine.store.insert(store[0].clone(), None);
+    engine.network.configure(vec![RELAY.into()], 1_000_000);
+    engine.ask_emoji_history(1, "open".into(), &account, 1_000_002);
+    engine.network.connected(RELAY, 1_000_003);
+    let (answer, _) = settle(&mut engine, &store, &account);
+    let counts: Vec<_> = answer["picks"]
+        .as_array()
+        .expect("picks")
+        .iter()
+        .map(|pick| (pick["emoji"].clone(), pick["n"].clone()))
+        .collect();
+    assert_eq!(
+        counts,
+        vec![(json!("❤️"), json!(200)), (json!(":old:"), json!(250))]
+    );
+}

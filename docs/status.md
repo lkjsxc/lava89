@@ -176,7 +176,7 @@ These are concrete runtime limits, not permission to fake a successful answer.
   Focused 14 native/19 Worker checks, strict Clippy and full merged gates pass; a surface remains pending.
   Exact disk bytes, clearing, settings archives and setup sync remain absent; [storage-inspection.md](storage-inspection.md).
 - Followed hashtags, reports and complete NIP-11 detail projection remain missing. Full inventory: parity.md.
-- [Custom feed links](interface-custom-tabs.md) open read-only kind 31890 feeds. The engine compiles bounded expressions into shared reads.
+- [Custom feed links](interface-custom-tabs.md) open read-only kind 31890 feeds. Empty lists match nothing. Address and ID reads finish at relay end.
 ## Verification and shipping
 Required gates are the root repo/native/WASM/verify commands and web check, build and smoke. Protocol conformance adds DM, vault and AUTH cases to the
 real Worker harness; native cases cover pure decisions and failure races. Public measurements retain UTC date, host load, selected relays and

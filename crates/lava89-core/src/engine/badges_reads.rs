@@ -32,8 +32,41 @@ fn by(mut f: NostrFilter, authors: Vec<String>) -> NostrFilter {
 /// asked for what the view can show.
 pub(in crate::engine) fn wants(
     store: &Store,
+    network: &crate::engine::Network,
+    sub: &str,
+    reader: &mut crate::engine::View,
+    hidden: &HashSet<String>,
+) -> Vec<(NostrFilter, Query)> {
+    // Move the window past answered coordinates even if no definition arrived.
+    // Keep a coordinate in flight until every relay serving this view is done.
+    let done = &mut reader.badge_reads;
+    if !network.verifying {
+        let mut settled = BTreeMap::new();
+        for r in network.requests.values().filter(|r| {
+            r.members.contains(sub)
+                && r.page_filter.kinds.as_deref() == Some(&[nip58::KIND_DEFINITION])
+        }) {
+            let Some([issuer]) = r.page_filter.authors.as_deref() else {
+                continue;
+            };
+            for d in r.page_filter.tags.get("d").into_iter().flatten() {
+                let a = format!("{}:{issuer}:{d}", nip58::KIND_DEFINITION);
+                *settled.entry(a).or_insert(true) &= r.eose || r.complete;
+            }
+        }
+        done.extend(
+            settled
+                .into_iter()
+                .filter_map(|(a, finished)| finished.then_some(a)),
+        );
+    }
+    plan(store, &reader.query, hidden, done)
+}
+pub(super) fn plan(
+    store: &Store,
     q: &Query,
     hidden: &HashSet<String>,
+    done: &mut HashSet<String>,
 ) -> Vec<(NostrFilter, Query)> {
     let Some(view) = view(q) else {
         return vec![];
@@ -157,14 +190,16 @@ pub(in crate::engine) fn wants(
         if let Some(event) = store.addressed(&c) {
             fenced.insert(event.id.clone(), c.pubkey.clone());
         }
+        people.insert(c.pubkey.clone());
         coordinates.insert(address.clone(), c.pubkey);
     }
+    done.retain(|a| unique.contains(a));
+    addresses.retain(|a| !done.contains(a));
     addresses.sort_by_key(|a| definition(store, a).is_some());
     addresses.truncate(ADDRESSES);
     let mut issuers = BTreeMap::<String, Vec<String>>::new();
     for address in &addresses {
         if let Ok(c) = Coordinate::parse(address) {
-            people.insert(c.pubkey.clone());
             issuers.entry(c.pubkey).or_default().push(c.identifier);
         }
     }

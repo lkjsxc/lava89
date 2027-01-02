@@ -27,6 +27,10 @@ impl Book {
             if job.active {
                 continue;
             }
+            if job.stage == Stage::Fetch && self.host_backed_off(&job.host, now) {
+                commands.extend(self.finish(id, Failure::Transient.result()));
+                continue;
+            }
             if job.spent >= ACTIVE_MS {
                 let result = self.negative(id, Failure::Transient, now);
                 commands.extend(self.finish(id, result));
@@ -102,6 +106,10 @@ impl Book {
         let mut commands = Vec::new();
         for id in expired {
             let ticket = self.jobs[&id].ticket(id);
+            // reply drains the owners, so an abort callback cannot charge this twice.
+            if ticket.stage == Stage::Fetch {
+                self.fetch_failed(self.jobs[&id].host.clone(), now);
+            }
             let result = if ticket.stage == Stage::Store {
                 self.storage_backoff = now.saturating_add(STORAGE_BACKOFF_MS);
                 ResultKind::Ready { retained: false }

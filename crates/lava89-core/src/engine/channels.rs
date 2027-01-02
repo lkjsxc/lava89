@@ -37,7 +37,7 @@ pub fn metadata(store: &Store, id: &str) -> (Value, Option<Event>) {
     let Some(creation) = store.get(id).filter(|e| e.kind == 40) else {
         return (json!({}), None);
     };
-    let update = store
+    let data = store
         .referencing(id)
         .into_iter()
         .filter(|e| {
@@ -45,16 +45,23 @@ pub fn metadata(store: &Store, id: &str) -> (Value, Option<Event>) {
                 && e.pubkey == creation.pubkey
                 && tag_values(e, "e").first().is_some_and(|v| v == id)
         })
-        .max_by(|a, b| {
+        .filter_map(|e| {
+            let value: Value = serde_json::from_str(&e.content).ok()?;
+            value.is_object().then_some((e, value))
+        })
+        .max_by(|(a, _), (b, _)| {
             a.created_at
                 .cmp(&b.created_at)
                 .then_with(|| b.id.cmp(&a.id))
-        });
-    let data = update.as_ref().unwrap_or(&creation);
-    (
-        serde_json::from_str(&data.content).unwrap_or_else(|_| json!({})),
-        Some(creation),
-    )
+        })
+        .map(|(_, value)| value)
+        .or_else(|| {
+            serde_json::from_str(&creation.content)
+                .ok()
+                .filter(Value::is_object)
+        })
+        .unwrap_or_else(|| json!({}));
+    (data, Some(creation))
 }
 pub fn messages(store: &Store, id: &str) -> Vec<Event> {
     let mut events = store

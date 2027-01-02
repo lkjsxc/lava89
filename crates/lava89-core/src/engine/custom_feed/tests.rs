@@ -141,6 +141,17 @@ fn list_reads_select_public_people_and_topics() {
 }
 
 #[test]
+fn a_list_naming_no_addresses_selects_nothing() {
+    let mut store = Store::new(4096);
+    store.insert_deferred(event(10, 2, 1, vec![]), None);
+    for list in [json!(["list"]), json!(["list", {"addresses": []}])] {
+        let plan = compile(&store, &query(json!(["intersection", list, ["kind", 1]])));
+        assert_eq!(plan.error, None);
+        assert!(runtime::candidates(&store, &plan.branches).is_empty());
+    }
+}
+
+#[test]
 fn rejects_exact_size_depth_node_want_author_and_relay_limits() {
     let mut store = Store::new(4096);
     let mut deep = json!(["global"]);

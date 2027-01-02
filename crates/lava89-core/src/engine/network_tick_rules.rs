@@ -47,7 +47,19 @@ pub(in super::super) fn filter_live(f: &NostrFilter) -> bool {
             ks.iter().any(|k| {
                 matches!(
                     k,
-                    1 | 5 | 6 | 7 | 41 | 42 | 1059 | 9735 | 10002 | 10005 | 10050 | 10063
+                    1 | 5
+                        | 6
+                        | 7
+                        | 41
+                        | 42
+                        | 1059
+                        | 1311
+                        | 9735
+                        | 10002
+                        | 10005
+                        | 10050
+                        | 10063
+                        | 30311
                 )
             })
         })
@@ -66,8 +78,8 @@ pub(super) fn slot_sharing(r: &Request) -> bool {
     r.members.iter().any(|m| {
         m.starts_with("~dm:") || m.starts_with("~dm-legacy:") || m.starts_with("~dm-list:")
     }) || r.list_watch
-        || r.filter
-            .kinds
-            .as_ref()
-            .is_some_and(|ks| ks.iter().any(|k| matches!(k, 5 | 40 | 41 | 42 | 10005)))
+        || r.filter.kinds.as_ref().is_some_and(|ks| {
+            ks.iter()
+                .any(|k| matches!(k, 5 | 40 | 41 | 42 | 1311 | 10005 | 30311))
+        })
 }

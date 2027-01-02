@@ -86,21 +86,23 @@ pub(crate) fn details(
         .find(|emoji| emoji.shortcode == code && emoji.url == url)
         .and_then(|emoji| emoji.address)
         .filter(|address| address.len() <= 6 + 64 + 1 + MAX_IDENTIFIER);
-    let set = address.as_deref().and_then(|address| {
-        let coordinate = Coordinate::parse(address).ok()?;
-        if coordinate.kind != 30030 {
-            return None;
-        }
-        let event = store.addressed(&coordinate)?;
-        let holds_picture = event
-            .tags
-            .iter()
-            .take(MAX_TAGS)
-            .filter_map(|tag| lava89_protocol::custom_emoji_tag(tag))
-            .any(|emoji| emoji.url == url);
-        holds_picture.then(|| label(&event, &coordinate.identifier))
-    });
+    let set = address.as_deref().and_then(|a| picture_set(store, a, url));
     (address, set)
+}
+
+pub(crate) fn picture_set(store: &Store, address: &str, url: &str) -> Option<String> {
+    let coordinate = Coordinate::parse(address).ok()?;
+    if coordinate.kind != 30030 {
+        return None;
+    }
+    let event = store.addressed(&coordinate)?;
+    let holds_picture = event
+        .tags
+        .iter()
+        .take(MAX_TAGS)
+        .filter_map(|tag| lava89_protocol::custom_emoji_tag(tag))
+        .any(|emoji| emoji.url == url);
+    holds_picture.then(|| label(&event, &coordinate.identifier))
 }
 
 pub(crate) fn reactions(

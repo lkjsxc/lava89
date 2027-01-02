@@ -1,4 +1,4 @@
-//! A local reaction, repost or poll vote joins the read model once a relay accepts it.
+//! A local reaction, repost, channel edit, message or poll vote joins the read model once a relay accepts it.
 use super::*;
 use crate::engine::publication_plan::Destination;
 use crate::store::Inserted;
@@ -62,9 +62,6 @@ impl Engine {
             accepted = true;
             if self.store.lease(id).is_some() {
                 self.store.note_seen(id, &relay.relay);
-                if lease.kind == 7 {
-                    self.note_emoji_history_publish(&lease.pubkey_hex());
-                }
                 continue;
             }
             let event = lease.materialize();
@@ -72,9 +69,6 @@ impl Engine {
                 .store
                 .insert_accepted_act(&event, lease.clone(), &relay.relay);
             if outcome == Inserted::New {
-                if event.kind == 7 {
-                    self.note_emoji_history_publish(&event.pubkey);
-                }
                 self.read_contexts.changed(&event);
                 self.pending.push_lease(lease);
                 changed = true;
@@ -113,6 +107,9 @@ mod tests {
             (7, "rejected"),
             (6, "timeout"),
             (16, "accepted"),
+            (41, "rejected"),
+            (42, "timeout"),
+            (42, "accepted"),
             (7, "accepted"),
         ] {
             let event = finalize_event(

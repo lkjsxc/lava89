@@ -128,7 +128,7 @@ pub(super) fn events(store: &Store, q: &Query) -> Option<Vec<Event>> {
 pub(super) fn filter(store: &Store, q: &Query) -> Option<NostrFilter> {
     view(q)?;
     Some(
-        wants(store, q, &HashSet::new())
+        reads::plan(store, q, &HashSet::new(), &mut HashSet::new())
             .into_iter()
             .map(|(f, _)| f)
             .find(|f| f.kinds.as_deref() == Some(&[nip58::KIND_AWARD]))
